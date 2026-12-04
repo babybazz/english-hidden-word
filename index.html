@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HIDDEN WORD — 고등학교 영어 수업용 의미 유사도 추리 게임</title>
+  <meta
+    name="description"
+    content="데블스 플랜: 데드 어게인 〈히든 워드〉 규칙을 고등학교 영어 수업에 최적화한 100% 무료 정적 웹게임. API 키 없이 20,000개 영어 의미 유사도 모델로 모둠전과 1인 AI 연습을 바로 진행하세요."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- Initial Model Loading Overlay -->
+  <div id="loading-overlay" class="loading-overlay" role="status" aria-live="polite">
+    <div class="loading-card">
+      <div class="loading-title">HIDDEN WORD</div>
+      <p class="loading-sub">20,000개 영어 의미 유사도 엔진을 불러오는 중입니다.<br />(API 키 불필요 · 100% 브라우저 로컬 계산)</p>
+      <div class="progress-track">
+        <div id="loading-progress-fill" class="progress-fill"></div>
+      </div>
+      <div id="loading-status" class="loading-status">초기화 중...</div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">HW</div>
+        <div>
+          <h1 class="brand-title">HIDDEN WORD</h1>
+          <div class="brand-subtitle">High School English · Semantic Deduction</div>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="주요 메뉴">
+        <button id="tab-classroom" class="nav-tab active" data-view="classroom" type="button">
+          교실 모둠전
+        </button>
+        <button id="tab-solo" class="nav-tab" data-view="solo" type="button">
+          1인 AI 연습
+        </button>
+        <button id="tab-studio" class="nav-tab" data-view="studio" type="button">
+          단어장 스튜디오
+        </button>
+        <button id="tab-guide" class="nav-tab" data-view="guide" type="button">
+          수업 가이드
+        </button>
+      </nav>
+
+      <div class="header-tools">
+        <button id="btn-theme-toggle" class="btn btn-sm" type="button" title="교실 빔프로젝터용 고대비 밝은 화면 전환">
+          프로젝터 모드
+        </button>
+        <button id="btn-sound-toggle" class="btn btn-sm" type="button" title="효과음 켜기/끄기">
+          소리 켜짐
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- ============================================================
+         VIEW 1: CLASSROOM PROJECTOR TEAM MATCH
+         ============================================================ -->
+    <section id="view-classroom" class="view-section">
+      <!-- 1A. Classroom Setup -->
+      <div id="classroom-setup" class="setup-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">교실 모둠전 설정</h2>
+              <p class="panel-desc">TV·빔프로젝터 1대로 2~6개 모둠이 50분 영어 수업에 바로 참여할 수 있습니다.</p>
+            </div>
+          </div>
+
+          <div class="section-block">
+            <label class="field-label">1. 모둠 수 및 이름</label>
+            <div class="team-count-bar" id="team-count-bar">
+              <button type="button" class="btn btn-sm" data-team-count="2">2모둠</button>
+              <button type="button" class="btn btn-sm" data-team-count="3">3모둠</button>
+              <button type="button" class="btn btn-sm btn-primary" data-team-count="4">4모둠</button>
+              <button type="button" class="btn btn-sm" data-team-count="5">5모둠</button>
+              <button type="button" class="btn btn-sm" data-team-count="6">6모둠</button>
+            </div>
+            <div id="team-inputs-grid" class="team-inputs-grid"></div>
+          </div>
+
+          <div class="section-block">
+            <label class="field-label">2. 출제 단어팩 선택 (복수 선택 가능)</label>
+            <div id="setup-pack-list" class="pack-list"></div>
+          </div>
+
+          <div class="section-block">
+            <label class="field-label">3. 수업 규칙 및 타이머</label>
+            <div class="rules-grid">
+              <div>
+                <label class="field-label" for="cfg-rounds">라운드 수</label>
+                <select id="cfg-rounds" class="select">
+                  <option value="1">1라운드 (빠른 25분 수업)</option>
+                  <option value="2" selected>2라운드 (정규 50분 수업)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="cfg-max-hints">차수당 최대 힌트</label>
+                <select id="cfg-max-hints" class="select">
+                  <option value="5">5개 (스피드)</option>
+                  <option value="6" selected>6개 (수업 추천)</option>
+                  <option value="8">8개</option>
+                  <option value="10">10개 (방송 원작)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="cfg-hint-sec">힌트 제한시간</label>
+                <select id="cfg-hint-sec" class="select">
+                  <option value="90">1분 30초</option>
+                  <option value="120">2분</option>
+                  <option value="150" selected>2분 30초</option>
+                  <option value="180">3분</option>
+                  <option value="300">5분</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="cfg-guess-sec">추리 제한시간</label>
+                <select id="cfg-guess-sec" class="select">
+                  <option value="45">45초</option>
+                  <option value="60">1분</option>
+                  <option value="75" selected>1분 15초</option>
+                  <option value="90">1분 30초</option>
+                  <option value="120">2분</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="cfg-pieces">초기 피스(추가 정답권)</label>
+                <select id="cfg-pieces" class="select">
+                  <option value="0">0개 (사용 안 함)</option>
+                  <option value="1">1개</option>
+                  <option value="2" selected>2개 (추천)</option>
+                  <option value="3">3개</option>
+                </select>
+              </div>
+            </div>
+            <div style="display:grid; gap:10px; margin-top:14px;">
+              <label class="toggle-row">
+                <span><strong>2라운드 승점 2배</strong> (역전 긴장감 강화)</span>
+                <input id="cfg-round2-double" type="checkbox" checked />
+              </label>
+              <label class="toggle-row">
+                <span><strong>어근·합성어 꼼수 차단</strong> (예: raincoat에 rain·coat 금지)</span>
+                <input id="cfg-block-cheat" type="checkbox" checked />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <aside class="panel">
+          <h3 class="panel-title">수업 준비 현황</h3>
+          <p class="panel-desc">각 모둠에 서로 겹치지 않는 5개 영단어 봉투가 자동 배부됩니다.</p>
+
+          <div class="summary-stat-list">
+            <div class="summary-stat">
+              <span>참여 모둠</span>
+              <strong id="summary-teams">4모둠</strong>
+            </div>
+            <div class="summary-stat">
+              <span>필요 단어 (모둠 × 5개)</span>
+              <strong id="summary-needed">20개</strong>
+            </div>
+            <div class="summary-stat">
+              <span>선택된 풀 단어 수</span>
+              <strong id="summary-available">0개</strong>
+            </div>
+            <div class="summary-stat">
+              <span>유사도 엔진</span>
+              <strong id="summary-vocab">20,000 영단어</strong>
+            </div>
+          </div>
+
+          <div id="setup-error" class="feedback-banner feedback-error hidden"></div>
+
+          <button id="btn-start-classroom" class="btn btn-primary btn-lg" style="width:100%;" type="button">
+            수업 게임 시작하기
+          </button>
+
+          <p style="font-size:0.82rem; color:var(--text-muted); margin:14px 0 0;">
+            Tip: 교과서나 수능 단어를 직접 넣고 싶다면 상단 <strong>단어장 스튜디오</strong>에서 붙여넣기 후 바로 선택할 수 있습니다.
+          </p>
+        </aside>
+      </div>
+
+      <!-- 1B. Active Classroom Match -->
+      <div id="classroom-match" class="hidden">
+        <div class="match-topbar">
+          <div class="match-status-group">
+            <span id="match-round-badge" class="badge badge-gold">ROUND 1</span>
+            <span id="match-defender-badge" class="badge">출제: Team A</span>
+            <span id="match-attempt-badge" class="badge">1차 시도</span>
+            <span id="match-phase-badge" class="badge">봉투 선택</span>
+          </div>
+
+          <div class="timer-box">
+            <div id="match-timer" class="timer-readout">02:30</div>
+            <button id="btn-timer-toggle" class="btn btn-sm" type="button">시작</button>
+            <button id="btn-timer-reset" class="btn btn-sm btn-ghost" type="button">리셋</button>
+            <button id="btn-abort-match" class="btn btn-sm btn-danger" type="button">설정으로</button>
+          </div>
+        </div>
+
+        <div id="scoreboard-ribbon" class="scoreboard-ribbon"></div>
+
+        <!-- Stage A: Envelope Selection (Privacy Shield) -->
+        <div id="stage-envelope" class="panel hidden">
+          <div id="privacy-shield" class="privacy-shield">
+            <span class="badge badge-gold" style="margin-bottom:12px;">SECRET ENVELOPE</span>
+            <h2 id="shield-heading">Team A의 비밀 단어 봉투</h2>
+            <p id="shield-desc">
+              출제 모둠 대표만 화면을 확인하고 이번 라운드의 <strong>히든 워드 1개</strong>를 고르세요.<br />
+              나머지 모둠은 잠시 고개를 숙이거나 눈을 감아주세요!
+            </p>
+            <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+              <button id="btn-open-envelope" class="btn btn-primary btn-lg" type="button">
+                비밀 봉투 열기 (5개 단어 보기)
+              </button>
+              <button id="btn-random-pick" class="btn btn-lg" type="button">
+                무작위 비밀 선택
+              </button>
+            </div>
+          </div>
+
+          <div id="envelope-picker" class="hidden">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title" id="picker-title">히든 워드를 선택하세요</h2>
+                <p class="panel-desc">클릭 즉시 단어는 화면에서 숨겨지고 힌트 제시 단계가 시작됩니다.</p>
+              </div>
+              <button id="btn-hide-envelope" class="btn btn-sm" type="button">다시 가리기</button>
+            </div>
+            <div id="envelope-cards" class="envelope-grid"></div>
+          </div>
+        </div>
+
+        <!-- Stage B & C: Hint Phase & Guess Phase -->
+        <div id="stage-active" class="stage-grid hidden">
+          <!-- Left: Live Similarity Gauge + Controls (Hint or Guess) -->
+          <div class="panel">
+            <!-- Dramatic Similarity Gauge -->
+            <div class="gauge-hero">
+              <div class="gauge-top">
+                <div id="gauge-word" class="gauge-word">Ready for Hint</div>
+                <div id="gauge-score" class="gauge-score color-freezing">0.0%</div>
+              </div>
+              <div class="gauge-bar-wrap">
+                <div id="gauge-bar-fill" class="gauge-bar-fill bg-freezing"></div>
+                <div class="gauge-threshold-marker">
+                  <span class="gauge-threshold-label">95%</span>
+                </div>
+              </div>
+              <div class="gauge-meta">
+                <span id="gauge-tier-label">영어 힌트 단어를 입력하면 AI 유사도가 공개됩니다.</span>
+                <span id="gauge-rank-label"></span>
+              </div>
+            </div>
+
+            <!-- Hint Input Area -->
+            <div id="hint-control-area">
+              <div class="panel-header" style="margin-bottom:10px;">
+                <div>
+                  <h3 class="panel-title" id="hint-phase-title">1차 힌트 제시</h3>
+                  <p class="panel-desc" id="hint-quota-desc">남은 힌트: 6개 · 95.0% 이상 도달 시 즉시 종료</p>
+                </div>
+              </div>
+
+              <form id="hint-form" class="hint-form" autocomplete="off">
+                <input
+                  id="hint-input"
+                  class="input"
+                  type="text"
+                  placeholder="영어 힌트 단어 입력 (예: storm, weather, jacket...)"
+                  aria-label="영어 힌트 단어"
+                />
+                <button id="btn-submit-hint" class="btn btn-primary" type="submit">
+                  유사도 측정
+                </button>
+              </form>
+
+              <div id="hint-feedback" class="feedback-banner hidden"></div>
+
+              <div id="hint-phase-actions" style="display:flex; gap:10px; flex-wrap:wrap; margin-top:16px;">
+                <button id="btn-proceed-guess" class="btn btn-success btn-lg hidden" type="button">
+                  정답 추리 단계로 이동 →
+                </button>
+                <button id="btn-timeout-autoreveal" class="btn btn-sm btn-danger" type="button">
+                  시간 초과 (1위 단어 자동 공개)
+                </button>
+                <button id="btn-early-guess" class="btn btn-sm btn-ghost" type="button">
+                  현재 힌트로 바로 추리하기
+                </button>
+              </div>
+            </div>
+
+            <!-- Guess Input Area -->
+            <div id="guess-control-area" class="hidden">
+              <div class="panel-header" style="margin-bottom:12px;">
+                <div>
+                  <h3 class="panel-title" id="guess-phase-title">1차 정답 추리</h3>
+                  <p class="panel-desc">출제 모둠을 제외한 각 모둠의 영어 정답을 입력하고 동시 공개하세요.</p>
+                </div>
+              </div>
+              <div id="guess-team-list" class="guess-team-list"></div>
+              <button id="btn-resolve-guesses" class="btn btn-primary btn-lg" style="width:100%;" type="button">
+                정답 동시 공개 & 채점하기
+              </button>
+            </div>
+          </div>
+
+          <!-- Right: Live Revealed Hints Board -->
+          <div class="panel">
+            <div class="hint-board-header">
+              <div>
+                <h3 class="panel-title" style="font-size:1.1rem;">공개된 힌트 보드</h3>
+                <div id="hint-board-count" style="font-size:0.82rem; color:var(--text-muted);">총 0개 힌트</div>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button id="btn-sort-score" class="btn btn-sm btn-primary" type="button">유사도 순</button>
+                <button id="btn-sort-order" class="btn btn-sm" type="button">제출 순</button>
+              </div>
+            </div>
+            <div id="hint-rows" class="hint-rows">
+              <p style="color:var(--text-muted); text-align:center; padding:36px 12px;">
+                아직 제출된 힌트가 없습니다.<br />첫 번째 영어 힌트를 입력해 보세요!
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stage D: Turn Review & Top-10 Vocabulary Card -->
+        <div id="stage-review" class="panel hidden">
+          <div class="reveal-banner">
+            <span id="review-outcome-badge" class="badge badge-success">정답 공개!</span>
+            <div id="review-word" class="reveal-word">raincoat</div>
+            <div id="review-ko" class="reveal-ko">우비, 비옷</div>
+            <p id="review-def" class="reveal-def"></p>
+            <div id="review-score-summary" style="font-weight:700; font-size:1rem;"></div>
+          </div>
+
+          <div style="margin-bottom:22px;">
+            <h3 class="panel-title" style="font-size:1.08rem;">어휘 확장: 의미 유사도 TOP 10 연관 영단어</h3>
+            <p class="panel-desc">방금 다룬 히든 워드와 영어 의미 공간에서 가장 가까운 10개 핵심 어휘입니다.</p>
+            <div id="review-neighbors-grid" class="neighbors-grid"></div>
+          </div>
+
+          <div style="margin-bottom:22px;">
+            <h3 class="panel-title" style="font-size:1.05rem;">이번 턴 제출된 추리 기록</h3>
+            <div id="review-attempts-log" style="margin-top:10px; display:grid; gap:8px;"></div>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end;">
+            <button id="btn-next-turn" class="btn btn-primary btn-lg" type="button">
+              다음 모둠 차례로 →
+            </button>
+          </div>
+        </div>
+
+        <!-- Stage E: Game Over & Printable Vocabulary Handout -->
+        <div id="stage-gameover" class="panel hidden">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">최종 결과 및 수업 어휘 복습표</h2>
+              <p class="panel-desc">모든 라운드가 종료되었습니다! 아래 복습표를 인쇄하거나 복사해 학생들에게 공유하세요.</p>
+            </div>
+            <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="btn-print-recap" class="btn btn-primary" type="button">복습지 인쇄 (A4)</button>
+              <button id="btn-copy-recap" class="btn" type="button">마크다운 복사</button>
+              <button id="btn-new-classroom-game" class="btn btn-ghost" type="button">새 게임 설정</button>
+            </div>
+          </div>
+
+          <div id="gameover-podium" class="podium-grid"></div>
+
+          <h3 class="panel-title" style="font-size:1.1rem; margin-bottom:12px;">오늘의 영어 어휘 정리</h3>
+          <div class="recap-table-wrap">
+            <table class="recap-table">
+              <thead>
+                <tr>
+                  <th>라운드</th>
+                  <th>출제 모둠</th>
+                  <th>히든 워드</th>
+                  <th>한글 뜻</th>
+                  <th>제출 힌트 (유사도)</th>
+                  <th>핵심 연관 영단어 TOP 5</th>
+                </tr>
+              </thead>
+              <tbody id="gameover-recap-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         VIEW 2: 1-PLAYER SOLO AI PRACTICE MODE
+         ============================================================ -->
+    <section id="view-solo" class="view-section hidden">
+      <div class="panel" style="margin-bottom:18px;">
+        <div class="panel-header" style="margin-bottom:12px;">
+          <div>
+            <h2 class="panel-title">1인 AI 연습 모드</h2>
+            <p class="panel-desc">API 키 없이 브라우저 내 알고리즘 AI와 영어 히든 워드를 예습·복습하세요.</p>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <select id="solo-pack-select" class="select" style="width:auto; min-width:200px;" aria-label="연습 단어팩"></select>
+            <div class="badge badge-gold" id="solo-score-badge">누적 점수: 0점</div>
+          </div>
+        </div>
+
+        <div class="subtabs">
+          <button id="solo-subtab-guess" class="nav-tab active" type="button">AI 단어 맞히기 (추리 연습)</button>
+          <button id="solo-subtab-defend" class="nav-tab" type="button">AI 상대로 숨기기 (출제 연습)</button>
+        </div>
+
+        <!-- Solo Mode A: Guess AI's Hidden Word -->
+        <div id="solo-guess-panel">
+          <div class="stage-grid">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; flex-wrap:wrap;">
+                <div>
+                  <span id="solo-guess-attempt-badge" class="badge badge-gold">1차 추리 (+6점)</span>
+                  <span id="solo-guess-pack-badge" class="badge">고교 필수 명사</span>
+                </div>
+                <button id="btn-solo-guess-new" class="btn btn-sm" type="button">새 문제 출제</button>
+              </div>
+
+              <p style="color:var(--text-secondary); font-size:0.92rem; margin:0 0 14px;">
+                AI가 자신의 비밀 영단어를 숨기며 아래 힌트와 유사도를 공개했습니다. 정답 영어 명사를 추리해 보세요!
+              </p>
+
+              <form id="solo-guess-form" class="hint-form" autocomplete="off">
+                <input
+                  id="solo-guess-input"
+                  class="input"
+                  type="text"
+                  placeholder="정답 영어 명사 입력..."
+                  aria-label="AI 히든 워드 정답 입력"
+                />
+                <button id="btn-solo-guess-submit" class="btn btn-primary" type="submit">정답 제출</button>
+              </form>
+
+              <div id="solo-guess-feedback" class="feedback-banner hidden"></div>
+              <div id="solo-guess-review" class="hidden" style="margin-top:16px;"></div>
+            </div>
+
+            <div>
+              <h3 class="panel-title" style="font-size:1.05rem; margin-bottom:10px;">AI가 공개한 힌트</h3>
+              <div id="solo-ai-hints" class="hint-rows"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Solo Mode B: Defend Against Blind Vector Solver AI -->
+        <div id="solo-defend-panel" class="hidden">
+          <div id="solo-defend-pick">
+            <p class="panel-desc" style="margin-bottom:14px;">
+              봉투 속 5개 영단어 중 1개를 고르세요. 당신이 힌트를 내면 <strong>벡터 삼각측량 AI 솔버</strong>가 유사도 숫자만 보고 정답을 추리합니다!
+            </p>
+            <div id="solo-defend-envelope" class="envelope-grid"></div>
+            <button id="btn-solo-defend-redraw" class="btn btn-sm" type="button">봉투 다시 뽑기</button>
+          </div>
+
+          <div id="solo-defend-play" class="stage-grid hidden">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; flex-wrap:wrap;">
+                <div>
+                  <span class="badge badge-gold">내 히든 워드: <strong id="solo-my-word"></strong></span>
+                  <span id="solo-defend-attempt-badge" class="badge">1차 수비</span>
+                </div>
+                <button id="btn-solo-defend-reset" class="btn btn-sm" type="button">다른 단어로</button>
+              </div>
+
+              <p id="solo-defend-status" style="color:var(--text-secondary); font-size:0.9rem; margin:0 0 12px;">
+                최대 5개 힌트 안에 95.0% 이상을 만들거나, 5개를 채우면 AI가 추리를 시작합니다.
+              </p>
+
+              <form id="solo-defend-form" class="hint-form" autocomplete="off">
+                <input
+                  id="solo-defend-input"
+                  class="input"
+                  type="text"
+                  placeholder="AI를 헷갈리게 할 영어 힌트 입력..."
+                  aria-label="출제 연습 힌트 입력"
+                />
+                <button id="btn-solo-defend-submit" class="btn btn-primary" type="submit">힌트 제출</button>
+              </form>
+
+              <div id="solo-defend-feedback" class="feedback-banner hidden"></div>
+              <div id="solo-ai-deduction-box" class="hidden" style="margin-top:16px;"></div>
+            </div>
+
+            <div>
+              <h3 class="panel-title" style="font-size:1.05rem; margin-bottom:10px;">내가 제시한 힌트</h3>
+              <div id="solo-defend-hints" class="hint-rows"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         VIEW 3: TEACHER CUSTOM WORD BANK STUDIO & SANDBOX
+         ============================================================ -->
+    <section id="view-studio" class="view-section hidden">
+      <div class="studio-grid">
+        <!-- Left: Create Custom Class Pack -->
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">교사용 커스텀 단어장 만들기</h2>
+              <p class="panel-desc">교과서·수능 단어를 붙여넣으면 20,000개 유사도 사전에 즉시 검증해 봉투로 쓸 수 있습니다.</p>
+            </div>
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <label class="field-label" for="studio-pack-name">단어장 이름</label>
+            <input id="studio-pack-name" class="input" type="text" placeholder="예: 고2 영어1 3과 핵심 명사" />
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <label class="field-label" for="studio-raw-words">영단어 목록 (쉼표·줄바꿈·"단어 - 뜻" 형식 모두 지원)</label>
+            <textarea
+              id="studio-raw-words"
+              class="textarea"
+              placeholder="democracy - 민주주의&#10;empathy - 공감&#10;volcano - 화산&#10;raincoat - 우비&#10;algorithm - 알고리즘"
+            ></textarea>
+          </div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+            <button id="btn-studio-validate" class="btn btn-primary" type="button">사전 검증하기</button>
+            <button id="btn-studio-save" class="btn btn-success" type="button" disabled>단어장 저장</button>
+            <button id="btn-studio-share-url" class="btn" type="button" disabled>공유 URL 복사</button>
+            <button id="btn-studio-export-json" class="btn btn-ghost btn-sm" type="button" disabled>JSON 저장</button>
+            <label class="btn btn-ghost btn-sm" style="cursor:pointer;">
+              JSON 불러오기
+              <input id="studio-import-file" type="file" accept=".json" class="hidden" />
+            </label>
+          </div>
+
+          <div id="studio-validation-result" class="hidden"></div>
+
+          <div class="section-block" style="margin-top:16px;">
+            <h3 class="panel-title" style="font-size:1rem; margin-bottom:8px;">저장된 내 커스텀 단어장</h3>
+            <div id="studio-saved-list" style="display:grid; gap:8px;"></div>
+          </div>
+        </div>
+
+        <!-- Right: Live Similarity Sandbox & Built-in Pack Inspector -->
+        <div style="display:grid; gap:20px;">
+          <div class="panel">
+            <div class="panel-header" style="margin-bottom:12px;">
+              <div>
+                <h2 class="panel-title">실시간 유사도 테스트 샌드박스</h2>
+                <p class="panel-desc">수업 전 두 영단어의 보정 유사도(%)와 꼼수 차단 여부를 직접 확인해 보세요.</p>
+              </div>
+            </div>
+            <form id="sandbox-form" style="display:grid; grid-template-columns:1fr 1fr auto; gap:8px; margin-bottom:12px;">
+              <input id="sandbox-word-a" class="input" type="text" placeholder="히든 워드 (예: raincoat)" value="raincoat" />
+              <input id="sandbox-word-b" class="input" type="text" placeholder="힌트 단어 (예: umbrella)" value="umbrella" />
+              <button id="btn-sandbox-run" class="btn btn-primary" type="submit">측정</button>
+            </form>
+            <div id="sandbox-output" class="feedback-banner feedback-info">
+              두 영단어를 입력하고 측정을 누르면 유사도와 TOP 10 연관어가 표시됩니다.
+            </div>
+            <div id="sandbox-top10" class="neighbors-grid"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header" style="margin-bottom:10px;">
+              <div>
+                <h3 class="panel-title" style="font-size:1.08rem;">기본 내장 단어팩 미리보기</h3>
+                <p class="panel-desc">단어를 클릭하면 위 샌드박스에서 바로 연관어 TOP 10을 확인할 수 있습니다.</p>
+              </div>
+              <select id="studio-builtin-select" class="select" style="width:auto; min-width:190px;" aria-label="기본 단어팩 선택"></select>
+            </div>
+            <div id="studio-builtin-chips" class="word-chip-cloud"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         VIEW 4: CLASSROOM GUIDE & ENGINE EXPLANATION
+         ============================================================ -->
+    <section id="view-guide" class="view-section hidden">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">50분 고등학교 영어 수업 운영 가이드</h2>
+            <p class="panel-desc">《데블스 플랜: 데드 어게인》 5일차 메인매치 〈히든 워드〉를 영어 어휘 수업에 맞게 최적화했습니다.</p>
+          </div>
+        </div>
+
+        <div class="guide-grid">
+          <div class="guide-step">
+            <div class="guide-step-num">STEP 01 · 5분</div>
+            <h3>규칙 소개 & 단어 봉투 확인</h3>
+            <p>학급을 4~5개 모둠으로 나누고, 각 모둠에 서로 겹치지 않는 영단어 5개가 담긴 봉투를 배부합니다. 출제 모둠은 비밀 화면에서 이번 라운드 히든 워드 1개를 고릅니다.</p>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">STEP 02 · 힌트 제시</div>
+            <h3>설명하면서 숨기기 (95% 룰)</h3>
+            <p>출제 모둠은 영단어 힌트를 입력하고 AI 유사도(%)를 공개합니다. <strong>95.0% 이상</strong>이 나오면 즉시 종료되며, 제한 횟수·시간 내에 95%를 넘지 못하면 <strong>유사도 1위 단어</strong>가 자동 공개됩니다.</p>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">STEP 03 · 1·2·3차 추리</div>
+            <h3>패턴 추리 & 피스 전략</h3>
+            <p>나머지 모둠은 높고 낮은 유사도 숫자 패턴을 종합해 영어 정답을 적습니다. 맞힌 모둠은 +1점, 아무도 못 맞히면 출제 모둠이 1차 +1 / 2차 +2 / 3차 +3점을 얻습니다(2라운드 2배).</p>
+          </div>
+          <div class="guide-step">
+            <div class="guide-step-num">STEP 04 · 10분 마무리</div>
+            <h3>TOP 10 연관어 & 복습지 인쇄</h3>
+            <p>매 턴이 끝나면 정답의 영한 뜻과 의미 유사도 TOP 10 영단어가 자동 표시됩니다. 게임 종료 후 <strong>복습지 인쇄(A4)</strong>로 그날 나온 모든 어휘를 수업 활동지로 바로 활용하세요.</p>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <h3 class="panel-title" style="font-size:1.1rem; margin-bottom:8px;">전용 영어 유사도 모델 원리 (Zero-API · 100% 무료)</h3>
+          <p style="color:var(--text-secondary); margin:0; font-size:0.93rem;">
+            외부 유료 AI API를 호출하지 않고, 사전적 의미·문맥적 공출현·개념 관계를 통합 학습한 <strong>ConceptNet Numberbatch 19.08</strong> 영어 임베딩에서 고교·수능·일상 필수 어휘 <strong>20,000단어</strong>를 선별해 128차원 Int8 벡터로 경량화했습니다. 각 히든 워드의 전체 어휘 코사인 분포를 8개 기준점으로 보정(Calibration)하여 무관한 단어는 1~18%, 핵심 연관어는 88~98%로 일관되고 공정하게 산출됩니다.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

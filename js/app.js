@@ -1,0 +1,1607 @@
+/**
+ * Main interactive UI controller for English Hidden Word.
+ * Connects SimilarityEngine, ClassroomGame, Solo AI Practice, Teacher Studio, and SoundFX.
+ */
+
+import { AIDefender, AISolver } from "./ai-opponent.js";
+import { ClassroomGame, GAME_CONSTANTS, shuffleArray } from "./game-rules.js";
+import { SimilarityEngine } from "./similarity-engine.js";
+import { SoundFX } from "./sound-fx.js";
+import {
+  decodePackFromShareHash,
+  encodePackToShareHash,
+  loadSavedCustomPacks,
+  saveCustomPacks,
+  validateCustomWords,
+} from "./studio.js";
+
+const THEME_STORAGE_KEY = "ehw_theme_mode";
+const DEFAULT_TEAM_NAMES = ["1모둠 (Alpha)", "2모둠 (Beta)", "3모둠 (Gamma)", "4모둠 (Delta)", "5모둠 (Omega)", "6모둠 (Nova)"];
+const SOLO_GUESS_POINTS = [6, 3, 1];
+const SOLO_DEFEND_MAX_HINTS = 5;
+
+const TIER_LABELS = {
+  freezing: "무관한 영역 (Freezing)",
+  cool: "먼 연관성 (Cool)",
+  warm: "같은 주제군 (Warm)",
+  hot: "핵심 근접! (Hot)",
+  critical: "95%+ 임계 도달! (TRIGGER)",
+};
+
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatTime(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const mm = String(Math.floor(s / 60)).padStart(2, "0");
+  const ss = String(s % 60).padStart(2, "0");
+  return `${mm}:${ss}`;
+}
+
+class AppController {
+  constructor() {
+    this.engine = new SimilarityEngine();
+    this.sound = new SoundFX();
+    this.builtinPacks = [];
+    this.customPacks = loadSavedCustomPacks();
+
+    // Classroom state
+    this.setupTeamCount = 4;
+    this.setupTeamNames = DEFAULT_TEAM_NAMES.slice(0, 6);
+    this.selectedPackIds = new Set(["hs_basic", "csat_abstract"]);
+    this.game = null;
+    this.hintSortMode = "score"; // "score" | "order"
+
+    // Countdown timer state
+    this.timerSec = 150;
+    this.timerRunning = false;
+    this.timerInterval = null;
+
+    // Gauge animation handle
+    this.gaugeAnimId = null;
+
+    // Solo AI state
+    this.soloScore = 0;
+    this.soloSubMode = "guess"; // "guess" | "defend"
+    this.soloGuessState = null;
+    this.soloDefendState = null;
+    this.aiSolver = null;
+
+    // Studio state
+    this.lastStudioValidation = null;
+  }
+
+  async init() {
+    this._initThemeAndSound();
+    this._bindGlobalEvents();
+
+    const fillEl = document.getElementById("loading-progress-fill");
+    const statusEl = document.getElementById("loading-status");
+
+    try {
+      const [packsRes] = await Promise.all([
+        fetch("./data/packs.json"),
+        this.engine.loadFromUrls("./data/vocab.json", "./data/vectors.bin", (pct, msg) => {
+          fillEl.style.width = `${pct}%`;
+          statusEl.textContent = `${msg} (${pct}%)`;
+        }),
+      ]);
+
+      if (!packsRes.ok) throw new Error(`packs.json HTTP ${packsRes.status}`);
+      const packsJson = await packsRes.json();
+      this.builtinPacks = packsJson.packs || [];
+
+      // Check URL hash for a shared teacher custom pack
+      const sharedPack = decodePackFromShareHash(window.location.hash);
+      if (sharedPack && sharedPack.words.length > 0) {
+        const validShared = sharedPack.words.filter((item) => this.engine.resolveWord(item.word).found);
+        if (validShared.length > 0) {
+          sharedPack.words = validShared.map((item) => ({
+            ...item,
+            word: this.engine.resolveWord(item.word).word,
+          }));
+          const alreadyExists = this.customPacks.some((p) => p.name === sharedPack.name);
+          if (!alreadyExists) {
+            this.customPacks.unshift(sharedPack);
+            saveCustomPacks(this.customPacks);
+          }
+          this.selectedPackIds.add(sharedPack.id);
+          this.showToast(`공유된 단어장 "${sharedPack.name}" (${sharedPack.words.length}개)을 불러왔습니다!`);
+        }
+      }
+
+      this.aiSolver = new AISolver(
+        this.engine,
+        this.getAllPacks().flatMap((p) => p.words.map((w) => w.word))
+      );
+
+      document.getElementById("summary-vocab").textContent = `${this.engine.words.length.toLocaleString()} 영단어`;
+      this._renderSetupUI();
+      this._renderSoloPackSelect();
+      this._startNewSoloGuess();
+      this._renderSoloDefendEnvelope();
+      this._renderStudioUI();
+      this._runSandbox();
+
+      document.getElementById("loading-overlay").classList.add("hidden");
+    } catch (err) {
+      statusEl.textContent = `로딩 실패: ${err.message}`;
+      console.error(err);
+    }
+  }
+
+  getAllPacks() {
+    return [...this.customPacks, ...this.builtinPacks];
+  }
+
+  showToast(message) {
+    const toast = document.getElementById("toast");
+    toast.textContent = message;
+    toast.classList.add("show");
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => toast.classList.remove("show"), 2800);
+  }
+
+  /* ========================================================================
+     Theme, Sound & Navigation
+     ======================================================================== */
+
+  _initThemeAndSound() {
+    let savedTheme = "dark";
+    try {
+      savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || "dark";
+    } catch {
+      savedTheme = "dark";
+    }
+    this._applyTheme(savedTheme);
+    this._updateSoundButton();
+  }
+
+  _applyTheme(mode) {
+    if (mode === "projector") {
+      document.documentElement.setAttribute("data-theme", "projector");
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+    }
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, mode);
+    } catch {
+      // ignore
+    }
+    const btn = document.getElementById("btn-theme-toggle");
+    btn.textContent = mode === "projector" ? "다크 모드" : "프로젝터 모드";
+  }
+
+  _updateSoundButton() {
+    const btn = document.getElementById("btn-sound-toggle");
+    btn.textContent = this.sound.muted ? "음소거" : "소리 켜짐";
+  }
+
+  _switchView(viewName) {
+    document.querySelectorAll(".view-section").forEach((sec) => {
+      sec.classList.toggle("hidden", sec.id !== `view-${viewName}`);
+    });
+    document.querySelectorAll(".main-nav .nav-tab").forEach((tab) => {
+      tab.classList.toggle("active", tab.dataset.view === viewName);
+    });
+    if (viewName === "classroom" && !this.game) {
+      this._renderSetupUI();
+    }
+    if (viewName === "solo") {
+      this._renderSoloPackSelect();
+    }
+  }
+
+  _bindGlobalEvents() {
+    // Top tabs
+    document.querySelectorAll(".main-nav .nav-tab").forEach((btn) => {
+      btn.addEventListener("click", () => this._switchView(btn.dataset.view));
+    });
+
+    // Theme & Sound toggles
+    document.getElementById("btn-theme-toggle").addEventListener("click", () => {
+      const isProj = document.documentElement.getAttribute("data-theme") === "projector";
+      this._applyTheme(isProj ? "dark" : "projector");
+    });
+
+    document.getElementById("btn-sound-toggle").addEventListener("click", () => {
+      this.sound.toggleMute();
+      this._updateSoundButton();
+    });
+
+    // Classroom Setup events
+    document.getElementById("team-count-bar").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-team-count]");
+      if (!btn) return;
+      this.setupTeamCount = Number(btn.dataset.teamCount);
+      this._renderTeamInputs();
+      this._updateSetupSummary();
+    });
+
+    document.getElementById("btn-start-classroom").addEventListener("click", () => this._startClassroomMatch());
+
+    // Classroom Match events
+    document.getElementById("btn-timer-toggle").addEventListener("click", () => this._toggleTimer());
+    document.getElementById("btn-timer-reset").addEventListener("click", () => this._resetTimerForPhase());
+    document.getElementById("btn-abort-match").addEventListener("click", () => {
+      this._stopTimer();
+      this.game = null;
+      document.getElementById("classroom-match").classList.add("hidden");
+      document.getElementById("classroom-setup").classList.remove("hidden");
+      this._renderSetupUI();
+    });
+
+    document.getElementById("btn-open-envelope").addEventListener("click", () => {
+      document.getElementById("privacy-shield").classList.add("hidden");
+      document.getElementById("envelope-picker").classList.remove("hidden");
+    });
+
+    document.getElementById("btn-hide-envelope").addEventListener("click", () => {
+      document.getElementById("envelope-picker").classList.add("hidden");
+      document.getElementById("privacy-shield").classList.remove("hidden");
+    });
+
+    document.getElementById("btn-random-pick").addEventListener("click", () => {
+      if (!this.game || this.game.phase !== "ENVELOPE_SELECT") return;
+      const avail = this.game.getAvailableWordsForDefender();
+      const chosen = avail[Math.floor(Math.random() * avail.length)];
+      this._onSelectHiddenWord(chosen.word);
+    });
+
+    document.getElementById("hint-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      this._onSubmitClassroomHint();
+    });
+
+    document.getElementById("btn-proceed-guess").addEventListener("click", () => {
+      if (!this.game) return;
+      this.game.startGuessPhase(false);
+      this._renderMatchStage();
+    });
+
+    document.getElementById("btn-timeout-autoreveal").addEventListener("click", () => {
+      if (!this.game || this.game.phase !== "HINT_PHASE") return;
+      const auto = this.game.triggerTimeoutAutoReveal();
+      this._stopTimer();
+      if (auto) {
+        this._animateGauge(auto.word, auto.score, auto.rank, auto.tier, true);
+        this.sound.playThresholdAlert();
+        this._setHintFeedback(
+          `시간 초과 / 미달 패널티! 가장 가까운 단어 "${auto.word}" (${auto.score.toFixed(1)}%)가 자동 공개되었습니다.`,
+          "info"
+        );
+      }
+      this._renderHintStageState();
+      this._renderHintBoard();
+    });
+
+    document.getElementById("btn-early-guess").addEventListener("click", () => {
+      if (!this.game || this.game.phase !== "HINT_PHASE") return;
+      if (this.game.currentTurn.hints.length === 0) {
+        this._setHintFeedback("최소 1개 이상의 힌트를 제시한 뒤 추리로 넘어갈 수 있습니다.", "error");
+        return;
+      }
+      this.game.startGuessPhase(true);
+      this._renderMatchStage();
+    });
+
+    document.getElementById("btn-sort-score").addEventListener("click", () => {
+      this.hintSortMode = "score";
+      document.getElementById("btn-sort-score").classList.add("btn-primary");
+      document.getElementById("btn-sort-order").classList.remove("btn-primary");
+      this._renderHintBoard();
+    });
+
+    document.getElementById("btn-sort-order").addEventListener("click", () => {
+      this.hintSortMode = "order";
+      document.getElementById("btn-sort-order").classList.add("btn-primary");
+      document.getElementById("btn-sort-score").classList.remove("btn-primary");
+      this._renderHintBoard();
+    });
+
+    document.getElementById("btn-resolve-guesses").addEventListener("click", () => this._onResolveGuesses());
+    document.getElementById("btn-next-turn").addEventListener("click", () => {
+      if (!this.game) return;
+      this.game.advanceTurn();
+      this._renderMatchStage();
+    });
+
+    document.getElementById("btn-print-recap").addEventListener("click", () => window.print());
+    document.getElementById("btn-copy-recap").addEventListener("click", async () => {
+      if (!this.game) return;
+      const md = this.game.exportVocabularyMarkdown();
+      try {
+        await navigator.clipboard.writeText(md);
+        this.showToast("어휘 복습표 마크다운이 클립보드에 복사되었습니다!");
+      } catch {
+        this.showToast("복사에 실패했습니다. 인쇄 버튼을 이용해 주세요.");
+      }
+    });
+    document.getElementById("btn-new-classroom-game").addEventListener("click", () => {
+      this.game = null;
+      document.getElementById("classroom-match").classList.add("hidden");
+      document.getElementById("classroom-setup").classList.remove("hidden");
+      this._renderSetupUI();
+    });
+
+    // Solo Mode events
+    document.getElementById("solo-subtab-guess").addEventListener("click", () => this._switchSoloSubMode("guess"));
+    document.getElementById("solo-subtab-defend").addEventListener("click", () => this._switchSoloSubMode("defend"));
+    document.getElementById("solo-pack-select").addEventListener("change", () => {
+      this._startNewSoloGuess();
+      this._renderSoloDefendEnvelope();
+    });
+    document.getElementById("btn-solo-guess-new").addEventListener("click", () => this._startNewSoloGuess());
+    document.getElementById("solo-guess-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      this._onSoloGuessSubmit();
+    });
+    document.getElementById("btn-solo-defend-redraw").addEventListener("click", () => this._renderSoloDefendEnvelope());
+    document.getElementById("btn-solo-defend-reset").addEventListener("click", () => this._renderSoloDefendEnvelope());
+    document.getElementById("solo-defend-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      this._onSoloDefendSubmit();
+    });
+
+    // Studio events
+    document.getElementById("btn-studio-validate").addEventListener("click", () => this._onStudioValidate());
+    document.getElementById("btn-studio-save").addEventListener("click", () => this._onStudioSave());
+    document.getElementById("btn-studio-share-url").addEventListener("click", () => this._onStudioShareUrl());
+    document.getElementById("btn-studio-export-json").addEventListener("click", () => this._onStudioExportJson());
+    document.getElementById("studio-import-file").addEventListener("change", (e) => this._onStudioImportJson(e));
+    document.getElementById("sandbox-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      this._runSandbox();
+    });
+    document.getElementById("studio-builtin-select").addEventListener("change", () => this._renderStudioBuiltinChips());
+  }
+
+  /* ========================================================================
+     VIEW 1A: Classroom Setup
+     ======================================================================== */
+
+  _renderSetupUI() {
+    this._renderTeamInputs();
+    this._renderSetupPacks();
+    this._updateSetupSummary();
+  }
+
+  _renderTeamInputs() {
+    document.querySelectorAll("#team-count-bar [data-team-count]").forEach((btn) => {
+      btn.classList.toggle("btn-primary", Number(btn.dataset.teamCount) === this.setupTeamCount);
+    });
+
+    const container = document.getElementById("team-inputs-grid");
+    container.innerHTML = "";
+    for (let i = 0; i < this.setupTeamCount; i++) {
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.className = "input";
+      inp.value = this.setupTeamNames[i] || `Team ${i + 1}`;
+      inp.placeholder = `모둠 ${i + 1} 이름`;
+      inp.dataset.teamIdx = String(i);
+      inp.addEventListener("input", () => {
+        this.setupTeamNames[i] = inp.value;
+      });
+      container.appendChild(inp);
+    }
+  }
+
+  _renderSetupPacks() {
+    const container = document.getElementById("setup-pack-list");
+    container.innerHTML = "";
+
+    for (const pack of this.getAllPacks()) {
+      const isSelected = this.selectedPackIds.has(pack.id);
+      const label = document.createElement("label");
+      label.className = `pack-option ${isSelected ? "selected" : ""}`;
+      label.innerHTML = `
+        <input type="checkbox" ${isSelected ? "checked" : ""} />
+        <div>
+          <div class="pack-option-title">${escapeHtml(pack.name)} ${pack.isCustom ? '<span class="badge badge-gold" style="padding:1px 6px; font-size:0.7rem;">커스텀</span>' : ""}</div>
+          <div class="pack-option-meta">${escapeHtml(pack.difficulty || "영어 단어팩")} · ${pack.words.length}단어</div>
+        </div>
+      `;
+      const cb = label.querySelector("input");
+      cb.addEventListener("change", () => {
+        if (cb.checked) {
+          this.selectedPackIds.add(pack.id);
+        } else {
+          this.selectedPackIds.delete(pack.id);
+        }
+        label.classList.toggle("selected", cb.checked);
+        this._updateSetupSummary();
+      });
+      container.appendChild(label);
+    }
+  }
+
+  _collectSelectedWordPool() {
+    const pool = [];
+    for (const pack of this.getAllPacks()) {
+      if (!this.selectedPackIds.has(pack.id)) continue;
+      for (const w of pack.words) {
+        pool.push({ ...w, packName: pack.name });
+      }
+    }
+    return pool;
+  }
+
+  _updateSetupSummary() {
+    const needed = this.setupTeamCount * GAME_CONSTANTS.ENVELOPE_SIZE;
+    const pool = this._collectSelectedWordPool();
+    const uniqueCount = new Set(pool.map((w) => w.word.toLowerCase())).size;
+
+    document.getElementById("summary-teams").textContent = `${this.setupTeamCount}모둠`;
+    document.getElementById("summary-needed").textContent = `${needed}개`;
+    document.getElementById("summary-available").textContent = `${uniqueCount}개`;
+
+    const errBox = document.getElementById("setup-error");
+    const startBtn = document.getElementById("btn-start-classroom");
+
+    if (uniqueCount < needed) {
+      errBox.textContent = `선택한 단어팩에 고유 단어가 ${uniqueCount}개뿐입니다. ${this.setupTeamCount}모둠에는 최소 ${needed}개가 필요하므로 단어팩을 더 선택해 주세요.`;
+      errBox.classList.remove("hidden");
+      startBtn.disabled = true;
+    } else {
+      errBox.classList.add("hidden");
+      startBtn.disabled = false;
+    }
+  }
+
+  _startClassroomMatch() {
+    const teamNames = this.setupTeamNames.slice(0, this.setupTeamCount).map((n, i) => n.trim() || `Team ${i + 1}`);
+    const wordPool = this._collectSelectedWordPool();
+
+    try {
+      this.game = new ClassroomGame(this.engine, {
+        teamNames,
+        wordPool,
+        totalRounds: Number(document.getElementById("cfg-rounds").value),
+        round2Double: document.getElementById("cfg-round2-double").checked,
+        maxHintsPerAttempt: Number(document.getElementById("cfg-max-hints").value),
+        hintTimeSec: Number(document.getElementById("cfg-hint-sec").value),
+        guessTimeSec: Number(document.getElementById("cfg-guess-sec").value),
+        blockRootCheat: document.getElementById("cfg-block-cheat").checked,
+        initialPieces: Number(document.getElementById("cfg-pieces").value),
+      });
+    } catch (err) {
+      const errBox = document.getElementById("setup-error");
+      errBox.textContent = err.message;
+      errBox.classList.remove("hidden");
+      return;
+    }
+
+    document.getElementById("classroom-setup").classList.add("hidden");
+    document.getElementById("classroom-match").classList.remove("hidden");
+    this._renderMatchStage();
+  }
+
+  /* ========================================================================
+     VIEW 1B: Classroom Match Stage Controller
+     ======================================================================== */
+
+  _renderMatchStage() {
+    if (!this.game) return;
+    this._stopTimer();
+
+    const g = this.game;
+    const defender = g.getCurrentDefender();
+    const multText = g.getScoreMultiplier() > 1 ? ` · ${g.getScoreMultiplier()}×` : "";
+
+    document.getElementById("match-round-badge").textContent = `ROUND ${g.round}/${g.config.totalRounds}${multText}`;
+    document.getElementById("match-defender-badge").textContent = `출제: ${defender.name}`;
+    document.getElementById("match-attempt-badge").textContent = g.currentTurn
+      ? `${g.currentTurn.attempt}차 시도`
+      : "대기 중";
+
+    const phaseNames = {
+      ENVELOPE_SELECT: "봉투 선택",
+      HINT_PHASE: "힌트 제시",
+      GUESS_PHASE: "정답 추리",
+      TURN_REVIEW: "정답 공개 & 복습",
+      GAME_OVER: "최종 결과",
+    };
+    document.getElementById("match-phase-badge").textContent = phaseNames[g.phase] || g.phase;
+
+    this._renderScoreboardRibbon();
+
+    // Hide all stage panels first
+    ["stage-envelope", "stage-active", "stage-review", "stage-gameover"].forEach((id) => {
+      document.getElementById(id).classList.add("hidden");
+    });
+
+    if (g.phase === "ENVELOPE_SELECT") {
+      this._renderEnvelopeStage();
+      this._setTimer(g.config.hintTimeSec);
+    } else if (g.phase === "HINT_PHASE") {
+      document.getElementById("stage-active").classList.remove("hidden");
+      document.getElementById("hint-control-area").classList.remove("hidden");
+      document.getElementById("guess-control-area").classList.add("hidden");
+      this._setTimer(g.config.hintTimeSec);
+      this._renderHintStageState();
+      this._renderHintBoard();
+      document.getElementById("hint-input").focus();
+    } else if (g.phase === "GUESS_PHASE") {
+      document.getElementById("stage-active").classList.remove("hidden");
+      document.getElementById("hint-control-area").classList.add("hidden");
+      document.getElementById("guess-control-area").classList.remove("hidden");
+      this._setTimer(g.config.guessTimeSec);
+      this._renderGuessStageState();
+      this._renderHintBoard();
+    } else if (g.phase === "TURN_REVIEW") {
+      this._renderTurnReviewStage();
+    } else if (g.phase === "GAME_OVER") {
+      this._renderGameOverStage();
+    }
+  }
+
+  _renderScoreboardRibbon() {
+    const ribbon = document.getElementById("scoreboard-ribbon");
+    const defender = this.game.getCurrentDefender();
+    ribbon.innerHTML = this.game.teams
+      .map((team) => {
+        const isDef = this.game.phase !== "GAME_OVER" && team.id === defender.id;
+        return `
+          <div class="score-tile ${isDef ? "defending" : ""}">
+            <div class="score-tile-top">
+              <span>${escapeHtml(team.name)}</span>
+              ${isDef ? '<span class="badge badge-gold" style="padding:1px 6px; font-size:0.7rem;">출제</span>' : ""}
+            </div>
+            <div class="score-tile-num">${team.score}점</div>
+            <div class="score-tile-sub">피스 ${team.pieces}개 · 남은 단어 ${team.envelope.length - team.usedWords.length}개</div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  _renderEnvelopeStage() {
+    const defender = this.game.getCurrentDefender();
+    const avail = this.game.getAvailableWordsForDefender();
+
+    document.getElementById("stage-envelope").classList.remove("hidden");
+    document.getElementById("privacy-shield").classList.remove("hidden");
+    document.getElementById("envelope-picker").classList.add("hidden");
+
+    document.getElementById("shield-heading").textContent = `${defender.name}의 비밀 단어 봉투 (ROUND ${this.game.round})`;
+    document.getElementById("picker-title").textContent = `${defender.name} — 히든 워드 1개를 선택하세요`;
+
+    const cardsEl = document.getElementById("envelope-cards");
+    cardsEl.innerHTML = "";
+    for (const entry of avail) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "envelope-card";
+      btn.innerHTML = `
+        <div class="envelope-word">${escapeHtml(entry.word)}</div>
+        <div class="envelope-ko">${escapeHtml(entry.ko || "커스텀 단어")}</div>
+        <div class="envelope-def">${escapeHtml(entry.def || "클릭하여 이번 라운드 히든 워드로 선택")}</div>
+      `;
+      btn.addEventListener("click", () => this._onSelectHiddenWord(entry.word));
+      cardsEl.appendChild(btn);
+    }
+  }
+
+  _onSelectHiddenWord(word) {
+    this.game.selectHiddenWord(word);
+    this._resetGaugeDisplay();
+    this._clearHintFeedback();
+    this._renderMatchStage();
+    this.showToast(`${this.game.getCurrentDefender().name}의 히든 워드가 비밀리에 설정되었습니다!`);
+  }
+
+  _resetGaugeDisplay() {
+    document.getElementById("gauge-word").textContent = "Ready for Hint";
+    const scoreEl = document.getElementById("gauge-score");
+    scoreEl.textContent = "0.0%";
+    scoreEl.className = "gauge-score color-freezing";
+    const barEl = document.getElementById("gauge-bar-fill");
+    barEl.style.width = "0%";
+    barEl.className = "gauge-bar-fill bg-freezing";
+    document.getElementById("gauge-tier-label").textContent = "영어 힌트 단어를 입력하면 AI 유사도가 공개됩니다.";
+    document.getElementById("gauge-rank-label").textContent = "";
+  }
+
+  _animateGauge(word, targetScore, rank, tier, autoRevealed = false) {
+    cancelAnimationFrame(this.gaugeAnimId);
+
+    const wordEl = document.getElementById("gauge-word");
+    const scoreEl = document.getElementById("gauge-score");
+    const barEl = document.getElementById("gauge-bar-fill");
+    const tierEl = document.getElementById("gauge-tier-label");
+    const rankEl = document.getElementById("gauge-rank-label");
+
+    wordEl.textContent = autoRevealed ? `${word} (1위 자동 공개)` : word;
+    tierEl.textContent = TIER_LABELS[tier] || "";
+    rankEl.textContent = rank ? `20,000단어 중 #${rank.toLocaleString()}위` : "";
+
+    const durationMs = 520;
+    const startTs = performance.now();
+    let lastTickStep = -1;
+
+    const frame = (now) => {
+      const progress = Math.min(1, (now - startTs) / durationMs);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const val = targetScore * eased;
+      const liveTier = this.engine.getHeatTier(val);
+
+      scoreEl.textContent = `${val.toFixed(1)}%`;
+      scoreEl.className = `gauge-score color-${liveTier}`;
+      barEl.style.width = `${Math.min(100, val)}%`;
+      barEl.className = `gauge-bar-fill bg-${liveTier}`;
+
+      const tickStep = Math.floor(progress * 6);
+      if (tickStep > lastTickStep && progress < 1) {
+        lastTickStep = tickStep;
+        this.sound.playTick(val / 100);
+      }
+
+      if (progress < 1) {
+        this.gaugeAnimId = requestAnimationFrame(frame);
+      } else {
+        scoreEl.textContent = `${targetScore.toFixed(1)}%`;
+        scoreEl.className = `gauge-score color-${tier}`;
+        barEl.style.width = `${Math.min(100, targetScore)}%`;
+        barEl.className = `gauge-bar-fill bg-${tier}`;
+        this.sound.playReveal(targetScore);
+      }
+    };
+
+    this.gaugeAnimId = requestAnimationFrame(frame);
+  }
+
+  _setHintFeedback(msg, kind = "info", suggestions = []) {
+    const el = document.getElementById("hint-feedback");
+    el.className = `feedback-banner feedback-${kind}`;
+    let html = `<div>${escapeHtml(msg)}</div>`;
+    if (suggestions && suggestions.length > 0) {
+      html += `<div class="suggestion-chips">혹시 이 단어인가요? ${suggestions
+        .map((s) => `<button type="button" class="chip-btn" data-suggest="${escapeHtml(s)}">${escapeHtml(s)}</button>`)
+        .join("")}</div>`;
+    }
+    el.innerHTML = html;
+    el.classList.remove("hidden");
+
+    el.querySelectorAll("[data-suggest]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const input = document.getElementById("hint-input");
+        input.value = btn.dataset.suggest;
+        input.focus();
+      });
+    });
+  }
+
+  _clearHintFeedback() {
+    document.getElementById("hint-feedback").classList.add("hidden");
+  }
+
+  _renderHintStageState() {
+    const turn = this.game.currentTurn;
+    const maxH = this.game.config.maxHintsPerAttempt;
+    const rem = Math.max(0, maxH - turn.attemptHintCount);
+    const ended = Boolean(turn.attemptEndedReason);
+
+    document.getElementById("hint-phase-title").textContent = `${turn.attempt}차 힌트 제시 (${turn.defenderName})`;
+    document.getElementById("hint-quota-desc").textContent = ended
+      ? "이번 차수 힌트 제시가 완료되었습니다. 정답 추리 단계로 이동하세요!"
+      : `남은 힌트: ${rem} / ${maxH}개 · 95.0% 이상 도달 시 즉시 종료`;
+
+    document.getElementById("hint-input").disabled = ended;
+    document.getElementById("btn-submit-hint").disabled = ended;
+    document.getElementById("btn-proceed-guess").classList.toggle("hidden", !ended);
+    document.getElementById("btn-timeout-autoreveal").classList.toggle("hidden", ended);
+    document.getElementById("btn-early-guess").classList.toggle("hidden", ended);
+  }
+
+  _onSubmitClassroomHint() {
+    const input = document.getElementById("hint-input");
+    const raw = input.value.trim();
+    if (!raw) return;
+
+    const res = this.game.submitHint(raw);
+    if (!res.ok) {
+      this._setHintFeedback(res.message, "error", res.suggestions || []);
+      return;
+    }
+
+    input.value = "";
+    this._clearHintFeedback();
+
+    const hint = res.hint;
+    if (res.autoReveal) {
+      this._animateGauge(res.autoReveal.word, res.autoReveal.score, 1, res.autoReveal.tier, true);
+      this._setHintFeedback(
+        `"${hint.word}" (${hint.score.toFixed(1)}%)까지 95% 미달! 1위 연관 단어 "${res.autoReveal.word}" (${res.autoReveal.score.toFixed(1)}%)가 자동 공개되었습니다.`,
+        "info"
+      );
+      this._stopTimer();
+    } else {
+      this._animateGauge(hint.word, hint.score, hint.rank, hint.tier, false);
+      if (res.hintPhaseComplete) {
+        this._stopTimer();
+        this._setHintFeedback(
+          `95.0% 이상 도달! "${hint.word}" (${hint.score.toFixed(1)}%) — 힌트 제시가 즉시 종료됩니다.`,
+          "success"
+        );
+      } else if (hint.normalizedByLemma) {
+        this._setHintFeedback(`"${hint.original}" → 기본형 "${hint.word}"(으)로 정규화되어 채점되었습니다.`, "info");
+      }
+    }
+
+    this._renderHintStageState();
+    this._renderHintBoard();
+    if (!res.hintPhaseComplete) input.focus();
+  }
+
+  _renderHintBoard() {
+    const container = document.getElementById("hint-rows");
+    const hints = this.game?.currentTurn?.hints || [];
+    document.getElementById("hint-board-count").textContent = `총 ${hints.length}개 힌트`;
+
+    if (hints.length === 0) {
+      container.innerHTML = `
+        <p style="color:var(--text-muted); text-align:center; padding:36px 12px;">
+          아직 제출된 힌트가 없습니다.<br />첫 번째 영어 힌트를 입력해 보세요!
+        </p>
+      `;
+      return;
+    }
+
+    const sorted = [...hints];
+    if (this.hintSortMode === "score") {
+      sorted.sort((a, b) => b.score - a.score || a.indexInTurn - b.indexInTurn);
+    } else {
+      sorted.sort((a, b) => a.indexInTurn - b.indexInTurn);
+    }
+
+    container.innerHTML = sorted
+      .map(
+        (h) => `
+          <div class="hint-row tier-${h.tier}">
+            <span class="hint-attempt-pill">${h.attempt}차 #${h.indexInTurn}</span>
+            <div class="hint-word-col">
+              <div class="hint-word-text">
+                <span>${escapeHtml(h.word)}</span>
+                ${h.autoRevealed ? '<span class="badge badge-danger" style="padding:1px 6px; font-size:0.7rem;">1위 자동공개</span>' : ""}
+                ${h.triggeredThreshold && !h.autoRevealed ? '<span class="badge badge-danger" style="padding:1px 6px; font-size:0.7rem;">95%+</span>' : ""}
+              </div>
+              <div class="hint-mini-bar">
+                <div class="hint-mini-fill bg-${h.tier}" style="width:${Math.min(100, h.score)}%;"></div>
+              </div>
+            </div>
+            <div class="hint-score-col color-${h.tier}">${h.score.toFixed(1)}%</div>
+          </div>
+        `
+      )
+      .join("");
+  }
+
+  _renderGuessStageState() {
+    const turn = this.game.currentTurn;
+    const guessers = this.game.getGuessingTeams();
+    document.getElementById("guess-phase-title").textContent = `${turn.attempt}차 정답 추리 (${turn.defenderName} 수비)`;
+
+    const container = document.getElementById("guess-team-list");
+    container.innerHTML = "";
+
+    for (const team of guessers) {
+      const card = document.createElement("div");
+      card.className = "guess-team-card";
+      card.dataset.teamId = team.id;
+
+      const canPiece = team.pieces > 0;
+      card.innerHTML = `
+        <div class="guess-team-top">
+          <strong>${escapeHtml(team.name)} <span style="color:var(--text-muted); font-weight:500;">(${team.score}점 · 피스 ${team.pieces})</span></strong>
+          <label class="piece-toggle">
+            <input type="checkbox" class="piece-cb" ${canPiece ? "" : "disabled"} />
+            <span>피스 1개 사용 (+2번째 답안)</span>
+          </label>
+        </div>
+        <div class="guess-inputs-row single">
+          <input type="text" class="input guess-primary" placeholder="영어 정답 1 입력" autocomplete="off" />
+          <input type="text" class="input guess-extra hidden" placeholder="추가 영어 정답 2 입력" autocomplete="off" />
+        </div>
+      `;
+
+      const cb = card.querySelector(".piece-cb");
+      const row = card.querySelector(".guess-inputs-row");
+      const extraInp = card.querySelector(".guess-extra");
+      cb.addEventListener("change", () => {
+        extraInp.classList.toggle("hidden", !cb.checked);
+        row.classList.toggle("single", !cb.checked);
+        if (cb.checked) extraInp.focus();
+      });
+
+      container.appendChild(card);
+    }
+  }
+
+  _onResolveGuesses() {
+    const cards = document.querySelectorAll("#guess-team-list .guess-team-card");
+    const submissions = [...cards].map((card) => ({
+      teamId: card.dataset.teamId,
+      primaryGuess: card.querySelector(".guess-primary").value.trim(),
+      extraGuess: card.querySelector(".guess-extra").value.trim(),
+      usePiece: card.querySelector(".piece-cb").checked,
+    }));
+
+    const res = this.game.resolveGuesses(submissions);
+    this._stopTimer();
+
+    if (res.outcome === "GUESSED") {
+      this.sound.playCorrect();
+      const names = res.attemptSummary.winners.map((w) => `${w.teamName} (+${w.points}점)`).join(", ");
+      this.showToast(`정답자 탄생! ${names}`);
+    } else if (res.outcome === "DEFENDED_CONTINUE") {
+      this.sound.playDefenseWin();
+      this.showToast(
+        `전원 오답! ${this.game.getCurrentDefender().name} 수비 성공 (+${res.attemptSummary.defenderAwarded}점) → ${res.nextAttempt}차 힌트 시작!`
+      );
+      this._setHintFeedback(
+        `${res.attemptSummary.attempt}차 추리 방어 성공 (+${res.attemptSummary.defenderAwarded}점)! 이제 ${res.nextAttempt}차 힌트를 제시하세요.`,
+        "success"
+      );
+    } else {
+      this.sound.playDefenseWin();
+      this.showToast(`3차까지 완벽 수비! ${this.game.getCurrentDefender().name} 대량 득점!`);
+    }
+
+    this._renderMatchStage();
+  }
+
+  _renderTurnReviewStage() {
+    const turn = this.game.currentTurn;
+    const entry = turn.hiddenEntry;
+    document.getElementById("stage-review").classList.remove("hidden");
+
+    const badge = document.getElementById("review-outcome-badge");
+    if (turn.winnerTeamIds.length > 0) {
+      badge.className = "badge badge-success";
+      badge.textContent = "정답 적중!";
+    } else {
+      badge.className = "badge badge-gold";
+      badge.textContent = "출제 모둠 완벽 수비!";
+    }
+
+    document.getElementById("review-word").textContent = entry.word;
+    document.getElementById("review-ko").textContent = entry.ko || "커스텀 영단어";
+    document.getElementById("review-def").textContent = entry.def || "";
+
+    const lastAttempt = turn.attemptResults[turn.attemptResults.length - 1];
+    const summaryParts = [];
+    if (turn.defenderPointsEarned > 0) {
+      summaryParts.push(`${turn.defenderName} 수비 +${turn.defenderPointsEarned}점`);
+    }
+    if (lastAttempt && lastAttempt.winners.length > 0) {
+      summaryParts.push(
+        "정답: " + lastAttempt.winners.map((w) => `${w.teamName} +${w.points}점`).join(", ")
+      );
+    }
+    document.getElementById("review-score-summary").textContent = summaryParts.join("  |  ");
+
+    document.getElementById("review-neighbors-grid").innerHTML = turn.topNeighbors
+      .map(
+        (n, idx) => `
+          <div class="neighbor-card">
+            <span><span style="color:var(--text-muted); font-size:0.8rem;">#${idx + 1}</span> ${escapeHtml(n.word)}</span>
+            <span class="neighbor-pct color-${n.tier}">${n.score.toFixed(1)}%</span>
+          </div>
+        `
+      )
+      .join("");
+
+    document.getElementById("review-attempts-log").innerHTML = turn.attemptResults
+      .map((ar) => {
+        const subs = ar.submissions
+          .map((s) => {
+            const ans = s.usedPiece ? `${s.primaryGuess || "-"} / ${s.extraGuess || "-"} (피스)` : (s.primaryGuess || "-");
+            return `<span class="badge ${s.isCorrect ? "badge-success" : ""}">${escapeHtml(s.teamName)}: ${escapeHtml(ans)}</span>`;
+          })
+          .join(" ");
+        return `<div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><strong>${ar.attempt}차</strong> ${subs}</div>`;
+      })
+      .join("");
+
+    const isLastTurn =
+      this.game.turnIndex + 1 >= this.game.teams.length &&
+      this.game.round >= this.game.config.totalRounds;
+    document.getElementById("btn-next-turn").textContent = isLastTurn
+      ? "최종 결과 및 어휘 복습표 보기 →"
+      : "다음 모둠 차례로 →";
+  }
+
+  _renderGameOverStage() {
+    document.getElementById("stage-gameover").classList.remove("hidden");
+    const board = this.game.getLeaderboard();
+
+    document.getElementById("gameover-podium").innerHTML = board
+      .map(
+        (t) => `
+          <div class="podium-card ${t.rank === 1 ? "rank-1" : ""}">
+            <div style="font-size:0.85rem; color:var(--text-secondary); font-weight:700;">${t.rank}위</div>
+            <div style="font-size:1.25rem; font-weight:700; margin:4px 0;">${escapeHtml(t.name)}</div>
+            <div style="font-family:var(--font-mono); font-size:1.9rem; font-weight:700; color:var(--accent-gold-text);">${t.score}점</div>
+            <div style="font-size:0.8rem; color:var(--text-muted);">잔여 피스 ${t.pieces}개</div>
+          </div>
+        `
+      )
+      .join("");
+
+    document.getElementById("gameover-recap-tbody").innerHTML = this.game.turnHistory
+      .map((turn) => {
+        const hints = turn.hints
+          .map((h) => `${escapeHtml(h.word)} (${h.score.toFixed(1)}%${h.autoRevealed ? "*" : ""})`)
+          .join(", ");
+        const top5 = turn.topNeighbors
+          .slice(0, 5)
+          .map((n) => `${escapeHtml(n.word)} (${n.score.toFixed(1)}%)`)
+          .join(", ");
+        return `
+          <tr>
+            <td>R${turn.round}</td>
+            <td>${escapeHtml(turn.defenderName)}</td>
+            <td><strong>${escapeHtml(turn.hiddenEntry.word)}</strong></td>
+            <td>${escapeHtml(turn.hiddenEntry.ko || "-")}</td>
+            <td>${hints || "-"}</td>
+            <td>${top5}</td>
+          </tr>
+        `;
+      })
+      .join("");
+  }
+
+  /* ========================================================================
+     Countdown Timer
+     ======================================================================== */
+
+  _setTimer(sec) {
+    this._stopTimer();
+    this.timerSec = sec;
+    this._renderTimer();
+  }
+
+  _resetTimerForPhase() {
+    if (!this.game) return;
+    const sec = this.game.phase === "GUESS_PHASE" ? this.game.config.guessTimeSec : this.game.config.hintTimeSec;
+    this._setTimer(sec);
+  }
+
+  _toggleTimer() {
+    if (this.timerRunning) {
+      this._stopTimer();
+    } else {
+      if (this.timerSec <= 0) this._resetTimerForPhase();
+      this.timerRunning = true;
+      document.getElementById("btn-timer-toggle").textContent = "일시정지";
+      this.timerInterval = setInterval(() => {
+        this.timerSec -= 1;
+        this._renderTimer();
+        if (this.timerSec <= 10 && this.timerSec > 0) {
+          this.sound.playCountdownBeep(false);
+        } else if (this.timerSec <= 0) {
+          this.sound.playCountdownBeep(true);
+          this._stopTimer();
+          if (this.game && this.game.phase === "HINT_PHASE" && !this.game.currentTurn.attemptEndedReason) {
+            const auto = this.game.triggerTimeoutAutoReveal();
+            if (auto) {
+              this._animateGauge(auto.word, auto.score, 1, auto.tier, true);
+              this._setHintFeedback(
+                `제한시간 종료! 유사도 1위 단어 "${auto.word}" (${auto.score.toFixed(1)}%)가 자동 공개되었습니다.`,
+                "info"
+              );
+              this._renderHintStageState();
+              this._renderHintBoard();
+            }
+          }
+        }
+      }, 1000);
+    }
+  }
+
+  _stopTimer() {
+    this.timerRunning = false;
+    clearInterval(this.timerInterval);
+    this.timerInterval = null;
+    const btn = document.getElementById("btn-timer-toggle");
+    if (btn) btn.textContent = "시작";
+  }
+
+  _renderTimer() {
+    const el = document.getElementById("match-timer");
+    if (!el) return;
+    el.textContent = formatTime(this.timerSec);
+    el.classList.toggle("urgent", this.timerSec <= 15);
+  }
+
+  /* ========================================================================
+     VIEW 2: 1-Player Solo AI Practice Mode
+     ======================================================================== */
+
+  _renderSoloPackSelect() {
+    const sel = document.getElementById("solo-pack-select");
+    const prev = sel.value;
+    sel.innerHTML = this.getAllPacks()
+      .map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (${p.words.length})</option>`)
+      .join("");
+    if (prev && [...sel.options].some((o) => o.value === prev)) {
+      sel.value = prev;
+    }
+  }
+
+  _getSelectedSoloPack() {
+    const id = document.getElementById("solo-pack-select").value;
+    return this.getAllPacks().find((p) => p.id === id) || this.builtinPacks[0];
+  }
+
+  _switchSoloSubMode(sub) {
+    this.soloSubMode = sub;
+    document.getElementById("solo-subtab-guess").classList.toggle("active", sub === "guess");
+    document.getElementById("solo-subtab-defend").classList.toggle("active", sub === "defend");
+    document.getElementById("solo-guess-panel").classList.toggle("hidden", sub !== "guess");
+    document.getElementById("solo-defend-panel").classList.toggle("hidden", sub !== "defend");
+  }
+
+  _updateSoloScore(delta) {
+    this.soloScore += delta;
+    document.getElementById("solo-score-badge").textContent = `누적 점수: ${this.soloScore}점`;
+  }
+
+  _startNewSoloGuess() {
+    const pack = this._getSelectedSoloPack();
+    if (!pack || pack.words.length === 0) return;
+
+    const entry = pack.words[Math.floor(Math.random() * pack.words.length)];
+    const aiDef = new AIDefender(this.engine, entry);
+    const attempt1Hints = aiDef.generateAttemptHints(1);
+
+    this.soloGuessState = {
+      packName: pack.name,
+      entry,
+      aiDef,
+      attempt: 1,
+      hints: [...attempt1Hints],
+      finished: false,
+    };
+
+    document.getElementById("solo-guess-input").value = "";
+    document.getElementById("solo-guess-input").disabled = false;
+    document.getElementById("btn-solo-guess-submit").disabled = false;
+    document.getElementById("solo-guess-feedback").classList.add("hidden");
+    document.getElementById("solo-guess-review").classList.add("hidden");
+    this._renderSoloGuessUI();
+  }
+
+  _renderSoloGuessUI() {
+    const st = this.soloGuessState;
+    if (!st) return;
+
+    const pts = SOLO_GUESS_POINTS[st.attempt - 1] || 1;
+    document.getElementById("solo-guess-attempt-badge").textContent = `${st.attempt}차 추리 (+${pts}점)`;
+    document.getElementById("solo-guess-pack-badge").textContent = st.packName;
+
+    const sorted = [...st.hints].sort((a, b) => b.score - a.score);
+    document.getElementById("solo-ai-hints").innerHTML = sorted
+      .map(
+        (h) => `
+          <div class="hint-row tier-${h.tier}">
+            <span class="hint-attempt-pill">${h.attempt}차</span>
+            <div class="hint-word-col">
+              <div class="hint-word-text">${escapeHtml(h.word)}</div>
+              <div class="hint-mini-bar"><div class="hint-mini-fill bg-${h.tier}" style="width:${Math.min(100, h.score)}%;"></div></div>
+            </div>
+            <div class="hint-score-col color-${h.tier}">${h.score.toFixed(1)}%</div>
+          </div>
+        `
+      )
+      .join("");
+  }
+
+  _onSoloGuessSubmit() {
+    const st = this.soloGuessState;
+    if (!st || st.finished) return;
+
+    const input = document.getElementById("solo-guess-input");
+    const guess = input.value.trim();
+    if (!guess) return;
+
+    const fb = document.getElementById("solo-guess-feedback");
+    if (this.engine.isCorrectGuess(st.entry.word, guess)) {
+      const pts = SOLO_GUESS_POINTS[st.attempt - 1] || 1;
+      this._updateSoloScore(pts);
+      this.sound.playCorrect();
+      st.finished = true;
+      fb.className = "feedback-banner feedback-success";
+      fb.textContent = `정답입니다! "${st.entry.word}" (${st.entry.ko || ""}) — +${pts}점 획득!`;
+      fb.classList.remove("hidden");
+      this._showSoloGuessReview();
+      return;
+    }
+
+    // Wrong guess -> show how close their guess actually was!
+    const resolved = this.engine.resolveWord(guess);
+    let closenessNote = "";
+    if (resolved.found) {
+      const sc = this.engine.scoreWords(st.entry.word, resolved.word);
+      closenessNote = ` (내 답 "${resolved.word}"의 실제 유사도: ${sc.score.toFixed(1)}%)`;
+    }
+
+    if (st.attempt < 3) {
+      st.attempt += 1;
+      const more = st.aiDef.generateAttemptHints(st.attempt);
+      st.hints.push(...more);
+      input.value = "";
+      fb.className = "feedback-banner feedback-error";
+      fb.textContent = `아쉽습니다! 오답입니다.${closenessNote} AI가 ${st.attempt}차 추가 힌트를 공개했습니다.`;
+      fb.classList.remove("hidden");
+      this._renderSoloGuessUI();
+      input.focus();
+    } else {
+      st.finished = true;
+      fb.className = "feedback-banner feedback-error";
+      fb.textContent = `3차 시도 종료! 정답은 "${st.entry.word}" (${st.entry.ko || ""})였습니다.${closenessNote}`;
+      fb.classList.remove("hidden");
+      this._showSoloGuessReview();
+    }
+  }
+
+  _showSoloGuessReview() {
+    const st = this.soloGuessState;
+    document.getElementById("solo-guess-input").disabled = true;
+    document.getElementById("btn-solo-guess-submit").disabled = true;
+
+    const top8 = this.engine.getTopNeighbors(st.entry.word, 8);
+    const rev = document.getElementById("solo-guess-review");
+    rev.innerHTML = `
+      <div class="reveal-banner" style="padding:18px; margin-bottom:12px;">
+        <div class="reveal-word" style="font-size:1.9rem;">${escapeHtml(st.entry.word)}</div>
+        <div class="reveal-ko" style="font-size:1rem;">${escapeHtml(st.entry.ko || "")}</div>
+        <div class="reveal-def" style="margin-bottom:0; font-size:0.88rem;">${escapeHtml(st.entry.def || "")}</div>
+      </div>
+      <div class="neighbors-grid">
+        ${top8
+          .map(
+            (n) => `<div class="neighbor-card"><span>${escapeHtml(n.word)}</span><span class="neighbor-pct color-${n.tier}">${n.score.toFixed(1)}%</span></div>`
+          )
+          .join("")}
+      </div>
+    `;
+    rev.classList.remove("hidden");
+  }
+
+  /* Solo Mode B: Defend against Algorithmic Vector Solver AI */
+
+  _renderSoloDefendEnvelope() {
+    const pack = this._getSelectedSoloPack();
+    if (!pack || pack.words.length === 0) return;
+
+    document.getElementById("solo-defend-pick").classList.remove("hidden");
+    document.getElementById("solo-defend-play").classList.add("hidden");
+
+    const envelope = shuffleArray(pack.words).slice(0, 5);
+    const container = document.getElementById("solo-defend-envelope");
+    container.innerHTML = "";
+
+    for (const entry of envelope) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "envelope-card";
+      btn.innerHTML = `
+        <div class="envelope-word">${escapeHtml(entry.word)}</div>
+        <div class="envelope-ko">${escapeHtml(entry.ko || "")}</div>
+        <div class="envelope-def">${escapeHtml(entry.def || "")}</div>
+      `;
+      btn.addEventListener("click", () => this._startSoloDefend(entry));
+      container.appendChild(btn);
+    }
+  }
+
+  _startSoloDefend(entry) {
+    this.aiSolver.reset();
+    this.soloDefendState = {
+      entry,
+      attempt: 1,
+      hints: [],
+      attemptHintCount: 0,
+      finished: false,
+    };
+
+    document.getElementById("solo-defend-pick").classList.add("hidden");
+    document.getElementById("solo-defend-play").classList.remove("hidden");
+    document.getElementById("solo-my-word").textContent = `${entry.word}${entry.ko ? ` (${entry.ko})` : ""}`;
+    document.getElementById("solo-defend-input").value = "";
+    document.getElementById("solo-defend-input").disabled = false;
+    document.getElementById("btn-solo-defend-submit").disabled = false;
+    document.getElementById("solo-defend-feedback").classList.add("hidden");
+    document.getElementById("solo-ai-deduction-box").classList.add("hidden");
+    this._renderSoloDefendUI();
+  }
+
+  _renderSoloDefendUI() {
+    const st = this.soloDefendState;
+    if (!st) return;
+
+    const rem = Math.max(0, SOLO_DEFEND_MAX_HINTS - st.attemptHintCount);
+    document.getElementById("solo-defend-attempt-badge").textContent = `${st.attempt}차 수비 (남은 힌트 ${rem})`;
+    document.getElementById("solo-defend-status").textContent = st.finished
+      ? "수비 게임이 종료되었습니다. '다른 단어로'를 눌러 새 라운드를 시작하세요."
+      : `힌트 ${rem}개 안에 95.0% 이상을 채우거나 ${SOLO_DEFEND_MAX_HINTS}개를 채우면 AI 솔버가 추리를 실행합니다.`;
+
+    const sorted = [...st.hints].sort((a, b) => b.score - a.score);
+    document.getElementById("solo-defend-hints").innerHTML = sorted.length
+      ? sorted
+          .map(
+            (h) => `
+              <div class="hint-row tier-${h.tier}">
+                <span class="hint-attempt-pill">${h.attempt}차</span>
+                <div class="hint-word-col">
+                  <div class="hint-word-text">${escapeHtml(h.word)} ${h.autoRevealed ? '<span class="badge badge-danger" style="padding:1px 6px; font-size:0.7rem;">1위 공개</span>' : ""}</div>
+                  <div class="hint-mini-bar"><div class="hint-mini-fill bg-${h.tier}" style="width:${Math.min(100, h.score)}%;"></div></div>
+                </div>
+                <div class="hint-score-col color-${h.tier}">${h.score.toFixed(1)}%</div>
+              </div>
+            `
+          )
+          .join("")
+      : `<p style="color:var(--text-muted); text-align:center; padding:30px 10px;">첫 힌트를 제출해 AI를 흔들어 보세요!</p>`;
+  }
+
+  _onSoloDefendSubmit() {
+    const st = this.soloDefendState;
+    if (!st || st.finished) return;
+
+    const input = document.getElementById("solo-defend-input");
+    const raw = input.value.trim();
+    if (!raw) return;
+
+    const res = this.engine.evaluateHint(st.entry.word, raw, {
+      blockRootCheat: true,
+      usedHints: st.hints.map((h) => h.word),
+    });
+
+    const fb = document.getElementById("solo-defend-feedback");
+    if (!res.ok) {
+      fb.className = "feedback-banner feedback-error";
+      fb.textContent = res.message + (res.suggestions?.length ? ` (추천: ${res.suggestions.join(", ")})` : "");
+      fb.classList.remove("hidden");
+      return;
+    }
+
+    input.value = "";
+    fb.classList.add("hidden");
+
+    st.hints.push({
+      attempt: st.attempt,
+      word: res.word,
+      score: res.score,
+      tier: res.tier,
+      autoRevealed: false,
+    });
+    st.attemptHintCount += 1;
+    this.sound.playReveal(res.score);
+
+    let triggerAI = false;
+    if (res.triggeredThreshold) {
+      triggerAI = true;
+    } else if (st.attemptHintCount >= SOLO_DEFEND_MAX_HINTS) {
+      // Auto-reveal #1 unused neighbor
+      const usedSet = new Set(st.hints.map((h) => h.word));
+      const top1 = this.engine.getTopNeighbors(st.entry.word, 1, usedSet)[0];
+      if (top1) {
+        st.hints.push({
+          attempt: st.attempt,
+          word: top1.word,
+          score: top1.score,
+          tier: top1.tier,
+          autoRevealed: true,
+        });
+      }
+      triggerAI = true;
+    }
+
+    if (triggerAI) {
+      this._runSoloAISolverGuess();
+    }
+    this._renderSoloDefendUI();
+  }
+
+  _runSoloAISolverGuess() {
+    const st = this.soloDefendState;
+    const result = this.aiSolver.deduce(st.hints, { blockRootCheat: true, topK: 4 });
+    const aiHit = result.guess && this.engine.isCorrectGuess(st.entry.word, result.guess);
+
+    const box = document.getElementById("solo-ai-deduction-box");
+    box.classList.remove("hidden");
+
+    const candChips = result.topCandidates
+      .map((c, idx) => `<span class="badge ${idx === 0 ? "badge-gold" : ""}">#${idx + 1} ${escapeHtml(c.word)} (${c.confidence}%)</span>`)
+      .join(" ");
+
+    if (aiHit) {
+      st.finished = true;
+      document.getElementById("solo-defend-input").disabled = true;
+      document.getElementById("btn-solo-defend-submit").disabled = true;
+      this.sound.playThresholdAlert();
+      box.innerHTML = `
+        <div class="ai-thought-box">
+          <div style="margin-bottom:6px;"><span class="badge badge-danger">AI 정답 적중!</span> <strong>AI 최종 추리: "${escapeHtml(result.guess)}"</strong></div>
+          <p style="margin:0 0 8px; color:var(--text-secondary);">${escapeHtml(result.reasoning)}</p>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">${candChips}</div>
+        </div>
+      `;
+    } else {
+      const earned = GAME_CONSTANTS.DEFENSE_ATTEMPT_POINTS[st.attempt - 1] || 3;
+      this._updateSoloScore(earned);
+      this.sound.playDefenseWin();
+
+      if (st.attempt < 3) {
+        const curAttempt = st.attempt;
+        st.attempt += 1;
+        st.attemptHintCount = 0;
+        box.innerHTML = `
+          <div class="ai-thought-box">
+            <div style="margin-bottom:6px;"><span class="badge badge-success">${curAttempt}차 수비 성공 (+${earned}점)!</span> <strong>AI 오답: "${escapeHtml(result.guess || "-")}"</strong></div>
+            <p style="margin:0 0 8px; color:var(--text-secondary);">${escapeHtml(result.reasoning)}</p>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">${candChips}</div>
+          </div>
+        `;
+      } else {
+        st.finished = true;
+        document.getElementById("solo-defend-input").disabled = true;
+        document.getElementById("btn-solo-defend-submit").disabled = true;
+        box.innerHTML = `
+          <div class="ai-thought-box">
+            <div style="margin-bottom:6px;"><span class="badge badge-gold">3차 완벽 수비 성공 (+${earned}점)!</span> <strong>AI 최종 오답: "${escapeHtml(result.guess || "-")}"</strong></div>
+            <p style="margin:0 0 8px; color:var(--text-secondary);">${escapeHtml(result.reasoning)}</p>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">${candChips}</div>
+          </div>
+        `;
+      }
+    }
+  }
+
+  /* ========================================================================
+     VIEW 3: Teacher Custom Word Bank Studio & Sandbox
+     ======================================================================== */
+
+  _renderStudioUI() {
+    this._renderSavedCustomPacks();
+
+    const sel = document.getElementById("studio-builtin-select");
+    sel.innerHTML = this.builtinPacks
+      .map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (${p.words.length})</option>`)
+      .join("");
+    this._renderStudioBuiltinChips();
+  }
+
+  _renderStudioBuiltinChips() {
+    const id = document.getElementById("studio-builtin-select").value;
+    const pack = this.builtinPacks.find((p) => p.id === id) || this.builtinPacks[0];
+    if (!pack) return;
+
+    const cloud = document.getElementById("studio-builtin-chips");
+    cloud.innerHTML = "";
+    for (const entry of pack.words) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "word-chip clickable";
+      btn.textContent = `${entry.word} (${entry.ko})`;
+      btn.addEventListener("click", () => {
+        document.getElementById("sandbox-word-a").value = entry.word;
+        const top1 = this.engine.getTopNeighbors(entry.word, 1)[0];
+        if (top1) document.getElementById("sandbox-word-b").value = top1.word;
+        this._runSandbox();
+      });
+      cloud.appendChild(btn);
+    }
+  }
+
+  _runSandbox() {
+    const rawA = document.getElementById("sandbox-word-a").value.trim();
+    const rawB = document.getElementById("sandbox-word-b").value.trim();
+    const out = document.getElementById("sandbox-output");
+    const top10El = document.getElementById("sandbox-top10");
+
+    const resA = this.engine.resolveWord(rawA);
+    const resB = this.engine.resolveWord(rawB);
+
+    if (!resA.found) {
+      out.className = "feedback-banner feedback-error";
+      out.textContent = `"${rawA}"은(는) 사전에 없습니다.` + (resA.suggestions.length ? ` 추천: ${resA.suggestions.join(", ")}` : "");
+      top10El.innerHTML = "";
+      return;
+    }
+
+    const top10 = this.engine.getTopNeighbors(resA.word, 10);
+    top10El.innerHTML = top10
+      .map(
+        (n, idx) => `
+          <div class="neighbor-card">
+            <span><span style="color:var(--text-muted); font-size:0.78rem;">#${idx + 1}</span> ${escapeHtml(n.word)}</span>
+            <span class="neighbor-pct color-${n.tier}">${n.score.toFixed(1)}%</span>
+          </div>
+        `
+      )
+      .join("");
+
+    if (!resB.found) {
+      out.className = "feedback-banner feedback-error";
+      out.textContent = `"${rawB}"은(는) 사전에 없습니다.` + (resB.suggestions.length ? ` 추천: ${resB.suggestions.join(", ")}` : "");
+      return;
+    }
+
+    const sc = this.engine.scoreWords(resA.word, resB.word);
+    const cheat = resA.word !== resB.word && this.engine.isRootCheat(resA.word, resB.word);
+    out.className = `feedback-banner ${sc.score >= 95 ? "feedback-success" : "feedback-info"}`;
+    out.innerHTML = `
+      <strong>${escapeHtml(resA.word)} ↔ ${escapeHtml(resB.word)}</strong> :
+      <strong style="font-family:var(--font-mono); font-size:1.15rem;">${sc.score.toFixed(1)}%</strong>
+      (원시 코사인 ${sc.rawCosine}, 20,000단어 중 #${sc.rank.toLocaleString()}위)
+      ${cheat ? ' · <span class="badge badge-danger" style="padding:1px 6px;">어근 꼼수 차단 대상</span>' : ""}
+    `;
+  }
+
+  _onStudioValidate() {
+    const raw = document.getElementById("studio-raw-words").value;
+    const res = validateCustomWords(this.engine, raw);
+    this.lastStudioValidation = res;
+
+    const canSave = res.valid.length >= 5;
+    document.getElementById("btn-studio-save").disabled = !canSave;
+    document.getElementById("btn-studio-share-url").disabled = !canSave;
+    document.getElementById("btn-studio-export-json").disabled = !canSave;
+
+    const box = document.getElementById("studio-validation-result");
+    box.classList.remove("hidden");
+
+    const invalidHtml = res.invalid.length
+      ? `<div class="feedback-banner feedback-error" style="margin-top:10px;">
+           <strong>사전에 없는 단어 (${res.invalid.length}개):</strong><br/>
+           ${res.invalid
+             .map(
+               (inv) =>
+                 `• ${escapeHtml(inv.raw)}${inv.suggestions.length ? ` → 추천: ${inv.suggestions.map(escapeHtml).join(", ")}` : ""}`
+             )
+             .join("<br/>")}
+         </div>`
+      : "";
+
+    box.innerHTML = `
+      <div class="feedback-banner ${canSave ? "feedback-success" : "feedback-info"}">
+        검증 완료: <strong>유효 단어 ${res.valid.length}개</strong>${res.duplicates.length ? ` (중복 제외 ${res.duplicates.length}개)` : ""}
+        ${canSave ? " — 저장하거나 URL로 바로 공유할 수 있습니다!" : " — 봉투 구성을 위해 최소 5개 이상 입력해 주세요."}
+      </div>
+      <div class="word-chip-cloud">
+        ${res.valid
+          .map((w) => `<span class="word-chip">${escapeHtml(w.word)}${w.ko ? ` (${escapeHtml(w.ko)})` : ""}</span>`)
+          .join("")}
+      </div>
+      ${invalidHtml}
+    `;
+  }
+
+  _buildCurrentStudioPack() {
+    if (!this.lastStudioValidation || this.lastStudioValidation.valid.length < 5) return null;
+    const name = document.getElementById("studio-pack-name").value.trim() || `우리 반 단어장 (${new Date().toLocaleDateString("ko-KR")})`;
+    return {
+      id: `custom_${Date.now()}`,
+      name,
+      nameEn: "Custom Classroom Pack",
+      difficulty: "교사 커스텀",
+      description: `직접 만든 커스텀 단어장 (${this.lastStudioValidation.valid.length}개)`,
+      isCustom: true,
+      words: this.lastStudioValidation.valid,
+    };
+  }
+
+  _onStudioSave() {
+    const pack = this._buildCurrentStudioPack();
+    if (!pack) return;
+    this.customPacks.unshift(pack);
+    saveCustomPacks(this.customPacks);
+    this.selectedPackIds.add(pack.id);
+    this._renderSavedCustomPacks();
+    this._renderSetupPacks();
+    this._updateSetupSummary();
+    this._renderSoloPackSelect();
+    this.showToast(`"${pack.name}" (${pack.words.length}단어) 저장 완료! 모둠전 설정에서 바로 선택되었습니다.`);
+  }
+
+  async _onStudioShareUrl() {
+    const pack = this._buildCurrentStudioPack();
+    if (!pack) return;
+    const hash = encodePackToShareHash(pack);
+    const shareUrl = `${window.location.origin}${window.location.pathname}${hash}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      this.showToast("공유 URL이 복사되었습니다! 교실 PC에서 열면 단어장이 자동 로드됩니다.");
+    } catch {
+      window.prompt("아래 공유 URL을 복사하세요:", shareUrl);
+    }
+  }
+
+  _onStudioExportJson() {
+    const pack = this._buildCurrentStudioPack();
+    if (!pack) return;
+    const blob = new Blob([JSON.stringify(pack, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${pack.name.replace(/[^\w가-힣-]+/g, "_")}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async _onStudioImportJson(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!parsed || !Array.isArray(parsed.words)) throw new Error("올바른 단어장 JSON 형식이 아닙니다.");
+      const rawLines = parsed.words.map((w) => (w.ko ? `${w.word} - ${w.ko}` : w.word)).join("\n");
+      document.getElementById("studio-pack-name").value = parsed.name || file.name.replace(/\.json$/i, "");
+      document.getElementById("studio-raw-words").value = rawLines;
+      this._onStudioValidate();
+      this.showToast("JSON 단어장을 불러왔습니다. '단어장 저장'을 눌러 추가하세요!");
+    } catch (err) {
+      this.showToast(`JSON 불러오기 실패: ${err.message}`);
+    } finally {
+      e.target.value = "";
+    }
+  }
+
+  _renderSavedCustomPacks() {
+    const container = document.getElementById("studio-saved-list");
+    if (this.customPacks.length === 0) {
+      container.innerHTML = `<p style="color:var(--text-muted); font-size:0.88rem; margin:0;">아직 저장된 커스텀 단어장이 없습니다.</p>`;
+      return;
+    }
+
+    container.innerHTML = "";
+    for (const pack of this.customPacks) {
+      const row = document.createElement("div");
+      row.className = "summary-stat";
+      row.innerHTML = `
+        <div>
+          <strong>${escapeHtml(pack.name)}</strong>
+          <span style="color:var(--text-muted); font-size:0.82rem; margin-left:6px;">${pack.words.length}개</span>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-sm" data-share>URL 복사</button>
+          <button type="button" class="btn btn-sm btn-danger" data-delete>삭제</button>
+        </div>
+      `;
+      row.querySelector("[data-share]").addEventListener("click", async () => {
+        const shareUrl = `${window.location.origin}${window.location.pathname}${encodePackToShareHash(pack)}`;
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          this.showToast(`"${pack.name}" 공유 URL이 복사되었습니다!`);
+        } catch {
+          window.prompt("공유 URL:", shareUrl);
+        }
+      });
+      row.querySelector("[data-delete]").addEventListener("click", () => {
+        this.customPacks = this.customPacks.filter((p) => p.id !== pack.id);
+        this.selectedPackIds.delete(pack.id);
+        saveCustomPacks(this.customPacks);
+        this._renderSavedCustomPacks();
+        this._renderSetupPacks();
+        this._updateSetupSummary();
+        this._renderSoloPackSelect();
+        this.showToast("커스텀 단어장을 삭제했습니다.");
+      });
+      container.appendChild(row);
+    }
+  }
+}
+
+const app = new AppController();
+app.init();

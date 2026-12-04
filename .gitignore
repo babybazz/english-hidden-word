@@ -1,0 +1,11 @@
+# Raw embedding downloads & build caches
+*.gz
+*.vec
+*.txt
+!robots.txt
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+.DS_Store
+scratch/
