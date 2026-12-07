@@ -1,12 +1,22 @@
 /**
- * Main interactive UI controller for English Hidden Word.
- * Connects SimilarityEngine, ClassroomGame, Solo AI Practice, Teacher Studio, and SoundFX.
+ * Main interactive UI controller for English Hidden Word (v2.0).
+ * Connects 25K SimilarityEngine + WordNet 3.0, ClassroomGame, Secret QR Envelopes,
+ * 3-Axis Broadcast Analysis, 2D Semantic Radar, Native TTS, Solo AI, Studio, and PWA.
  */
 
 import { AIDefender, AISolver } from "./ai-opponent.js";
-import { ClassroomGame, GAME_CONSTANTS, shuffleArray } from "./game-rules.js";
+import {
+  ClassroomGame,
+  decodeSecretCardHash,
+  encodeSecretCardHash,
+  GAME_CONSTANTS,
+  shuffleArray,
+} from "./game-rules.js";
+import { generateQRSvg } from "./qr-svg.js";
+import { renderSemanticRadarSVG } from "./radar-map.js";
 import { SimilarityEngine } from "./similarity-engine.js";
 import { SoundFX } from "./sound-fx.js";
+import { EnglishSpeech } from "./speech-tts.js";
 import {
   decodePackFromShareHash,
   encodePackToShareHash,
@@ -16,7 +26,14 @@ import {
 } from "./studio.js";
 
 const THEME_STORAGE_KEY = "ehw_theme_mode";
-const DEFAULT_TEAM_NAMES = ["1모둠 (Alpha)", "2모둠 (Beta)", "3모둠 (Gamma)", "4모둠 (Delta)", "5모둠 (Omega)", "6모둠 (Nova)"];
+const DEFAULT_TEAM_NAMES = [
+  "1모둠 (Alpha)",
+  "2모둠 (Beta)",
+  "3모둠 (Gamma)",
+  "4모둠 (Delta)",
+  "5모둠 (Omega)",
+  "6모둠 (Nova)",
+];
 const SOLO_GUESS_POINTS = [6, 3, 1];
 const SOLO_DEFEND_MAX_HINTS = 5;
 
@@ -48,13 +65,15 @@ class AppController {
   constructor() {
     this.engine = new SimilarityEngine();
     this.sound = new SoundFX();
+    this.tts = new EnglishSpeech();
     this.builtinPacks = [];
     this.customPacks = loadSavedCustomPacks();
+    this.wordLookup = new Map(); // word -> { word, ko, def }
 
     // Classroom state
     this.setupTeamCount = 4;
     this.setupTeamNames = DEFAULT_TEAM_NAMES.slice(0, 6);
-    this.selectedPackIds = new Set(["hs_basic", "csat_abstract"]);
+    this.selectedPackIds = new Set(["hs_basic", "everyday_school", "csat_abstract"]);
     this.game = null;
     this.hintSortMode = "score"; // "score" | "order"
 
@@ -80,24 +99,39 @@ class AppController {
   async init() {
     this._initThemeAndSound();
     this._bindGlobalEvents();
+    this._registerServiceWorker();
 
     const fillEl = document.getElementById("loading-progress-fill");
     const statusEl = document.getElementById("loading-status");
 
     try {
-      const [packsRes] = await Promise.all([
-        fetch("./data/packs.json"),
-        this.engine.loadFromUrls("./data/vocab.json", "./data/vectors.bin", (pct, msg) => {
-          fillEl.style.width = `${pct}%`;
-          statusEl.textContent = `${msg} (${pct}%)`;
-        }),
-      ]);
-
+      // Load packs.json first so QR Secret Card students see their envelope instantly!
+      const packsRes = await fetch("./data/packs.json");
       if (!packsRes.ok) throw new Error(`packs.json HTTP ${packsRes.status}`);
       const packsJson = await packsRes.json();
       this.builtinPacks = packsJson.packs || [];
+      this._rebuildWordLookup();
 
-      // Check URL hash for a shared teacher custom pack
+      // Check if opened via Classroom QR Secret Envelope (#card=...)
+      const secretCard = decodeSecretCardHash(window.location.hash);
+      if (secretCard) {
+        this._openSecretCardOverlay(secretCard);
+        document.getElementById("loading-overlay").classList.add("hidden");
+      }
+
+      // Load full 25K vectors + WordNet POS + WordNet Taxonomy
+      await this.engine.loadFromUrls(
+        "./data/vocab.json",
+        "./data/vectors.bin",
+        (pct, msg) => {
+          fillEl.style.width = `${pct}%`;
+          statusEl.textContent = `${msg} (${pct}%)`;
+        },
+        "./data/pos.bin",
+        "./data/wordnet.json"
+      );
+
+      // Check URL hash for a shared teacher custom pack (#pack=...)
       const sharedPack = decodePackFromShareHash(window.location.hash);
       if (sharedPack && sharedPack.words.length > 0) {
         const validShared = sharedPack.words.filter((item) => this.engine.resolveWord(item.word).found);
@@ -112,6 +146,7 @@ class AppController {
             saveCustomPacks(this.customPacks);
           }
           this.selectedPackIds.add(sharedPack.id);
+          this._rebuildWordLookup();
           this.showToast(`공유된 단어장 "${sharedPack.name}" (${sharedPack.words.length}개)을 불러왔습니다!`);
         }
       }
@@ -121,7 +156,8 @@ class AppController {
         this.getAllPacks().flatMap((p) => p.words.map((w) => w.word))
       );
 
-      document.getElementById("summary-vocab").textContent = `${this.engine.words.length.toLocaleString()} 영단어`;
+      document.getElementById("summary-vocab").textContent =
+        `${this.engine.words.length.toLocaleString()} 영단어 · WordNet`;
       this._renderSetupUI();
       this._renderSoloPackSelect();
       this._startNewSoloGuess();
@@ -136,6 +172,24 @@ class AppController {
     }
   }
 
+  _registerServiceWorker() {
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  }
+
+  _rebuildWordLookup() {
+    this.wordLookup.clear();
+    for (const pack of this.getAllPacks()) {
+      for (const entry of pack.words) {
+        const key = String(entry.word || "").toLowerCase();
+        if (key && !this.wordLookup.has(key)) {
+          this.wordLookup.set(key, entry);
+        }
+      }
+    }
+  }
+
   getAllPacks() {
     return [...this.customPacks, ...this.builtinPacks];
   }
@@ -146,6 +200,39 @@ class AppController {
     toast.classList.add("show");
     clearTimeout(this._toastTimer);
     this._toastTimer = setTimeout(() => toast.classList.remove("show"), 2800);
+  }
+
+  /* ========================================================================
+     Mobile Secret Envelope Card Overlay (QR Scan Target)
+     ======================================================================== */
+
+  _openSecretCardOverlay(card) {
+    document.getElementById("secret-card-badge").textContent = `ROUND ${card.round} · SECRET ENVELOPE`;
+    document.getElementById("secret-card-title").textContent = `${card.teamName} 비밀 단어 봉투`;
+
+    const listEl = document.getElementById("secret-card-list");
+    listEl.innerHTML = "";
+
+    card.words.forEach((word, idx) => {
+      const meta = this.wordLookup.get(word) || { word, ko: "", def: "" };
+      const item = document.createElement("div");
+      item.className = "secret-card-item";
+      item.innerHTML = `
+        <div style="display:flex; align-items:flex-start; gap:12px;">
+          <div class="secret-card-num">${idx + 1}</div>
+          <div>
+            <div style="font-family:var(--font-display); font-size:1.25rem; font-weight:700;">${escapeHtml(word)}</div>
+            <div style="font-size:0.9rem; font-weight:600; color:var(--accent-gold-text);">${escapeHtml(meta.ko || "커스텀 영단어")}</div>
+            ${meta.def ? `<div style="font-size:0.8rem; color:var(--text-secondary); margin-top:2px;">${escapeHtml(meta.def)}</div>` : ""}
+          </div>
+        </div>
+        <button type="button" class="tts-btn" data-speak="${escapeHtml(word)}">🔊 발음</button>
+      `;
+      item.querySelector("[data-speak]").addEventListener("click", () => this.tts.speak(word));
+      listEl.appendChild(item);
+    });
+
+    document.getElementById("secret-card-overlay").classList.remove("hidden");
   }
 
   /* ========================================================================
@@ -199,6 +286,14 @@ class AppController {
   }
 
   _bindGlobalEvents() {
+    // Secret Card Overlay close
+    document.getElementById("btn-close-secret-card").addEventListener("click", () => {
+      document.getElementById("secret-card-overlay").classList.add("hidden");
+      if (window.location.hash.includes("card=")) {
+        history.replaceState(null, "", window.location.pathname);
+      }
+    });
+
     // Top tabs
     document.querySelectorAll(".main-nav .nav-tab").forEach((btn) => {
       btn.addEventListener("click", () => this._switchView(btn.dataset.view));
@@ -270,7 +365,7 @@ class AppController {
       const auto = this.game.triggerTimeoutAutoReveal();
       this._stopTimer();
       if (auto) {
-        this._animateGauge(auto.word, auto.score, auto.rank, auto.tier, true);
+        this._animateGauge(auto.word, auto.score, auto.rank, auto.tier, auto.axes, true);
         this.sound.playThresholdAlert();
         this._setHintFeedback(
           `시간 초과 / 미달 패널티! 가장 가까운 단어 "${auto.word}" (${auto.score.toFixed(1)}%)가 자동 공개되었습니다.`,
@@ -306,6 +401,10 @@ class AppController {
     });
 
     document.getElementById("btn-resolve-guesses").addEventListener("click", () => this._onResolveGuesses());
+    document.getElementById("btn-speak-review-word").addEventListener("click", () => {
+      const w = this.game?.currentTurn?.hiddenEntry?.word;
+      if (w) this.tts.speak(w);
+    });
     document.getElementById("btn-next-turn").addEventListener("click", () => {
       if (!this.game) return;
       this.game.advanceTurn();
@@ -359,6 +458,7 @@ class AppController {
       e.preventDefault();
       this._runSandbox();
     });
+    document.getElementById("sandbox-nouns-only").addEventListener("change", () => this._runSandbox());
     document.getElementById("studio-builtin-select").addEventListener("change", () => this._renderStudioBuiltinChips());
   }
 
@@ -469,6 +569,7 @@ class AppController {
         hintTimeSec: Number(document.getElementById("cfg-hint-sec").value),
         guessTimeSec: Number(document.getElementById("cfg-guess-sec").value),
         blockRootCheat: document.getElementById("cfg-block-cheat").checked,
+        nounsOnly: document.getElementById("cfg-nouns-only").checked,
         initialPieces: Number(document.getElementById("cfg-pieces").value),
       });
     } catch (err) {
@@ -501,6 +602,9 @@ class AppController {
       ? `${g.currentTurn.attempt}차 시도`
       : "대기 중";
 
+    const posBadge = document.getElementById("match-pos-badge");
+    posBadge.textContent = g.config.nounsOnly ? "명사 전용 (WordNet)" : "전 품사 허용";
+
     const phaseNames = {
       ENVELOPE_SELECT: "봉투 선택",
       HINT_PHASE: "힌트 제시",
@@ -512,7 +616,6 @@ class AppController {
 
     this._renderScoreboardRibbon();
 
-    // Hide all stage panels first
     ["stage-envelope", "stage-active", "stage-review", "stage-gameover"].forEach((id) => {
       document.getElementById(id).classList.add("hidden");
     });
@@ -573,20 +676,45 @@ class AppController {
     document.getElementById("shield-heading").textContent = `${defender.name}의 비밀 단어 봉투 (ROUND ${this.game.round})`;
     document.getElementById("picker-title").textContent = `${defender.name} — 히든 워드 1개를 선택하세요`;
 
+    // Render offline pure-JS QR code encoding defender's remaining words!
+    const qrContainer = document.getElementById("secret-qr-container");
+    try {
+      const cardHash = encodeSecretCardHash(defender.name, this.game.round, avail);
+      const cardUrl = `${window.location.origin}${window.location.pathname}${cardHash}`;
+      qrContainer.innerHTML = generateQRSvg(cardUrl);
+    } catch {
+      qrContainer.innerHTML = `<span style="color:#333; font-size:0.8rem; text-align:center;">QR 생성 불가<br/>직접 열기 사용</span>`;
+    }
+
+    // Render Masked Number Buttons (1번 ~ N번) so teacher can select WITHOUT revealing words on screen!
+    const maskedGrid = document.getElementById("masked-pick-grid");
+    maskedGrid.innerHTML = "";
+    avail.forEach((entry, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "masked-card-btn";
+      btn.dataset.maskedIdx = String(idx);
+      btn.textContent = `${idx + 1}번 카드`;
+      btn.addEventListener("click", () => this._onSelectHiddenWord(entry.word));
+      maskedGrid.appendChild(btn);
+    });
+
+    // Render Direct Screen Picker Cards (fallback if phones are not used)
     const cardsEl = document.getElementById("envelope-cards");
     cardsEl.innerHTML = "";
-    for (const entry of avail) {
+    avail.forEach((entry, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "envelope-card";
       btn.innerHTML = `
+        <div style="font-family:var(--font-mono); font-size:0.76rem; color:var(--text-muted); margin-bottom:2px;">#${idx + 1}</div>
         <div class="envelope-word">${escapeHtml(entry.word)}</div>
         <div class="envelope-ko">${escapeHtml(entry.ko || "커스텀 단어")}</div>
         <div class="envelope-def">${escapeHtml(entry.def || "클릭하여 이번 라운드 히든 워드로 선택")}</div>
       `;
       btn.addEventListener("click", () => this._onSelectHiddenWord(entry.word));
       cardsEl.appendChild(btn);
-    }
+    });
   }
 
   _onSelectHiddenWord(word) {
@@ -605,11 +733,29 @@ class AppController {
     const barEl = document.getElementById("gauge-bar-fill");
     barEl.style.width = "0%";
     barEl.className = "gauge-bar-fill bg-freezing";
-    document.getElementById("gauge-tier-label").textContent = "영어 힌트 단어를 입력하면 AI 유사도가 공개됩니다.";
+    document.getElementById("gauge-tier-label").textContent =
+      "영어 힌트 명사를 입력하면 AI 유사도와 3축 분석이 공개됩니다.";
     document.getElementById("gauge-rank-label").textContent = "";
+    document.getElementById("gauge-axes").classList.add("hidden");
   }
 
-  _animateGauge(word, targetScore, rank, tier, autoRevealed = false) {
+  _renderAxesPanel(axes) {
+    const panel = document.getElementById("gauge-axes");
+    if (!axes) {
+      panel.classList.add("hidden");
+      return;
+    }
+    panel.classList.remove("hidden");
+    document.getElementById("axis-semantic-val").textContent = `${axes.semantic}%`;
+    document.getElementById("axis-semantic-bar").style.width = `${axes.semantic}%`;
+    document.getElementById("axis-context-val").textContent = `${axes.context}%`;
+    document.getElementById("axis-context-bar").style.width = `${axes.context}%`;
+    document.getElementById("axis-relational-val").textContent = `${axes.relational}%`;
+    document.getElementById("axis-relational-bar").style.width = `${axes.relational}%`;
+    document.getElementById("axis-summary").innerHTML = `<strong>AI 3축 해설:</strong> ${escapeHtml(axes.summary)}`;
+  }
+
+  _animateGauge(word, targetScore, rank, tier, axes = null, autoRevealed = false) {
     cancelAnimationFrame(this.gaugeAnimId);
 
     const wordEl = document.getElementById("gauge-word");
@@ -620,7 +766,9 @@ class AppController {
 
     wordEl.textContent = autoRevealed ? `${word} (1위 자동 공개)` : word;
     tierEl.textContent = TIER_LABELS[tier] || "";
-    rankEl.textContent = rank ? `20,000단어 중 #${rank.toLocaleString()}위` : "";
+    const scopeLabel = this.game?.config?.nounsOnly ? "핵심 명사 중" : "25,000단어 중";
+    rankEl.textContent = rank ? `${scopeLabel} #${rank.toLocaleString()}위` : "";
+    this._renderAxesPanel(axes);
 
     const durationMs = 520;
     const startTs = performance.now();
@@ -693,7 +841,11 @@ class AppController {
       ? "이번 차수 힌트 제시가 완료되었습니다. 정답 추리 단계로 이동하세요!"
       : `남은 힌트: ${rem} / ${maxH}개 · 95.0% 이상 도달 시 즉시 종료`;
 
-    document.getElementById("hint-input").disabled = ended;
+    const inputEl = document.getElementById("hint-input");
+    inputEl.placeholder = this.game.config.nounsOnly
+      ? "영어 명사 힌트 입력 (예: storm, winter, jacket...)"
+      : "영어 힌트 단어 입력 (전 품사 허용)";
+    inputEl.disabled = ended;
     document.getElementById("btn-submit-hint").disabled = ended;
     document.getElementById("btn-proceed-guess").classList.toggle("hidden", !ended);
     document.getElementById("btn-timeout-autoreveal").classList.toggle("hidden", ended);
@@ -716,14 +868,21 @@ class AppController {
 
     const hint = res.hint;
     if (res.autoReveal) {
-      this._animateGauge(res.autoReveal.word, res.autoReveal.score, 1, res.autoReveal.tier, true);
+      this._animateGauge(
+        res.autoReveal.word,
+        res.autoReveal.score,
+        1,
+        res.autoReveal.tier,
+        res.autoReveal.axes,
+        true
+      );
       this._setHintFeedback(
-        `"${hint.word}" (${hint.score.toFixed(1)}%)까지 95% 미달! 1위 연관 단어 "${res.autoReveal.word}" (${res.autoReveal.score.toFixed(1)}%)가 자동 공개되었습니다.`,
+        `"${hint.word}" (${hint.score.toFixed(1)}%)까지 95% 미달! 1위 연관 명사 "${res.autoReveal.word}" (${res.autoReveal.score.toFixed(1)}%)가 자동 공개되었습니다.`,
         "info"
       );
       this._stopTimer();
     } else {
-      this._animateGauge(hint.word, hint.score, hint.rank, hint.tier, false);
+      this._animateGauge(hint.word, hint.score, hint.rank, hint.tier, hint.axes, false);
       if (res.hintPhaseComplete) {
         this._stopTimer();
         this._setHintFeedback(
@@ -771,6 +930,7 @@ class AppController {
                 <span>${escapeHtml(h.word)}</span>
                 ${h.autoRevealed ? '<span class="badge badge-danger" style="padding:1px 6px; font-size:0.7rem;">1위 자동공개</span>' : ""}
                 ${h.triggeredThreshold && !h.autoRevealed ? '<span class="badge badge-danger" style="padding:1px 6px; font-size:0.7rem;">95%+</span>' : ""}
+                ${h.axes?.sharedConcept ? `<span style="font-size:0.74rem; color:var(--text-muted); font-weight:500;">· ${escapeHtml(h.axes.sharedConcept)}</span>` : ""}
               </div>
               <div class="hint-mini-bar">
                 <div class="hint-mini-fill bg-${h.tier}" style="width:${Math.min(100, h.score)}%;"></div>
@@ -887,16 +1047,29 @@ class AppController {
     }
     document.getElementById("review-score-summary").textContent = summaryParts.join("  |  ");
 
-    document.getElementById("review-neighbors-grid").innerHTML = turn.topNeighbors
-      .map(
-        (n, idx) => `
-          <div class="neighbor-card">
-            <span><span style="color:var(--text-muted); font-size:0.8rem;">#${idx + 1}</span> ${escapeHtml(n.word)}</span>
-            <span class="neighbor-pct color-${n.tier}">${n.score.toFixed(1)}%</span>
-          </div>
-        `
-      )
-      .join("");
+    // Render 2D Semantic Constellation / Radar Map!
+    document.getElementById("review-radar-container").innerHTML = renderSemanticRadarSVG(
+      this.engine,
+      entry.word,
+      turn.hints,
+      turn.topNeighbors
+    );
+
+    // Render Top-10 Pure Nouns with Click-to-Pronounce TTS
+    const grid = document.getElementById("review-neighbors-grid");
+    grid.innerHTML = "";
+    turn.topNeighbors.forEach((n, idx) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "neighbor-card speakable";
+      card.title = `${n.word} 영어 발음 듣기`;
+      card.innerHTML = `
+        <span><span style="color:var(--text-muted); font-size:0.8rem;">#${idx + 1}</span> ${escapeHtml(n.word)} 🔊</span>
+        <span class="neighbor-pct color-${n.tier}">${n.score.toFixed(1)}%</span>
+      `;
+      card.addEventListener("click", () => this.tts.speak(n.word));
+      grid.appendChild(card);
+    });
 
     document.getElementById("review-attempts-log").innerHTML = turn.attemptResults
       .map((ar) => {
@@ -992,9 +1165,9 @@ class AppController {
           if (this.game && this.game.phase === "HINT_PHASE" && !this.game.currentTurn.attemptEndedReason) {
             const auto = this.game.triggerTimeoutAutoReveal();
             if (auto) {
-              this._animateGauge(auto.word, auto.score, 1, auto.tier, true);
+              this._animateGauge(auto.word, auto.score, 1, auto.tier, auto.axes, true);
               this._setHintFeedback(
-                `제한시간 종료! 유사도 1위 단어 "${auto.word}" (${auto.score.toFixed(1)}%)가 자동 공개되었습니다.`,
+                `제한시간 종료! 유사도 1위 명사 "${auto.word}" (${auto.score.toFixed(1)}%)가 자동 공개되었습니다.`,
                 "info"
               );
               this._renderHintStageState();
@@ -1059,7 +1232,7 @@ class AppController {
     if (!pack || pack.words.length === 0) return;
 
     const entry = pack.words[Math.floor(Math.random() * pack.words.length)];
-    const aiDef = new AIDefender(this.engine, entry);
+    const aiDef = new AIDefender(this.engine, entry, Math.random, { nounsOnly: true });
     const attempt1Hints = aiDef.generateAttemptHints(1);
 
     this.soloGuessState = {
@@ -1125,11 +1298,10 @@ class AppController {
       return;
     }
 
-    // Wrong guess -> show how close their guess actually was!
     const resolved = this.engine.resolveWord(guess);
     let closenessNote = "";
     if (resolved.found) {
-      const sc = this.engine.scoreWords(st.entry.word, resolved.word);
+      const sc = this.engine.scoreWords(st.entry.word, resolved.word, { nounsOnly: true });
       closenessNote = ` (내 답 "${resolved.word}"의 실제 유사도: ${sc.score.toFixed(1)}%)`;
     }
 
@@ -1139,7 +1311,7 @@ class AppController {
       st.hints.push(...more);
       input.value = "";
       fb.className = "feedback-banner feedback-error";
-      fb.textContent = `아쉽습니다! 오답입니다.${closenessNote} AI가 ${st.attempt}차 추가 힌트를 공개했습니다.`;
+      fb.textContent = `아쉽습니다! 오답입니다.${closenessNote} AI가 ${st.attempt}차 추가 명사 힌트를 공개했습니다.`;
       fb.classList.remove("hidden");
       this._renderSoloGuessUI();
       input.focus();
@@ -1157,22 +1329,29 @@ class AppController {
     document.getElementById("solo-guess-input").disabled = true;
     document.getElementById("btn-solo-guess-submit").disabled = true;
 
-    const top8 = this.engine.getTopNeighbors(st.entry.word, 8);
+    const top8 = this.engine.getTopNeighbors(st.entry.word, 8, null, { nounsOnly: true });
     const rev = document.getElementById("solo-guess-review");
     rev.innerHTML = `
       <div class="reveal-banner" style="padding:18px; margin-bottom:12px;">
-        <div class="reveal-word" style="font-size:1.9rem;">${escapeHtml(st.entry.word)}</div>
+        <div style="display:flex; align-items:center; justify-content:center; gap:10px;">
+          <div class="reveal-word" style="font-size:1.9rem;">${escapeHtml(st.entry.word)}</div>
+          <button type="button" class="tts-btn" id="btn-solo-speak-ans">🔊 발음</button>
+        </div>
         <div class="reveal-ko" style="font-size:1rem;">${escapeHtml(st.entry.ko || "")}</div>
         <div class="reveal-def" style="margin-bottom:0; font-size:0.88rem;">${escapeHtml(st.entry.def || "")}</div>
       </div>
-      <div class="neighbors-grid">
-        ${top8
-          .map(
-            (n) => `<div class="neighbor-card"><span>${escapeHtml(n.word)}</span><span class="neighbor-pct color-${n.tier}">${n.score.toFixed(1)}%</span></div>`
-          )
-          .join("")}
-      </div>
+      <div class="neighbors-grid" id="solo-review-neighbors"></div>
     `;
+    rev.querySelector("#btn-solo-speak-ans").addEventListener("click", () => this.tts.speak(st.entry.word));
+    const ng = rev.querySelector("#solo-review-neighbors");
+    for (const n of top8) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "neighbor-card speakable";
+      btn.innerHTML = `<span>${escapeHtml(n.word)} 🔊</span><span class="neighbor-pct color-${n.tier}">${n.score.toFixed(1)}%</span>`;
+      btn.addEventListener("click", () => this.tts.speak(n.word));
+      ng.appendChild(btn);
+    }
     rev.classList.remove("hidden");
   }
 
@@ -1232,7 +1411,7 @@ class AppController {
     document.getElementById("solo-defend-attempt-badge").textContent = `${st.attempt}차 수비 (남은 힌트 ${rem})`;
     document.getElementById("solo-defend-status").textContent = st.finished
       ? "수비 게임이 종료되었습니다. '다른 단어로'를 눌러 새 라운드를 시작하세요."
-      : `힌트 ${rem}개 안에 95.0% 이상을 채우거나 ${SOLO_DEFEND_MAX_HINTS}개를 채우면 AI 솔버가 추리를 실행합니다.`;
+      : `명사 힌트 ${rem}개 안에 95.0% 이상을 채우거나 ${SOLO_DEFEND_MAX_HINTS}개를 채우면 AI 솔버가 추리를 실행합니다.`;
 
     const sorted = [...st.hints].sort((a, b) => b.score - a.score);
     document.getElementById("solo-defend-hints").innerHTML = sorted.length
@@ -1250,7 +1429,7 @@ class AppController {
             `
           )
           .join("")
-      : `<p style="color:var(--text-muted); text-align:center; padding:30px 10px;">첫 힌트를 제출해 AI를 흔들어 보세요!</p>`;
+      : `<p style="color:var(--text-muted); text-align:center; padding:30px 10px;">첫 명사 힌트를 제출해 AI를 흔들어 보세요!</p>`;
   }
 
   _onSoloDefendSubmit() {
@@ -1263,6 +1442,7 @@ class AppController {
 
     const res = this.engine.evaluateHint(st.entry.word, raw, {
       blockRootCheat: true,
+      nounsOnly: true,
       usedHints: st.hints.map((h) => h.word),
     });
 
@@ -1291,9 +1471,8 @@ class AppController {
     if (res.triggeredThreshold) {
       triggerAI = true;
     } else if (st.attemptHintCount >= SOLO_DEFEND_MAX_HINTS) {
-      // Auto-reveal #1 unused neighbor
       const usedSet = new Set(st.hints.map((h) => h.word));
-      const top1 = this.engine.getTopNeighbors(st.entry.word, 1, usedSet)[0];
+      const top1 = this.engine.getTopNeighbors(st.entry.word, 1, usedSet, { nounsOnly: true })[0];
       if (top1) {
         st.hints.push({
           attempt: st.attempt,
@@ -1314,7 +1493,7 @@ class AppController {
 
   _runSoloAISolverGuess() {
     const st = this.soloDefendState;
-    const result = this.aiSolver.deduce(st.hints, { blockRootCheat: true, topK: 4 });
+    const result = this.aiSolver.deduce(st.hints, { blockRootCheat: true, nounsOnly: true, topK: 4 });
     const aiHit = result.guess && this.engine.isCorrectGuess(st.entry.word, result.guess);
 
     const box = document.getElementById("solo-ai-deduction-box");
@@ -1368,7 +1547,7 @@ class AppController {
   }
 
   /* ========================================================================
-     VIEW 3: Teacher Custom Word Bank Studio & Sandbox
+     VIEW 3: Teacher Custom Word Bank Studio & 3-Axis Sandbox
      ======================================================================== */
 
   _renderStudioUI() {
@@ -1394,8 +1573,10 @@ class AppController {
       btn.className = "word-chip clickable";
       btn.textContent = `${entry.word} (${entry.ko})`;
       btn.addEventListener("click", () => {
+        this.tts.speak(entry.word);
         document.getElementById("sandbox-word-a").value = entry.word;
-        const top1 = this.engine.getTopNeighbors(entry.word, 1)[0];
+        const nounsOnly = document.getElementById("sandbox-nouns-only").checked;
+        const top1 = this.engine.getTopNeighbors(entry.word, 1, null, { nounsOnly })[0];
         if (top1) document.getElementById("sandbox-word-b").value = top1.word;
         this._runSandbox();
       });
@@ -1406,7 +1587,9 @@ class AppController {
   _runSandbox() {
     const rawA = document.getElementById("sandbox-word-a").value.trim();
     const rawB = document.getElementById("sandbox-word-b").value.trim();
+    const nounsOnly = document.getElementById("sandbox-nouns-only").checked;
     const out = document.getElementById("sandbox-output");
+    const axesEl = document.getElementById("sandbox-axes");
     const top10El = document.getElementById("sandbox-top10");
 
     const resA = this.engine.resolveWord(rawA);
@@ -1415,36 +1598,66 @@ class AppController {
     if (!resA.found) {
       out.className = "feedback-banner feedback-error";
       out.textContent = `"${rawA}"은(는) 사전에 없습니다.` + (resA.suggestions.length ? ` 추천: ${resA.suggestions.join(", ")}` : "");
+      axesEl.innerHTML = "";
       top10El.innerHTML = "";
       return;
     }
 
-    const top10 = this.engine.getTopNeighbors(resA.word, 10);
-    top10El.innerHTML = top10
-      .map(
-        (n, idx) => `
-          <div class="neighbor-card">
-            <span><span style="color:var(--text-muted); font-size:0.78rem;">#${idx + 1}</span> ${escapeHtml(n.word)}</span>
-            <span class="neighbor-pct color-${n.tier}">${n.score.toFixed(1)}%</span>
-          </div>
-        `
-      )
-      .join("");
+    const top10 = this.engine.getTopNeighbors(resA.word, 10, null, { nounsOnly });
+    top10El.innerHTML = "";
+    top10.forEach((n, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "neighbor-card speakable";
+      btn.innerHTML = `
+        <span><span style="color:var(--text-muted); font-size:0.78rem;">#${idx + 1}</span> ${escapeHtml(n.word)} 🔊</span>
+        <span class="neighbor-pct color-${n.tier}">${n.score.toFixed(1)}%</span>
+      `;
+      btn.addEventListener("click", () => {
+        this.tts.speak(n.word);
+        document.getElementById("sandbox-word-b").value = n.word;
+        this._runSandbox();
+      });
+      top10El.appendChild(btn);
+    });
 
     if (!resB.found) {
       out.className = "feedback-banner feedback-error";
       out.textContent = `"${rawB}"은(는) 사전에 없습니다.` + (resB.suggestions.length ? ` 추천: ${resB.suggestions.join(", ")}` : "");
+      axesEl.innerHTML = "";
       return;
     }
 
-    const sc = this.engine.scoreWords(resA.word, resB.word);
+    const sc = this.engine.scoreWords(resA.word, resB.word, { nounsOnly });
     const cheat = resA.word !== resB.word && this.engine.isRootCheat(resA.word, resB.word);
+    const notNounWarn = nounsOnly && !this.engine.isNoun(resB.word);
+
     out.className = `feedback-banner ${sc.score >= 95 ? "feedback-success" : "feedback-info"}`;
     out.innerHTML = `
       <strong>${escapeHtml(resA.word)} ↔ ${escapeHtml(resB.word)}</strong> :
       <strong style="font-family:var(--font-mono); font-size:1.15rem;">${sc.score.toFixed(1)}%</strong>
-      (원시 코사인 ${sc.rawCosine}, 20,000단어 중 #${sc.rank.toLocaleString()}위)
+      (품사: ${escapeHtml(sc.pos.primaryLabel)} · 코사인 ${sc.rawCosine} · #${sc.rank.toLocaleString()}위)
+      ${notNounWarn ? ' · <span class="badge badge-danger" style="padding:1px 6px;">명사 전용 모드 차단</span>' : ""}
       ${cheat ? ' · <span class="badge badge-danger" style="padding:1px 6px;">어근 꼼수 차단 대상</span>' : ""}
+    `;
+
+    const ax = sc.axes;
+    axesEl.innerHTML = `
+      <div class="axes-bars" style="margin-bottom:6px;">
+        <div class="axis-card">
+          <div class="axis-head"><span>의미적 거리</span><strong>${ax.semantic}%</strong></div>
+          <div class="axis-track"><div class="axis-fill" style="width:${ax.semantic}%"></div></div>
+        </div>
+        <div class="axis-card">
+          <div class="axis-head"><span>문맥적 공생</span><strong>${ax.context}%</strong></div>
+          <div class="axis-track"><div class="axis-fill" style="width:${ax.context}%"></div></div>
+        </div>
+        <div class="axis-card">
+          <div class="axis-head"><span>관계적 구조</span><strong>${ax.relational}%</strong></div>
+          <div class="axis-track"><div class="axis-fill" style="width:${ax.relational}%"></div></div>
+        </div>
+      </div>
+      <div class="axes-summary"><strong>WordNet 3축 분석:</strong> ${escapeHtml(ax.summary)}</div>
     `;
   }
 
@@ -1480,7 +1693,10 @@ class AppController {
       </div>
       <div class="word-chip-cloud">
         ${res.valid
-          .map((w) => `<span class="word-chip">${escapeHtml(w.word)}${w.ko ? ` (${escapeHtml(w.ko)})` : ""}</span>`)
+          .map((w) => {
+            const pos = this.engine.getPosInfo(w.word);
+            return `<span class="word-chip">${escapeHtml(w.word)}${w.ko ? ` (${escapeHtml(w.ko)})` : ""} <small style="color:var(--text-muted)">${escapeHtml(pos.primaryLabel)}</small></span>`;
+          })
           .join("")}
       </div>
       ${invalidHtml}
@@ -1489,7 +1705,9 @@ class AppController {
 
   _buildCurrentStudioPack() {
     if (!this.lastStudioValidation || this.lastStudioValidation.valid.length < 5) return null;
-    const name = document.getElementById("studio-pack-name").value.trim() || `우리 반 단어장 (${new Date().toLocaleDateString("ko-KR")})`;
+    const name =
+      document.getElementById("studio-pack-name").value.trim() ||
+      `우리 반 단어장 (${new Date().toLocaleDateString("ko-KR")})`;
     return {
       id: `custom_${Date.now()}`,
       name,
@@ -1506,6 +1724,7 @@ class AppController {
     if (!pack) return;
     this.customPacks.unshift(pack);
     saveCustomPacks(this.customPacks);
+    this._rebuildWordLookup();
     this.selectedPackIds.add(pack.id);
     this._renderSavedCustomPacks();
     this._renderSetupPacks();
@@ -1592,6 +1811,7 @@ class AppController {
         this.customPacks = this.customPacks.filter((p) => p.id !== pack.id);
         this.selectedPackIds.delete(pack.id);
         saveCustomPacks(this.customPacks);
+        this._rebuildWordLookup();
         this._renderSavedCustomPacks();
         this._renderSetupPacks();
         this._updateSetupSummary();

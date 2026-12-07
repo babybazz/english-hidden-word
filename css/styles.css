@@ -1205,12 +1205,260 @@ button {
   transform: translateY(0);
 }
 
+/* ==========================================================================
+   v2.0 Components: 3-Axis Broadcast Panel, Secret QR Envelope, 2D Radar, TTS
+   ========================================================================== */
+
+.axes-panel {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.axes-bars {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.axis-card {
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.axis-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  margin-bottom: 5px;
+}
+
+.axis-head strong {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.axis-track {
+  height: 5px;
+  background: var(--bg-subtle);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.axis-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--accent-gold);
+  transition: width 0.4s ease;
+}
+
+.axes-summary {
+  font-size: 0.86rem;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.axes-summary strong {
+  color: var(--accent-gold-text);
+}
+
+/* Secret Envelope QR + Masked Number Picker */
+.qr-envelope-layout {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 28px;
+  align-items: center;
+  max-width: 780px;
+  margin: 22px auto 0;
+  text-align: left;
+  padding: 22px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.qr-frame {
+  width: 176px;
+  height: 176px;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  border: 2px solid var(--accent-gold);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.qr-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.masked-pick-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+
+.masked-card-btn {
+  min-width: 82px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-gold);
+  background: var(--accent-gold-soft);
+  color: var(--accent-gold-text);
+  font-weight: 700;
+  font-size: 0.94rem;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.masked-card-btn:hover {
+  background: var(--accent-gold);
+  color: #111318;
+  transform: translateY(-1px);
+}
+
+/* Mobile Secret Card Full-Screen Modal (opened via QR scan) */
+.secret-card-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  background: var(--bg-page);
+  overflow-y: auto;
+  padding: 20px 16px 40px;
+}
+
+.secret-card-sheet {
+  max-width: 520px;
+  margin: 0 auto;
+  background: var(--bg-surface);
+  border: 1px solid var(--accent-gold);
+  border-radius: var(--radius-lg);
+  padding: 24px 20px;
+  box-shadow: var(--shadow-card);
+}
+
+.secret-card-list {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0;
+}
+
+.secret-card-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.secret-card-num {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--accent-gold-soft);
+  border: 1px solid var(--accent-gold);
+  color: var(--accent-gold-text);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+/* 2D Semantic Radar Map + Review Split */
+.review-visual-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 20px;
+  align-items: center;
+  margin-bottom: 22px;
+}
+
+.radar-box {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 12px;
+}
+
+.radar-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.radar-legend {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+/* TTS Pronunciation Button */
+.tts-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tts-btn:hover {
+  border-color: var(--accent-gold);
+  color: var(--accent-gold-text);
+}
+
+.neighbor-card.speakable {
+  cursor: pointer;
+  transition: border-color 0.14s ease, transform 0.12s ease;
+}
+
+.neighbor-card.speakable:hover {
+  border-color: var(--accent-gold);
+  transform: translateY(-1px);
+}
+
 /* Responsive Breakpoints */
 @media (max-width: 960px) {
   .setup-grid,
   .stage-grid,
-  .studio-grid {
+  .studio-grid,
+  .review-visual-grid {
     grid-template-columns: 1fr;
+  }
+
+  .qr-envelope-layout {
+    grid-template-columns: 1fr;
+    text-align: center;
+    justify-items: center;
+  }
+
+  .masked-pick-grid {
+    justify-content: center;
   }
 
   .header-inner {
@@ -1219,6 +1467,10 @@ button {
 }
 
 @media (max-width: 600px) {
+  .axes-bars {
+    grid-template-columns: 1fr;
+  }
+
   .main-container {
     padding: 14px 12px 48px;
   }

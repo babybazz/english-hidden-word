@@ -1,0 +1,10 @@
+{
+  "name": "HIDDEN WORD — 고등학교 영어 수업용 의미 유사도 게임",
+  "short_name": "HIDDEN WORD",
+  "description": "API 키 없이 25,000 영단어 + WordNet 품사/계층 엔진으로 진행하는 고등학교 영어 수업용 히든 워드 웹앱",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0d1014",
+  "theme_color": "#d6a94e",
+  "lang": "ko"
+}

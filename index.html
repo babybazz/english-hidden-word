@@ -3,11 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HIDDEN WORD — 고등학교 영어 수업용 의미 유사도 추리 게임</title>
+  <title>HIDDEN WORD v2 — 고등학교 영어 수업용 의미 유사도 추리 게임</title>
   <meta
     name="description"
-    content="데블스 플랜: 데드 어게인 〈히든 워드〉 규칙을 고등학교 영어 수업에 최적화한 100% 무료 정적 웹게임. API 키 없이 20,000개 영어 의미 유사도 모델로 모둠전과 1인 AI 연습을 바로 진행하세요."
+    content="데블스 플랜: 데드 어게인 〈히든 워드〉 규칙을 고등학교 영어 수업에 최적화한 100% 무료 정적 웹게임. 25,000 영단어 임베딩 + Princeton WordNet 3.0 명사 검증·3축 해설·QR 비밀 봉투·2D 의미 레이더를 API 키 없이 바로 사용하세요."
   />
+  <meta name="theme-color" content="#0d1014" />
+  <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -17,11 +19,29 @@
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
+  <!-- Mobile Secret Envelope Card Overlay (Opened when scanning Classroom QR Code) -->
+  <div id="secret-card-overlay" class="secret-card-overlay hidden" role="dialog" aria-modal="true">
+    <div class="secret-card-sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+        <span id="secret-card-badge" class="badge badge-gold">SECRET ENVELOPE</span>
+        <button id="btn-close-secret-card" class="btn btn-sm btn-ghost" type="button">게임 화면으로</button>
+      </div>
+      <h2 id="secret-card-title" class="panel-title" style="font-size:1.35rem;">출제 모둠 비밀 단어 봉투</h2>
+      <p class="panel-desc">
+        이 화면은 출제 모둠만 확인하세요! 마음에 드는 <strong>번호(1~5)</strong>를 정해 선생님께 알려주시면 다른 모둠에게 단어가 전혀 노출되지 않습니다.
+      </p>
+      <div id="secret-card-list" class="secret-card-list"></div>
+      <p style="font-size:0.82rem; color:var(--text-muted); margin:0;">
+        Tip: 각 단어 옆 <strong>발음</strong> 버튼을 누르면 원어민 영어 발음을 들을 수 있습니다.
+      </p>
+    </div>
+  </div>
+
   <!-- Initial Model Loading Overlay -->
   <div id="loading-overlay" class="loading-overlay" role="status" aria-live="polite">
     <div class="loading-card">
       <div class="loading-title">HIDDEN WORD</div>
-      <p class="loading-sub">20,000개 영어 의미 유사도 엔진을 불러오는 중입니다.<br />(API 키 불필요 · 100% 브라우저 로컬 계산)</p>
+      <p class="loading-sub">25,000 영단어 의미 벡터 + WordNet 3.0 품사·계층 엔진 로딩 중<br />(API 키 불필요 · 오프라인 캐시 지원)</p>
       <div class="progress-track">
         <div id="loading-progress-fill" class="progress-fill"></div>
       </div>
@@ -36,7 +56,7 @@
         <div class="brand-mark" aria-hidden="true">HW</div>
         <div>
           <h1 class="brand-title">HIDDEN WORD</h1>
-          <div class="brand-subtitle">High School English · Semantic Deduction</div>
+          <div class="brand-subtitle">High School English · WordNet + 25K Vector Engine</div>
         </div>
       </div>
 
@@ -77,7 +97,7 @@
           <div class="panel-header">
             <div>
               <h2 class="panel-title">교실 모둠전 설정</h2>
-              <p class="panel-desc">TV·빔프로젝터 1대로 2~6개 모둠이 50분 영어 수업에 바로 참여할 수 있습니다.</p>
+              <p class="panel-desc">TV·빔프로젝터 1대로 2~6개 모둠이 QR 비밀 봉투와 함께 50분 영어 수업을 바로 진행합니다.</p>
             </div>
           </div>
 
@@ -94,7 +114,7 @@
           </div>
 
           <div class="section-block">
-            <label class="field-label">2. 출제 단어팩 선택 (복수 선택 가능)</label>
+            <label class="field-label">2. 출제 단어팩 선택 (7종 240명사 내장 · 복수 선택 가능)</label>
             <div id="setup-pack-list" class="pack-list"></div>
           </div>
 
@@ -149,6 +169,10 @@
             </div>
             <div style="display:grid; gap:10px; margin-top:14px;">
               <label class="toggle-row">
+                <span><strong>명사 힌트만 허용 (WordNet 품사 검증 · 방송 원작 룰)</strong></span>
+                <input id="cfg-nouns-only" type="checkbox" checked />
+              </label>
+              <label class="toggle-row">
                 <span><strong>2라운드 승점 2배</strong> (역전 긴장감 강화)</span>
                 <input id="cfg-round2-double" type="checkbox" checked />
               </label>
@@ -162,7 +186,7 @@
 
         <aside class="panel">
           <h3 class="panel-title">수업 준비 현황</h3>
-          <p class="panel-desc">각 모둠에 서로 겹치지 않는 5개 영단어 봉투가 자동 배부됩니다.</p>
+          <p class="panel-desc">각 모둠에 서로 겹치지 않는 5개 영어 명사 봉투가 자동 배부됩니다.</p>
 
           <div class="summary-stat-list">
             <div class="summary-stat">
@@ -179,7 +203,7 @@
             </div>
             <div class="summary-stat">
               <span>유사도 엔진</span>
-              <strong id="summary-vocab">20,000 영단어</strong>
+              <strong id="summary-vocab">25,000 영단어 · WordNet</strong>
             </div>
           </div>
 
@@ -190,7 +214,7 @@
           </button>
 
           <p style="font-size:0.82rem; color:var(--text-muted); margin:14px 0 0;">
-            Tip: 교과서나 수능 단어를 직접 넣고 싶다면 상단 <strong>단어장 스튜디오</strong>에서 붙여넣기 후 바로 선택할 수 있습니다.
+            Tip: 출제 모둠이 스마트폰으로 <strong>QR 비밀 봉투</strong>를 스캔하면 다른 모둠이 눈을 감지 않아도 바로 비밀 선택이 가능합니다!
           </p>
         </aside>
       </div>
@@ -203,6 +227,7 @@
             <span id="match-defender-badge" class="badge">출제: Team A</span>
             <span id="match-attempt-badge" class="badge">1차 시도</span>
             <span id="match-phase-badge" class="badge">봉투 선택</span>
+            <span id="match-pos-badge" class="badge badge-gold">명사 전용</span>
           </div>
 
           <div class="timer-box">
@@ -215,22 +240,32 @@
 
         <div id="scoreboard-ribbon" class="scoreboard-ribbon"></div>
 
-        <!-- Stage A: Envelope Selection (Privacy Shield) -->
+        <!-- Stage A: Envelope Selection (QR Privacy Shield + Masked Number Picker) -->
         <div id="stage-envelope" class="panel hidden">
           <div id="privacy-shield" class="privacy-shield">
             <span class="badge badge-gold" style="margin-bottom:12px;">SECRET ENVELOPE</span>
             <h2 id="shield-heading">Team A의 비밀 단어 봉투</h2>
-            <p id="shield-desc">
-              출제 모둠 대표만 화면을 확인하고 이번 라운드의 <strong>히든 워드 1개</strong>를 고르세요.<br />
-              나머지 모둠은 잠시 고개를 숙이거나 눈을 감아주세요!
+            <p id="shield-desc" style="margin-bottom:8px;">
+              출제 모둠 대표가 QR을 스캔해 폰으로 5개 영단어를 확인한 뒤, 아래 <strong>가려진 번호 버튼</strong>만 누르면 다른 모둠이 고개를 숙이지 않아도 완벽히 비밀 선택됩니다!
             </p>
-            <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
-              <button id="btn-open-envelope" class="btn btn-primary btn-lg" type="button">
-                비밀 봉투 열기 (5개 단어 보기)
-              </button>
-              <button id="btn-random-pick" class="btn btn-lg" type="button">
-                무작위 비밀 선택
-              </button>
+
+            <div class="qr-envelope-layout">
+              <div class="qr-frame" id="secret-qr-container" aria-label="비밀 봉투 QR 코드"></div>
+              <div>
+                <div style="font-weight:700; font-size:1rem; margin-bottom:4px;">QR 스캔 후 번호만 선택 (비밀 유지)</div>
+                <div style="font-size:0.86rem; color:var(--text-secondary);">
+                  출제 모둠이 결정한 카드 번호를 눌러주세요. 화면에 단어는 절대 노출되지 않습니다.
+                </div>
+                <div id="masked-pick-grid" class="masked-pick-grid"></div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; padding-top:8px; border-top:1px solid var(--border-subtle);">
+                  <button id="btn-open-envelope" class="btn btn-sm" type="button">
+                    화면에서 직접 봉투 열기 (폰 미사용 시)
+                  </button>
+                  <button id="btn-random-pick" class="btn btn-sm btn-ghost" type="button">
+                    무작위 비밀 선택
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -240,7 +275,7 @@
                 <h2 class="panel-title" id="picker-title">히든 워드를 선택하세요</h2>
                 <p class="panel-desc">클릭 즉시 단어는 화면에서 숨겨지고 힌트 제시 단계가 시작됩니다.</p>
               </div>
-              <button id="btn-hide-envelope" class="btn btn-sm" type="button">다시 가리기</button>
+              <button id="btn-hide-envelope" class="btn btn-sm" type="button">QR 가림막으로 돌아가기</button>
             </div>
             <div id="envelope-cards" class="envelope-grid"></div>
           </div>
@@ -248,7 +283,7 @@
 
         <!-- Stage B & C: Hint Phase & Guess Phase -->
         <div id="stage-active" class="stage-grid hidden">
-          <!-- Left: Live Similarity Gauge + Controls (Hint or Guess) -->
+          <!-- Left: Live Similarity Gauge + 3-Axis Analysis + Controls -->
           <div class="panel">
             <!-- Dramatic Similarity Gauge -->
             <div class="gauge-hero">
@@ -263,8 +298,27 @@
                 </div>
               </div>
               <div class="gauge-meta">
-                <span id="gauge-tier-label">영어 힌트 단어를 입력하면 AI 유사도가 공개됩니다.</span>
+                <span id="gauge-tier-label">영어 힌트 명사를 입력하면 AI 유사도와 3축 분석이 공개됩니다.</span>
                 <span id="gauge-rank-label"></span>
+              </div>
+
+              <!-- Real WordNet + Vector 3-Axis Broadcast Analysis -->
+              <div id="gauge-axes" class="axes-panel hidden">
+                <div class="axes-bars">
+                  <div class="axis-card">
+                    <div class="axis-head"><span>의미적 거리</span><strong id="axis-semantic-val">0%</strong></div>
+                    <div class="axis-track"><div id="axis-semantic-bar" class="axis-fill" style="width:0%"></div></div>
+                  </div>
+                  <div class="axis-card">
+                    <div class="axis-head"><span>문맥적 공생</span><strong id="axis-context-val">0%</strong></div>
+                    <div class="axis-track"><div id="axis-context-bar" class="axis-fill" style="width:0%"></div></div>
+                  </div>
+                  <div class="axis-card">
+                    <div class="axis-head"><span>관계적 구조</span><strong id="axis-relational-val">0%</strong></div>
+                    <div class="axis-track"><div id="axis-relational-bar" class="axis-fill" style="width:0%"></div></div>
+                  </div>
+                </div>
+                <div id="axis-summary" class="axes-summary"></div>
               </div>
             </div>
 
@@ -282,7 +336,7 @@
                   id="hint-input"
                   class="input"
                   type="text"
-                  placeholder="영어 힌트 단어 입력 (예: storm, weather, jacket...)"
+                  placeholder="영어 힌트 명사 입력 (예: storm, winter, jacket...)"
                   aria-label="영어 힌트 단어"
                 />
                 <button id="btn-submit-hint" class="btn btn-primary" type="submit">
@@ -297,7 +351,7 @@
                   정답 추리 단계로 이동 →
                 </button>
                 <button id="btn-timeout-autoreveal" class="btn btn-sm btn-danger" type="button">
-                  시간 초과 (1위 단어 자동 공개)
+                  시간 초과 (1위 명사 자동 공개)
                 </button>
                 <button id="btn-early-guess" class="btn btn-sm btn-ghost" type="button">
                   현재 힌트로 바로 추리하기
@@ -340,20 +394,38 @@
           </div>
         </div>
 
-        <!-- Stage D: Turn Review & Top-10 Vocabulary Card -->
+        <!-- Stage D: Turn Review + 2D Semantic Radar + Top-10 Pure Nouns -->
         <div id="stage-review" class="panel hidden">
           <div class="reveal-banner">
             <span id="review-outcome-badge" class="badge badge-success">정답 공개!</span>
-            <div id="review-word" class="reveal-word">raincoat</div>
+            <div style="display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap;">
+              <div id="review-word" class="reveal-word">raincoat</div>
+              <button id="btn-speak-review-word" class="tts-btn" type="button" title="원어민 발음 듣기">🔊 발음</button>
+            </div>
             <div id="review-ko" class="reveal-ko">우비, 비옷</div>
             <p id="review-def" class="reveal-def"></p>
             <div id="review-score-summary" style="font-weight:700; font-size:1rem;"></div>
           </div>
 
-          <div style="margin-bottom:22px;">
-            <h3 class="panel-title" style="font-size:1.08rem;">어휘 확장: 의미 유사도 TOP 10 연관 영단어</h3>
-            <p class="panel-desc">방금 다룬 히든 워드와 영어 의미 공간에서 가장 가까운 10개 핵심 어휘입니다.</p>
-            <div id="review-neighbors-grid" class="neighbors-grid"></div>
+          <div class="review-visual-grid">
+            <div class="radar-box">
+              <div style="font-weight:700; font-size:0.95rem; margin-bottom:4px;">2D 의미 거리 레이더 맵</div>
+              <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:6px;">
+                128차원 벡터 공간에서 제출 힌트와 핵심 연관어의 실제 거리를 시각화했습니다.
+              </div>
+              <div id="review-radar-container"></div>
+              <div class="radar-legend">
+                <span>● 실선: 제출된 힌트</span>
+                <span>○ 점선: 핵심 연관 명사</span>
+                <span style="color:var(--danger);">● 빨간 원: 95%+ 임계 영역</span>
+              </div>
+            </div>
+
+            <div>
+              <h3 class="panel-title" style="font-size:1.08rem;">어휘 확장: 의미 유사도 TOP 10 연관 영단어</h3>
+              <p class="panel-desc">각 카드를 클릭하면 원어민 영어 발음을 바로 들을 수 있습니다.</p>
+              <div id="review-neighbors-grid" class="neighbors-grid"></div>
+            </div>
           </div>
 
           <div style="margin-bottom:22px;">
@@ -412,10 +484,10 @@
         <div class="panel-header" style="margin-bottom:12px;">
           <div>
             <h2 class="panel-title">1인 AI 연습 모드</h2>
-            <p class="panel-desc">API 키 없이 브라우저 내 알고리즘 AI와 영어 히든 워드를 예습·복습하세요.</p>
+            <p class="panel-desc">API 키 없이 브라우저 내 WordNet + 벡터 AI와 순수 명사 히든 워드를 예습·복습하세요.</p>
           </div>
           <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-            <select id="solo-pack-select" class="select" style="width:auto; min-width:200px;" aria-label="연습 단어팩"></select>
+            <select id="solo-pack-select" class="select" style="width:auto; min-width:210px;" aria-label="연습 단어팩"></select>
             <div class="badge badge-gold" id="solo-score-badge">누적 점수: 0점</div>
           </div>
         </div>
@@ -438,7 +510,7 @@
               </div>
 
               <p style="color:var(--text-secondary); font-size:0.92rem; margin:0 0 14px;">
-                AI가 자신의 비밀 영단어를 숨기며 아래 힌트와 유사도를 공개했습니다. 정답 영어 명사를 추리해 보세요!
+                AI가 자신의 비밀 영어 명사를 숨기며 순수 명사 힌트와 유사도를 공개했습니다. 정답을 추리해 보세요!
               </p>
 
               <form id="solo-guess-form" class="hint-form" autocomplete="off">
@@ -457,7 +529,7 @@
             </div>
 
             <div>
-              <h3 class="panel-title" style="font-size:1.05rem; margin-bottom:10px;">AI가 공개한 힌트</h3>
+              <h3 class="panel-title" style="font-size:1.05rem; margin-bottom:10px;">AI가 공개한 순수 명사 힌트</h3>
               <div id="solo-ai-hints" class="hint-rows"></div>
             </div>
           </div>
@@ -467,7 +539,7 @@
         <div id="solo-defend-panel" class="hidden">
           <div id="solo-defend-pick">
             <p class="panel-desc" style="margin-bottom:14px;">
-              봉투 속 5개 영단어 중 1개를 고르세요. 당신이 힌트를 내면 <strong>벡터 삼각측량 AI 솔버</strong>가 유사도 숫자만 보고 정답을 추리합니다!
+              봉투 속 5개 영어 명사 중 1개를 고르세요. 당신이 명사 힌트를 내면 <strong>벡터 삼각측량 AI 솔버</strong>가 7,000개 핵심 명사 공간에서 정답을 추리합니다!
             </p>
             <div id="solo-defend-envelope" class="envelope-grid"></div>
             <button id="btn-solo-defend-redraw" class="btn btn-sm" type="button">봉투 다시 뽑기</button>
@@ -484,7 +556,7 @@
               </div>
 
               <p id="solo-defend-status" style="color:var(--text-secondary); font-size:0.9rem; margin:0 0 12px;">
-                최대 5개 힌트 안에 95.0% 이상을 만들거나, 5개를 채우면 AI가 추리를 시작합니다.
+                최대 5개 명사 힌트 안에 95.0% 이상을 만들거나, 5개를 채우면 AI가 추리를 시작합니다.
               </p>
 
               <form id="solo-defend-form" class="hint-form" autocomplete="off">
@@ -492,7 +564,7 @@
                   id="solo-defend-input"
                   class="input"
                   type="text"
-                  placeholder="AI를 헷갈리게 할 영어 힌트 입력..."
+                  placeholder="AI를 헷갈리게 할 영어 명사 힌트 입력..."
                   aria-label="출제 연습 힌트 입력"
                 />
                 <button id="btn-solo-defend-submit" class="btn btn-primary" type="submit">힌트 제출</button>
@@ -521,7 +593,7 @@
           <div class="panel-header">
             <div>
               <h2 class="panel-title">교사용 커스텀 단어장 만들기</h2>
-              <p class="panel-desc">교과서·수능 단어를 붙여넣으면 20,000개 유사도 사전에 즉시 검증해 봉투로 쓸 수 있습니다.</p>
+              <p class="panel-desc">교과서·수능 단어를 붙여넣으면 25,000개 유사도 사전에 즉시 검증해 봉투로 쓸 수 있습니다.</p>
             </div>
           </div>
 
@@ -563,28 +635,33 @@
           <div class="panel">
             <div class="panel-header" style="margin-bottom:12px;">
               <div>
-                <h2 class="panel-title">실시간 유사도 테스트 샌드박스</h2>
-                <p class="panel-desc">수업 전 두 영단어의 보정 유사도(%)와 꼼수 차단 여부를 직접 확인해 보세요.</p>
+                <h2 class="panel-title">실시간 유사도 & 3축 분석 샌드박스</h2>
+                <p class="panel-desc">수업 전 두 영단어의 보정 유사도(%), WordNet 품사·공통 상위 개념, 3축 해설을 확인해 보세요.</p>
               </div>
+              <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.84rem; font-weight:600; cursor:pointer;">
+                <input id="sandbox-nouns-only" type="checkbox" checked style="accent-color:var(--accent-gold);" />
+                명사 전용
+              </label>
             </div>
             <form id="sandbox-form" style="display:grid; grid-template-columns:1fr 1fr auto; gap:8px; margin-bottom:12px;">
               <input id="sandbox-word-a" class="input" type="text" placeholder="히든 워드 (예: raincoat)" value="raincoat" />
-              <input id="sandbox-word-b" class="input" type="text" placeholder="힌트 단어 (예: umbrella)" value="umbrella" />
+              <input id="sandbox-word-b" class="input" type="text" placeholder="힌트 단어 (예: overcoat)" value="overcoat" />
               <button id="btn-sandbox-run" class="btn btn-primary" type="submit">측정</button>
             </form>
             <div id="sandbox-output" class="feedback-banner feedback-info">
-              두 영단어를 입력하고 측정을 누르면 유사도와 TOP 10 연관어가 표시됩니다.
+              두 영단어를 입력하고 측정을 누르면 유사도와 3축 해설·TOP 10 명사가 표시됩니다.
             </div>
+            <div id="sandbox-axes" style="margin-bottom:12px;"></div>
             <div id="sandbox-top10" class="neighbors-grid"></div>
           </div>
 
           <div class="panel">
             <div class="panel-header" style="margin-bottom:10px;">
               <div>
-                <h3 class="panel-title" style="font-size:1.08rem;">기본 내장 단어팩 미리보기</h3>
-                <p class="panel-desc">단어를 클릭하면 위 샌드박스에서 바로 연관어 TOP 10을 확인할 수 있습니다.</p>
+                <h3 class="panel-title" style="font-size:1.08rem;">기본 내장 단어팩 미리보기 (7종 240명사)</h3>
+                <p class="panel-desc">단어를 클릭하면 발음 재생과 함께 위 샌드박스에서 연관 명사 TOP 10을 확인할 수 있습니다.</p>
               </div>
-              <select id="studio-builtin-select" class="select" style="width:auto; min-width:190px;" aria-label="기본 단어팩 선택"></select>
+              <select id="studio-builtin-select" class="select" style="width:auto; min-width:210px;" aria-label="기본 단어팩 선택"></select>
             </div>
             <div id="studio-builtin-chips" class="word-chip-cloud"></div>
           </div>
@@ -599,38 +676,38 @@
       <div class="panel">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">50분 고등학교 영어 수업 운영 가이드</h2>
-            <p class="panel-desc">《데블스 플랜: 데드 어게인》 5일차 메인매치 〈히든 워드〉를 영어 어휘 수업에 맞게 최적화했습니다.</p>
+            <h2 class="panel-title">50분 고등학교 영어 수업 운영 가이드 (v2.0)</h2>
+            <p class="panel-desc">《데블스 플랜: 데드 어게인》 5일차 메인매치 〈히든 워드〉에 QR 비밀 봉투·WordNet 명사 검증·3축 해설·2D 의미 레이더를 결합했습니다.</p>
           </div>
         </div>
 
         <div class="guide-grid">
           <div class="guide-step">
             <div class="guide-step-num">STEP 01 · 5분</div>
-            <h3>규칙 소개 & 단어 봉투 확인</h3>
-            <p>학급을 4~5개 모둠으로 나누고, 각 모둠에 서로 겹치지 않는 영단어 5개가 담긴 봉투를 배부합니다. 출제 모둠은 비밀 화면에서 이번 라운드 히든 워드 1개를 고릅니다.</p>
+            <h3>QR 비밀 봉투로 깔끔한 출제</h3>
+            <p>출제 모둠 대표가 프로젝터의 QR 코드를 스마트폰으로 스캔하면 5개 영단어와 뜻이 폰에만 표시됩니다. 모둠이 정한 번호(1~5)만 화면에서 누르면 다른 모둠이 고개를 숙일 필요가 없습니다.</p>
           </div>
           <div class="guide-step">
             <div class="guide-step-num">STEP 02 · 힌트 제시</div>
-            <h3>설명하면서 숨기기 (95% 룰)</h3>
-            <p>출제 모둠은 영단어 힌트를 입력하고 AI 유사도(%)를 공개합니다. <strong>95.0% 이상</strong>이 나오면 즉시 종료되며, 제한 횟수·시간 내에 95%를 넘지 못하면 <strong>유사도 1위 단어</strong>가 자동 공개됩니다.</p>
+            <h3>명사 전용 룰 & 실시간 3축 해설</h3>
+            <p>WordNet 품사 검증으로 형용사·부사 힌트를 자동 차단합니다(교사 설정으로 해제 가능). 힌트마다 유사도(%)와 함께 <strong>의미적 거리·문맥적 공생·관계적 구조</strong> 3축 분석이 즉시 공개됩니다.</p>
           </div>
           <div class="guide-step">
             <div class="guide-step-num">STEP 03 · 1·2·3차 추리</div>
-            <h3>패턴 추리 & 피스 전략</h3>
-            <p>나머지 모둠은 높고 낮은 유사도 숫자 패턴을 종합해 영어 정답을 적습니다. 맞힌 모둠은 +1점, 아무도 못 맞히면 출제 모둠이 1차 +1 / 2차 +2 / 3차 +3점을 얻습니다(2라운드 2배).</p>
+            <h3>95% 임계 & 피스 역전 전략</h3>
+            <p>95.0% 이상이 나오면 즉시 힌트가 종료되고, 미달 시 유사도 1위 순수 명사가 자동 공개됩니다. 맞힌 모둠 +1점, 전원 오답 시 출제 모둠이 1차 +1 / 2차 +2 / 3차 +3점을 얻습니다(2라운드 2배).</p>
           </div>
           <div class="guide-step">
             <div class="guide-step-num">STEP 04 · 10분 마무리</div>
-            <h3>TOP 10 연관어 & 복습지 인쇄</h3>
-            <p>매 턴이 끝나면 정답의 영한 뜻과 의미 유사도 TOP 10 영단어가 자동 표시됩니다. 게임 종료 후 <strong>복습지 인쇄(A4)</strong>로 그날 나온 모든 어휘를 수업 활동지로 바로 활용하세요.</p>
+            <h3>2D 의미 레이더 · 발음 · A4 복습지</h3>
+            <p>턴 종료 시 128차원 벡터 거리를 시각화한 <strong>2D 의미 레이더 맵</strong>과 TOP 10 순수 명사(클릭 시 원어민 발음)로 어휘를 정리하고, 수업 끝에는 A4 복습지로 바로 인쇄하세요.</p>
           </div>
         </div>
 
         <div class="section-block">
-          <h3 class="panel-title" style="font-size:1.1rem; margin-bottom:8px;">전용 영어 유사도 모델 원리 (Zero-API · 100% 무료)</h3>
+          <h3 class="panel-title" style="font-size:1.1rem; margin-bottom:8px;">v2.0 하이브리드 언어 엔진 (ConceptNet Numberbatch + Princeton WordNet 3.0)</h3>
           <p style="color:var(--text-secondary); margin:0; font-size:0.93rem;">
-            외부 유료 AI API를 호출하지 않고, 사전적 의미·문맥적 공출현·개념 관계를 통합 학습한 <strong>ConceptNet Numberbatch 19.08</strong> 영어 임베딩에서 고교·수능·일상 필수 어휘 <strong>20,000단어</strong>를 선별해 128차원 Int8 벡터로 경량화했습니다. 각 히든 워드의 전체 어휘 코사인 분포를 8개 기준점으로 보정(Calibration)하여 무관한 단어는 1~18%, 핵심 연관어는 88~98%로 일관되고 공정하게 산출됩니다.
+            외부 유료 AI API 없이 <strong>ConceptNet Numberbatch 19.08</strong>(25,000 영단어, 128차원 Int8 양자화, 원본 300d 대비 $r = 0.9117$)과 <strong>Princeton WordNet 3.0</strong>(15,731개 명사 품사 태그, 26개 의미 영역, 2,200개 상위 개념 계층)을 브라우저 로컬에서 결합 연산합니다. Service Worker 오프라인 캐시를 지원해 첫 접속 이후에는 교실 와이파이가 끊겨도 안정적으로 작동합니다.
           </p>
         </div>
       </div>

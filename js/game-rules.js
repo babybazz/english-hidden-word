@@ -61,6 +61,7 @@ export class ClassroomGame {
       hintTimeSec: config.hintTimeSec ?? 150,
       guessTimeSec: config.guessTimeSec ?? 75,
       blockRootCheat: config.blockRootCheat ?? true,
+      nounsOnly: config.nounsOnly ?? true,
       initialPieces: config.initialPieces ?? 2,
     };
 
@@ -130,7 +131,7 @@ export class ClassroomGame {
     defender.usedWords.push(entry.word);
 
     // Pre-warm similarity profile cache for instant hint scoring (<5ms)
-    this.engine.getProfile(entry.word);
+    this.engine.getProfile(entry.word, { nounsOnly: this.config.nounsOnly });
 
     this.currentTurn = {
       round: this.round,
@@ -166,6 +167,7 @@ export class ClassroomGame {
     const usedHints = this.currentTurn.hints.map((h) => h.word);
     const evalRes = this.engine.evaluateHint(this.currentTurn.hiddenEntry.word, rawHint, {
       blockRootCheat: this.config.blockRootCheat,
+      nounsOnly: this.config.nounsOnly,
       usedHints,
     });
 
@@ -183,6 +185,8 @@ export class ClassroomGame {
       rawCosine: evalRes.rawCosine,
       rank: evalRes.rank,
       tier: evalRes.tier,
+      pos: evalRes.pos,
+      axes: evalRes.axes,
       triggeredThreshold: evalRes.triggeredThreshold,
       autoRevealed: false,
     };
@@ -218,7 +222,9 @@ export class ClassroomGame {
 
   _triggerAutoReveal(reason) {
     const usedSet = new Set(this.currentTurn.hints.map((h) => h.word));
-    const topList = this.engine.getTopNeighbors(this.currentTurn.hiddenEntry.word, 1, usedSet);
+    const topList = this.engine.getTopNeighbors(this.currentTurn.hiddenEntry.word, 1, usedSet, {
+      nounsOnly: this.config.nounsOnly,
+    });
     const best = topList[0];
 
     let autoRecord = null;
@@ -233,6 +239,7 @@ export class ClassroomGame {
         rawCosine: best.rawCosine,
         rank: 1,
         tier: best.tier,
+        axes: best.axes,
         triggeredThreshold: best.score >= GAME_CONSTANTS.TRIGGER_THRESHOLD,
         autoRevealed: true,
       };
@@ -360,7 +367,9 @@ export class ClassroomGame {
   _finishTurn() {
     this.currentTurn.topNeighbors = this.engine.getTopNeighbors(
       this.currentTurn.hiddenEntry.word,
-      10
+      10,
+      null,
+      { nounsOnly: this.config.nounsOnly }
     );
     this.turnHistory.push(this.currentTurn);
     this.phase = "TURN_REVIEW";
@@ -430,5 +439,44 @@ export class ClassroomGame {
     }
 
     return lines.join("\n");
+  }
+}
+
+/**
+ * Encode defending team's remaining secret envelope into a compact URL hash (#card=...)
+ * for zero-server QR scanning on the defender's smartphone.
+ */
+export function encodeSecretCardHash(teamName, round, entries) {
+  const payload = {
+    t: String(teamName || "").slice(0, 20),
+    r: Number(round || 1),
+    w: entries.map((e) => e.word),
+  };
+  const bytes = new TextEncoder().encode(JSON.stringify(payload));
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  const b64 = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return `#card=${b64}`;
+}
+
+export function decodeSecretCardHash(hashStr) {
+  if (!hashStr || !hashStr.includes("card=")) return null;
+  try {
+    const m = hashStr.match(/card=([A-Za-z0-9\-_]+)/);
+    if (!m) return null;
+    let b64 = m[1].replace(/-/g, "+").replace(/_/g, "/");
+    while (b64.length % 4 !== 0) b64 += "=";
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const payload = JSON.parse(new TextDecoder().decode(bytes));
+    if (!payload || !Array.isArray(payload.w) || payload.w.length === 0) return null;
+    return {
+      teamName: String(payload.t || "출제 모둠"),
+      round: Number(payload.r || 1),
+      words: payload.w.map((w) => String(w).trim().toLowerCase()).filter(Boolean),
+    };
+  } catch {
+    return null;
   }
 }
