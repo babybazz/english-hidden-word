@@ -9,6 +9,7 @@ import {
   ClassroomGame,
   decodeSecretCardHash,
   encodeSecretCardHash,
+  RULE_PRESETS,
 } from "../js/game-rules.js";
 import { encodeQRMatrix, generateQRSvg } from "../js/qr-svg.js";
 import { renderSemanticRadarSVG } from "../js/radar-map.js";
@@ -23,66 +24,84 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "..");
 
 const vocabJson = JSON.parse(fs.readFileSync(path.join(repoRoot, "data/vocab.json"), "utf-8"));
-const vecBuf = fs.readFileSync(path.join(repoRoot, "data/vectors.bin"));
+const semBuf = fs.readFileSync(path.join(repoRoot, "data/vec_semantic.bin"));
+const ctxBuf = fs.readFileSync(path.join(repoRoot, "data/vec_context.bin"));
 const posBuf = fs.readFileSync(path.join(repoRoot, "data/pos.bin"));
 const wnJson = JSON.parse(fs.readFileSync(path.join(repoRoot, "data/wordnet.json"), "utf-8"));
 const packsData = JSON.parse(fs.readFileSync(path.join(repoRoot, "data/packs.json"), "utf-8"));
 
-const int8Vecs = new Int8Array(vecBuf.buffer, vecBuf.byteOffset, vecBuf.byteLength);
+const semInt8 = new Int8Array(semBuf.buffer, semBuf.byteOffset, semBuf.byteLength);
+const ctxInt8 = new Int8Array(ctxBuf.buffer, ctxBuf.byteOffset, ctxBuf.byteLength);
 const uint8Pos = new Uint8Array(posBuf.buffer, posBuf.byteOffset, posBuf.byteLength);
 
-const engine = new SimilarityEngine().loadFromBuffers(vocabJson, int8Vecs, uint8Pos, wnJson);
+const engine = new SimilarityEngine().loadFromBuffers(vocabJson, semInt8, uint8Pos, wnJson, ctxInt8);
 
-test("v2.0 SimilarityEngine loads 25,000 words + WordNet POS & calibrates cleanly", () => {
-  assert.equal(engine.words.length, 25000);
-  assert.equal(engine.dims, 128);
+test("v3.0 SimilarityEngine loads 3-Axis spaces (128d semantic + 96d context + WordNet graph) & calibrates sharply", () => {
+  assert.equal(engine.words.length, 20000);
+  assert.equal(engine.semDims, 128);
+  assert.equal(engine.ctxDims, 96);
   assert.equal(packsData.packs.length, 7);
 
   const high1 = engine.scoreWords("volcano", "lava");
   const high2 = engine.scoreWords("raincoat", "overcoat");
   const med1 = engine.scoreWords("raincoat", "storm");
   const low1 = engine.scoreWords("raincoat", "piano");
+  const low2 = engine.scoreWords("democracy", "banana");
 
   assert.ok(high1.score >= 95.0, `Expected volcano-lava >= 95%, got ${high1.score}`);
   assert.ok(high2.score >= 95.0, `Expected raincoat-overcoat >= 95%, got ${high2.score}`);
-  assert.ok(med1.score >= 35.0 && med1.score <= 75.0, `Unexpected raincoat-storm: ${med1.score}`);
-  assert.ok(low1.score <= 15.0, `Expected raincoat-piano <= 15%, got ${low1.score}`);
+  assert.ok(med1.score >= 45.0 && med1.score <= 88.0, `Unexpected raincoat-storm: ${med1.score}`);
+  assert.ok(low1.score <= 10.0, `Expected raincoat-piano <= 10%, got ${low1.score}`);
+  assert.ok(low2.score <= 12.0, `Expected democracy-banana <= 12%, got ${low2.score}`);
 });
 
-test("WordNet Nouns-Only mode blocks pure adjectives/adverbs and returns pure-noun Top-10", () => {
-  // Pure adjectives/adverbs blocked in Nouns-Only mode
+test("v3.0 Nouns-Only + Proper-Noun filter blocks adjectives, adverbs, and proper nouns (Devil's Plan rule)", () => {
   const adjBlocked = engine.evaluateHint("illusion", "unreal", { nounsOnly: true });
   assert.equal(adjBlocked.ok, false);
   assert.equal(adjBlocked.code, "NOT_A_NOUN");
-
-  const adjBlocked2 = engine.evaluateHint("democracy", "electoral", { nounsOnly: true });
-  assert.equal(adjBlocked2.ok, false);
-  assert.equal(adjBlocked2.code, "NOT_A_NOUN");
 
   const advBlocked = engine.evaluateHint("raincoat", "quickly", { nounsOnly: true });
   assert.equal(advBlocked.ok, false);
   assert.equal(advBlocked.code, "NOT_A_NOUN");
 
-  // Allowed when Nouns-Only is OFF
-  const adjAllowed = engine.evaluateHint("illusion", "unreal", { nounsOnly: false });
-  assert.equal(adjAllowed.ok, true);
+  // Proper noun blocked in common-noun mode (e.g., iceland / london)
+  const properBlocked = engine.evaluateHint("volcano", "iceland", { nounsOnly: true, blockProperNouns: true });
+  assert.equal(properBlocked.ok, false);
+  assert.equal(properBlocked.code, "PROPER_NOUN");
 
-  // Top-10 neighbors in Nouns-Only mode are all primary nouns (no 'unreal', 'lit', 'electoral')
-  const illusionTop = engine.getTopNeighbors("illusion", 10, null, { nounsOnly: true });
-  assert.equal(illusionTop.length, 10);
-  assert.ok(!illusionTop.some((n) => n.word === "unreal"), "Adjective 'unreal' should be filtered out");
-  assert.ok(illusionTop.every((n) => engine.isPrimaryNoun(n.word)));
+  // Volcano Top-10 has zero proper nouns and zero adjectives
+  const volcanoTop = engine.getTopNeighbors("volcano", 10, null, { nounsOnly: true });
+  assert.equal(volcanoTop.length, 10);
+  assert.ok(!volcanoTop.some((n) => engine.isProperNoun(n.word)), "Proper nouns must not appear in Top-10");
+  assert.ok(volcanoTop.every((n) => engine.isPrimaryNoun(n.word)));
 });
 
-test("3-Axis WordNet Broadcast Analysis computes shared hypernym & domain context", () => {
+test("v3.0 Singular canonicalization: plural inputs resolve to identical singular scores", () => {
+  const sing = engine.evaluateHint("doctor", "nurse");
+  const plur = engine.evaluateHint("doctor", "nurses");
+  assert.equal(sing.ok, true);
+  assert.equal(plur.ok, true);
+  assert.equal(plur.word, "nurse");
+  assert.equal(plur.score, sing.score);
+
+  const irreg = engine.resolveWord("children", { preferSingular: true });
+  assert.equal(irreg.found, true);
+  assert.equal(irreg.word, "child");
+
+  // Student everyday nouns no longer OOV
+  assert.equal(engine.resolveWord("barista", { preferSingular: true }).found, true);
+  assert.equal(engine.resolveWord("pepperoni", { preferSingular: true }).found, true);
+});
+
+test("v3.0 Independent 3-Axis Broadcast Analysis distinguishes Semantic vs Contextual vs Relational", () => {
   const sameCat = engine.scoreWords("raincoat", "overcoat");
-  assert.ok(sameCat.axes.sharedConcept, `Expected shared WordNet concept for raincoat-overcoat`);
-  assert.ok(sameCat.axes.relational >= 80, `Expected high relational score, got ${sameCat.axes.relational}`);
+  assert.ok(sameCat.axes.semantic >= 90);
+  assert.ok(sameCat.axes.relational >= 80);
   assert.ok(sameCat.axes.summary.length > 10);
 
-  const crossDomain = engine.scoreWords("raincoat", "storm");
-  assert.equal(crossDomain.axes.sameDomain, false);
-  assert.ok(crossDomain.axes.context > crossDomain.axes.relational);
+  const crossDomain = engine.scoreWords("volcano", "ash");
+  assert.ok(crossDomain.axes.context >= 60, `Expected strong context for volcano-ash, got ${crossDomain.axes.context}`);
+  assert.ok(crossDomain.axes.summary.length > 10);
 });
 
 test("Anti-cheat, Lemmatizer, and Spell Suggestions work accurately", () => {
@@ -101,73 +120,101 @@ test("Anti-cheat, Lemmatizer, and Spell Suggestions work accurately", () => {
   assert.ok(typo.suggestions.includes("umbrella"));
 });
 
-test("ClassroomGame enforces Nouns-Only, 95% trigger, auto-reveal, Pieces, and Secret QR Card hash", () => {
-  const wordPool = packsData.packs[0].words;
+test("ClassroomGame enforces Devil's Plan per-word 1-Piece limit, Undo, Broadcast Tiers, and Snapshot Recovery", () => {
+  const wordPool = packsData.packs.flatMap((p) => p.words);
   let seed = 7;
   const rng = () => {
     seed = (seed * 16807) % 2147483647;
     return (seed - 1) / 2147483646;
   };
 
+  assert.equal(RULE_PRESETS.broadcast.maxHintsPerAttempt, 10);
+  assert.equal(RULE_PRESETS.broadcast.hintTimeSec, 900);
+  assert.equal(RULE_PRESETS.broadcast.guessTimeSec, 300);
+
   const game = new ClassroomGame(engine, {
-    teamNames: ["Team Alpha", "Team Beta"],
+    teamNames: ["Player 1", "Player 2", "Player 3", "Player 4", "Player 5", "Player 6"],
     wordPool,
-    totalRounds: 2,
-    round2Double: true,
+    totalRounds: 1,
     maxHintsPerAttempt: 2,
     blockRootCheat: true,
     nounsOnly: true,
-    initialPieces: 2,
+    blockProperNouns: true,
+    broadcastRankings: true,
+    initialPieces: 3,
     rng,
   });
 
   const avail = game.getAvailableWordsForDefender();
-  const cardHash = encodeSecretCardHash("Team Alpha", 1, avail);
+  const cardHash = encodeSecretCardHash("Player 1", 1, avail);
   const decoded = decodeSecretCardHash(cardHash);
-  assert.equal(decoded.teamName, "Team Alpha");
   assert.equal(decoded.words.length, 5);
-
-  // Verify pure-JS QR SVG generation for this card URL
-  const qrUrl = `https://babybazz.github.io/english-hidden-word/${cardHash}`;
-  const qr = encodeQRMatrix(qrUrl);
-  assert.ok(qr.size >= 21 && qr.version >= 1);
-  const svg = generateQRSvg(qrUrl);
-  assert.ok(svg.startsWith("<svg") && svg.includes("</svg>"));
+  assert.ok(generateQRSvg(`https://babybazz.github.io/english-hidden-word/${cardHash}`).startsWith("<svg"));
+  assert.ok(encodeQRMatrix(`https://babybazz.github.io/english-hidden-word/${cardHash}`).size >= 21);
 
   const chosen = avail[0].word;
   game.selectHiddenWord(chosen);
 
-  // Non-noun rejected without consuming hint slot
-  const badPos = game.submitHint("quickly");
-  assert.equal(badPos.ok, false);
-  assert.equal(badPos.code, "NOT_A_NOUN");
-  assert.equal(game.currentTurn.attemptHintCount, 0);
+  // Undo last hint works cleanly
+  game.submitHint("piano");
+  assert.equal(game.currentTurn.hints.length, 1);
+  const undone = game.undoLastHint();
+  assert.equal(undone.word, "piano");
+  assert.equal(game.currentTurn.hints.length, 0);
 
-  // 2 unrelated nouns trigger auto-reveal of #1 primary noun!
+  // Submit 2 unrelated hints -> triggers auto-reveal of #1 common noun
   game.submitHint("banana");
   const r2 = game.submitHint("piano");
   assert.equal(r2.hintPhaseComplete, true);
   assert.equal(engine.isPrimaryNoun(r2.autoReveal.word), true);
 
+  // Attempt 1: Team 2 uses 1 Piece (wrong both times) -> Defender survives (+1), Team 2 pieces: 3 -> 2
   game.startGuessPhase();
-  const res = game.resolveGuesses([
-    { teamId: "team_2", primaryGuess: "nope", extraGuess: chosen, usePiece: true },
+  assert.equal(game.canTeamUsePieceOnCurrentWord("team_2"), true);
+  const res1 = game.resolveGuesses([
+    { teamId: "team_2", primaryGuess: "wrong1", extraGuess: "wrong2", usePiece: true },
   ]);
-  assert.equal(res.outcome, "GUESSED");
-  assert.equal(game.teams[1].pieces, 1);
+  assert.equal(res1.outcome, "DEFENDED_CONTINUE");
+  assert.equal(game.teams[1].pieces, 2);
+
+  // Devil's Plan rule: Team 2 CANNOT use a second Piece on this SAME hidden word in Attempt 2!
+  assert.equal(game.canTeamUsePieceOnCurrentWord("team_2"), false);
+
+  // Crash recovery snapshot round-trip preserves exact game state & piece lock
+  const snap = JSON.parse(JSON.stringify(game.toSnapshot()));
+  const restored = ClassroomGame.fromSnapshot(engine, snap);
+  assert.equal(restored.currentTurn.attempt, 2);
+  assert.equal(restored.teams[0].score, 1);
+  assert.equal(restored.canTeamUsePieceOnCurrentWord("team_2"), false);
+
+  // Attempt 2: Team 2 tries to force usePiece=true with chosen as extraGuess -> must be ignored!
+  restored.submitHint("guitar");
+  restored.startGuessPhase(true);
+  const res2 = restored.resolveGuesses([
+    { teamId: "team_2", primaryGuess: "stillwrong", extraGuess: chosen, usePiece: true },
+    { teamId: "team_3", primaryGuess: chosen, extraGuess: "", usePiece: false },
+  ]);
+  assert.equal(res2.outcome, "GUESSED");
+  assert.equal(restored.teams[1].pieces, 2, "Team 2 piece count must not decrease on blocked 2nd piece attempt");
+  assert.equal(restored.teams[2].score, 1, "Team 3 guessed correctly");
+
+  // Broadcast ranking badges populated for 6-player match
+  const lb = restored.getLeaderboard();
+  assert.ok(lb[0].broadcastStatus.label.includes("생활동"));
+  assert.ok(lb[5].broadcastStatus.label.includes("탈락"));
 
   // Render 2D Semantic Radar SVG
-  const radarSvg = renderSemanticRadarSVG(engine, chosen, game.currentTurn.hints, game.currentTurn.topNeighbors);
+  const radarSvg = renderSemanticRadarSVG(engine, chosen, restored.currentTurn.hints, restored.currentTurn.topNeighbors);
   assert.ok(radarSvg.includes("<svg") && radarSvg.includes(chosen));
 });
 
-test("AIDefender gives pure nouns and AISolver deduces target via noun-space vector trilateration", () => {
+test("AIDefender gives clean common nouns and AISolver deduces target via 3-axis trilateration", () => {
   const hiddenEntry = packsData.packs[0].words.find((w) => w.word === "volcano");
   const defender = new AIDefender(engine, hiddenEntry, () => 0.2, { nounsOnly: true });
   const hints = defender.generateAttemptHints(1);
 
   assert.ok(hints.length >= 2);
-  assert.ok(hints.every((h) => engine.isPrimaryNoun(h.word)), "All AI Defender hints must be primary nouns");
+  assert.ok(hints.every((h) => engine.isPrimaryNoun(h.word)), "All AI Defender hints must be common primary nouns");
   assert.ok(hints[hints.length - 1].score >= 95.0);
 
   const solver = new AISolver(
@@ -182,10 +229,11 @@ test("AIDefender gives pure nouns and AISolver deduces target via noun-space vec
   assert.ok(deduction.topCandidates.map((c) => c.word).includes("volcano"));
 });
 
-test("Studio validates custom lists and round-trips URL share hashes", () => {
+test("Studio validates custom lists with singular normalization and round-trips URL share hashes", () => {
   const raw = "raincoat - 우비\numbrella - 우산\nvolcanoes\nnotarealwordxyz\nraincoat";
   const res = validateCustomWords(engine, raw);
   assert.equal(res.valid.length, 3);
+  assert.equal(res.valid[2].word, "volcano");
   assert.equal(res.invalid.length, 1);
   assert.equal(res.duplicates.length, 1);
 

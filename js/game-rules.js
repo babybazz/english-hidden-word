@@ -1,6 +1,7 @@
 /**
- * Pure game rules & state machine for Classroom Hidden Word (Devil's Plan 3 rules).
- * Decoupled from DOM so it can be unit-tested cleanly in Node.js.
+ * Pure game rules & state machine for Classroom Hidden Word
+ * — Faithful to Netflix <The Devil's Plan: Dead Again> Day 5 Main Match <히든 워드>.
+ * Decoupled from DOM so it can be unit-tested cleanly in Node.js and serialized for crash recovery.
  */
 
 export const GAME_CONSTANTS = Object.freeze({
@@ -10,6 +11,40 @@ export const GAME_CONSTANTS = Object.freeze({
   MAX_ATTEMPTS: 3,
   ENVELOPE_SIZE: 5,
   TRIGGER_THRESHOLD: 95.0,
+  WINNER_BONUS_PIECES: 4,
+});
+
+export const RULE_PRESETS = Object.freeze({
+  classroom: Object.freeze({
+    id: "classroom",
+    label: "고등학교 50분 영어수업 (추천)",
+    teamCount: 4,
+    totalRounds: 2,
+    round2Double: true,
+    maxHintsPerAttempt: 6,
+    hintTimeSec: 150,
+    guessTimeSec: 75,
+    initialPieces: 2,
+    nounsOnly: true,
+    blockProperNouns: true,
+    blockRootCheat: true,
+    broadcastRankings: false,
+  }),
+  broadcast: Object.freeze({
+    id: "broadcast",
+    label: "데블스 플랜 방송 원작 룰 (6명 · 10힌트 · 15분/5분)",
+    teamCount: 6,
+    totalRounds: 2,
+    round2Double: true,
+    maxHintsPerAttempt: 10,
+    hintTimeSec: 900,
+    guessTimeSec: 300,
+    initialPieces: 2,
+    nounsOnly: true,
+    blockProperNouns: true,
+    blockRootCheat: true,
+    broadcastRankings: true,
+  }),
 });
 
 export function shuffleArray(items, rng = Math.random) {
@@ -62,8 +97,21 @@ export class ClassroomGame {
       guessTimeSec: config.guessTimeSec ?? 75,
       blockRootCheat: config.blockRootCheat ?? true,
       nounsOnly: config.nounsOnly ?? true,
+      blockProperNouns: config.blockProperNouns ?? true,
+      broadcastRankings: config.broadcastRankings ?? false,
       initialPieces: config.initialPieces ?? 2,
     };
+
+    if (config._hydrateSnapshot) {
+      const snap = config._hydrateSnapshot;
+      this.teams = snap.teams;
+      this.round = snap.round;
+      this.turnIndex = snap.turnIndex;
+      this.phase = snap.phase;
+      this.currentTurn = snap.currentTurn;
+      this.turnHistory = snap.turnHistory || [];
+      return;
+    }
 
     const teamNames = config.teamNames && config.teamNames.length >= 2
       ? config.teamNames
@@ -86,10 +134,37 @@ export class ClassroomGame {
     }));
 
     this.round = 1;
-    this.turnIndex = 0; // Index into this.teams for current defending team
+    this.turnIndex = 0;
     this.phase = "ENVELOPE_SELECT"; // ENVELOPE_SELECT | HINT_PHASE | GUESS_PHASE | TURN_REVIEW | GAME_OVER
     this.currentTurn = null;
     this.turnHistory = [];
+  }
+
+  /**
+   * Serialize complete match state to JSON-safe snapshot (for localStorage mid-class recovery).
+   */
+  toSnapshot() {
+    return {
+      version: "3.0.0",
+      savedAt: Date.now(),
+      config: { ...this.config },
+      teams: this.teams,
+      round: this.round,
+      turnIndex: this.turnIndex,
+      phase: this.phase,
+      currentTurn: this.currentTurn,
+      turnHistory: this.turnHistory,
+    };
+  }
+
+  static fromSnapshot(engine, snap) {
+    if (!snap || !Array.isArray(snap.teams) || snap.teams.length < 2) {
+      throw new Error("Invalid saved match snapshot");
+    }
+    return new ClassroomGame(engine, {
+      ...(snap.config || {}),
+      _hydrateSnapshot: snap,
+    });
   }
 
   getCurrentDefender() {
@@ -114,6 +189,18 @@ export class ClassroomGame {
   }
 
   /**
+   * Devil's Plan rule: "한 워드에 피스는 1개까지만 사용할 수 있다."
+   * A guessing team may use at most 1 Piece across all 1st/2nd/3rd attempts for a single hidden word.
+   */
+  canTeamUsePieceOnCurrentWord(teamId) {
+    if (!this.currentTurn) return false;
+    const team = this.teams.find((t) => t.id === teamId);
+    if (!team || team.pieces <= 0) return false;
+    const usedList = this.currentTurn.pieceUsedTeamIds || [];
+    return !usedList.includes(teamId);
+  }
+
+  /**
    * Defender picks one hidden word from their remaining envelope words.
    */
   selectHiddenWord(word) {
@@ -130,7 +217,7 @@ export class ClassroomGame {
     const defender = this.getCurrentDefender();
     defender.usedWords.push(entry.word);
 
-    // Pre-warm similarity profile cache for instant hint scoring (<5ms)
+    // Pre-warm 3-axis similarity profile cache (<6ms)
     this.engine.getProfile(entry.word, { nounsOnly: this.config.nounsOnly });
 
     this.currentTurn = {
@@ -142,8 +229,9 @@ export class ClassroomGame {
       attempt: 1,
       hints: [],
       attemptHintCount: 0,
-      attemptEndedReason: null, // "THRESHOLD_95" | "AUTO_REVEAL" | "MANUAL"
+      attemptEndedReason: null, // "THRESHOLD_95" | "MAX_HINTS_AUTO_REVEAL" | "TIMEOUT_AUTO_REVEAL" | "MANUAL_EARLY"
       attemptResults: [],
+      pieceUsedTeamIds: [], // Tracks teams that already spent their 1 allowed Piece on this word
       winnerTeamIds: [],
       defenderPointsEarned: 0,
       topNeighbors: [],
@@ -168,6 +256,7 @@ export class ClassroomGame {
     const evalRes = this.engine.evaluateHint(this.currentTurn.hiddenEntry.word, rawHint, {
       blockRootCheat: this.config.blockRootCheat,
       nounsOnly: this.config.nounsOnly,
+      blockProperNouns: this.config.blockProperNouns,
       usedHints,
     });
 
@@ -211,8 +300,40 @@ export class ClassroomGame {
   }
 
   /**
+   * Teacher safety control: undo the most recently submitted hint in the current attempt
+   * (e.g., if a typo was accidentally entered on the projector).
+   */
+  undoLastHint() {
+    if (this.phase !== "HINT_PHASE" || !this.currentTurn) return null;
+    const hints = this.currentTurn.hints;
+    if (hints.length === 0) return null;
+    const last = hints[hints.length - 1];
+    if (last.attempt !== this.currentTurn.attempt) return null;
+
+    // If the last entry was an auto-reveal triggered by max hints, pop both auto-reveal and triggering hint
+    const popped = [];
+    if (last.autoRevealed) {
+      popped.push(hints.pop());
+      if (
+        this.currentTurn.attemptEndedReason === "MAX_HINTS_AUTO_REVEAL" &&
+        hints.length > 0 &&
+        hints[hints.length - 1].attempt === this.currentTurn.attempt
+      ) {
+        popped.push(hints.pop());
+        this.currentTurn.attemptHintCount = Math.max(0, this.currentTurn.attemptHintCount - 1);
+      }
+    } else {
+      popped.push(hints.pop());
+      this.currentTurn.attemptHintCount = Math.max(0, this.currentTurn.attemptHintCount - 1);
+    }
+
+    this.currentTurn.attemptEndedReason = null;
+    return popped[popped.length - 1] || null;
+  }
+
+  /**
    * Broadcast rule: when max hints or timer expires without reaching 95%,
-   * automatically reveal the #1 closest unused valid word from the vector space.
+   * automatically reveal the #1 closest unused common noun from the vector space.
    */
   triggerTimeoutAutoReveal() {
     if (this.phase !== "HINT_PHASE" || !this.currentTurn) return null;
@@ -251,7 +372,7 @@ export class ClassroomGame {
   }
 
   /**
-   * Proceed from HINT_PHASE to GUESS_PHASE (also allows teacher manual advance if at least 1 hint exists).
+   * Proceed from HINT_PHASE to GUESS_PHASE.
    */
   startGuessPhase(allowManualEarly = false) {
     if (this.phase !== "HINT_PHASE" || !this.currentTurn) {
@@ -269,6 +390,7 @@ export class ClassroomGame {
 
   /**
    * Evaluate simultaneous guesses from all non-defending teams.
+   * Enforces Devil's Plan rule: at most 1 Piece per team per hidden word!
    * submissions: [{ teamId, primaryGuess, extraGuess?, usePiece?: boolean }]
    */
   resolveGuesses(submissions) {
@@ -280,6 +402,9 @@ export class ClassroomGame {
     const mult = this.currentTurn.multiplier;
     const attempt = this.currentTurn.attempt;
     const defender = this.getCurrentDefender();
+    if (!Array.isArray(this.currentTurn.pieceUsedTeamIds)) {
+      this.currentTurn.pieceUsedTeamIds = [];
+    }
 
     const evaluated = [];
     const winners = [];
@@ -289,8 +414,10 @@ export class ClassroomGame {
       if (!team || team.id === defender.id) continue;
 
       let usedPiece = false;
-      if (sub.usePiece && team.pieces > 0 && sub.extraGuess && String(sub.extraGuess).trim()) {
+      const canUse = this.canTeamUsePieceOnCurrentWord(team.id);
+      if (sub.usePiece && canUse && sub.extraGuess && String(sub.extraGuess).trim()) {
         team.pieces -= 1;
+        this.currentTurn.pieceUsedTeamIds.push(team.id);
         usedPiece = true;
       }
 
@@ -335,7 +462,7 @@ export class ClassroomGame {
       };
     }
 
-    // Nobody guessed correctly -> Defender scores attempt points!
+    // Nobody guessed correctly -> Defender scores attempt points (1 / 2 / 3 × multiplier)
     const basePts = GAME_CONSTANTS.DEFENSE_ATTEMPT_POINTS[attempt - 1] || 3;
     const earned = basePts * mult;
     defender.score += earned;
@@ -399,14 +526,32 @@ export class ClassroomGame {
 
   /**
    * Return leaderboard sorted by descending score, then remaining pieces.
+   * Annotates Devil's Plan living quarters / prison / elimination tiers when broadcastRankings is enabled.
    */
   getLeaderboard() {
-    return [...this.teams]
-      .sort((a, b) => b.score - a.score || b.pieces - a.pieces)
-      .map((team, idx) => ({
-        rank: idx + 1,
+    const sorted = [...this.teams].sort((a, b) => b.score - a.score || b.pieces - a.pieces);
+    const total = sorted.length;
+
+    return sorted.map((team, idx) => {
+      const rank = idx + 1;
+      let broadcastStatus = null;
+      if (this.config.broadcastRankings && total >= 4) {
+        if (rank === 1) {
+          broadcastStatus = { label: `생활동 · 우승 (피스 +${GAME_CONSTANTS.WINNER_BONUS_PIECES})`, tone: "gold" };
+        } else if (rank === 2 && total >= 5) {
+          broadcastStatus = { label: "생활동 진출", tone: "success" };
+        } else if (rank === total) {
+          broadcastStatus = { label: "최하위 탈락 후보", tone: "danger" };
+        } else {
+          broadcastStatus = { label: "감옥동 이동", tone: "muted" };
+        }
+      }
+      return {
+        rank,
+        broadcastStatus,
         ...team,
-      }));
+      };
+    });
   }
 
   /**

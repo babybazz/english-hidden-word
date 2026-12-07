@@ -1,8 +1,8 @@
 /**
- * Service Worker for offline classroom resilience (caches embeddings, WordNet, and app shell).
+ * Service Worker for offline classroom resilience (caches v3.0 3-axis embeddings, WordNet graph, and app shell).
  */
 
-const CACHE_NAME = "english-hidden-word-v2.0.0";
+const CACHE_NAME = "english-hidden-word-v3.0.0";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -19,7 +19,8 @@ const CORE_ASSETS = [
   "./js/radar-map.js",
   "./data/packs.json",
   "./data/vocab.json",
-  "./data/vectors.bin",
+  "./data/vec_semantic.bin",
+  "./data/vec_context.bin",
   "./data/pos.bin",
   "./data/wordnet.json",
 ];
@@ -44,19 +45,19 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Cache-first for heavy binary data assets, network-first for HTML/JS/CSS updates
-  const isHeavyData = url.pathname.includes("/data/");
-  if (isHeavyData) {
+  // Cache-first for large immutable binary/data assets; network-first with cache fallback for HTML/JS/CSS
+  const isDataAsset = url.pathname.includes("/data/");
+  if (isDataAsset) {
     event.respondWith(
       caches.match(event.request).then(
         (cached) =>
           cached ||
-          fetch(event.request).then((res) => {
-            if (res.ok) {
-              const copy = res.clone();
-              caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+          fetch(event.request).then((resp) => {
+            if (resp.ok) {
+              const copy = resp.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
             }
-            return res;
+            return resp;
           })
       )
     );
@@ -65,12 +66,12 @@ self.addEventListener("fetch", (event) => {
 
   event.respondWith(
     fetch(event.request)
-      .then((res) => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+      .then((resp) => {
+        if (resp.ok) {
+          const copy = resp.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         }
-        return res;
+        return resp;
       })
       .catch(() => caches.match(event.request))
   );

@@ -10,6 +10,7 @@ import {
   decodeSecretCardHash,
   encodeSecretCardHash,
   GAME_CONSTANTS,
+  RULE_PRESETS,
   shuffleArray,
 } from "./game-rules.js";
 import { generateQRSvg } from "./qr-svg.js";
@@ -26,6 +27,7 @@ import {
 } from "./studio.js";
 
 const THEME_STORAGE_KEY = "ehw_theme_mode";
+const MATCH_STORAGE_KEY = "ehw_saved_match_v3";
 const DEFAULT_TEAM_NAMES = [
   "1모둠 (Alpha)",
   "2모둠 (Beta)",
@@ -71,6 +73,7 @@ class AppController {
     this.wordLookup = new Map(); // word -> { word, ko, def }
 
     // Classroom state
+    this.activePresetId = "classroom";
     this.setupTeamCount = 4;
     this.setupTeamNames = DEFAULT_TEAM_NAMES.slice(0, 6);
     this.selectedPackIds = new Set(["hs_basic", "everyday_school", "csat_abstract"]);
@@ -119,26 +122,27 @@ class AppController {
         document.getElementById("loading-overlay").classList.add("hidden");
       }
 
-      // Load full 25K vectors + WordNet POS + WordNet Taxonomy
+      // Load v3.0 3-Axis Engine (Semantic 128d + Context 96d + WordNet POS & Graph)
       await this.engine.loadFromUrls(
         "./data/vocab.json",
-        "./data/vectors.bin",
+        "./data/vec_semantic.bin",
         (pct, msg) => {
           fillEl.style.width = `${pct}%`;
           statusEl.textContent = `${msg} (${pct}%)`;
         },
         "./data/pos.bin",
-        "./data/wordnet.json"
+        "./data/wordnet.json",
+        "./data/vec_context.bin"
       );
 
       // Check URL hash for a shared teacher custom pack (#pack=...)
       const sharedPack = decodePackFromShareHash(window.location.hash);
       if (sharedPack && sharedPack.words.length > 0) {
-        const validShared = sharedPack.words.filter((item) => this.engine.resolveWord(item.word).found);
+        const validShared = sharedPack.words.filter((item) => this.engine.resolveWord(item.word, { preferSingular: true }).found);
         if (validShared.length > 0) {
           sharedPack.words = validShared.map((item) => ({
             ...item,
-            word: this.engine.resolveWord(item.word).word,
+            word: this.engine.resolveWord(item.word, { preferSingular: true }).word,
           }));
           const alreadyExists = this.customPacks.some((p) => p.name === sharedPack.name);
           if (!alreadyExists) {
@@ -157,8 +161,9 @@ class AppController {
       );
 
       document.getElementById("summary-vocab").textContent =
-        `${this.engine.words.length.toLocaleString()} 영단어 · WordNet`;
+        `${this.engine.words.length.toLocaleString()} 단수 표제어 · 3축 AI`;
       this._renderSetupUI();
+      this._renderSavedMatchBanner();
       this._renderSoloPackSelect();
       this._startNewSoloGuess();
       this._renderSoloDefendEnvelope();
@@ -311,6 +316,29 @@ class AppController {
     });
 
     // Classroom Setup events
+    document.getElementById("rule-preset-bar").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-preset]");
+      if (!btn) return;
+      this._applyRulePreset(btn.dataset.preset);
+    });
+
+    document.getElementById("btn-shuffle-teams").addEventListener("click", () => {
+      const activeNames = this.setupTeamNames.slice(0, this.setupTeamCount);
+      const shuffled = shuffleArray(activeNames);
+      for (let i = 0; i < this.setupTeamCount; i++) {
+        this.setupTeamNames[i] = shuffled[i];
+      }
+      this._renderTeamInputs();
+      this.showToast("출제 순서를 무작위로 추첨했습니다!");
+    });
+
+    document.getElementById("btn-resume-match").addEventListener("click", () => this._resumeSavedMatch());
+    document.getElementById("btn-discard-saved").addEventListener("click", () => {
+      this._clearMatchSnapshot();
+      this._renderSavedMatchBanner();
+      this.showToast("저장된 이전 게임 기록을 삭제했습니다.");
+    });
+
     document.getElementById("team-count-bar").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-team-count]");
       if (!btn) return;
@@ -326,10 +354,12 @@ class AppController {
     document.getElementById("btn-timer-reset").addEventListener("click", () => this._resetTimerForPhase());
     document.getElementById("btn-abort-match").addEventListener("click", () => {
       this._stopTimer();
+      this._saveMatchSnapshot();
       this.game = null;
       document.getElementById("classroom-match").classList.add("hidden");
       document.getElementById("classroom-setup").classList.remove("hidden");
       this._renderSetupUI();
+      this._renderSavedMatchBanner();
     });
 
     document.getElementById("btn-open-envelope").addEventListener("click", () => {
@@ -357,6 +387,7 @@ class AppController {
     document.getElementById("btn-proceed-guess").addEventListener("click", () => {
       if (!this.game) return;
       this.game.startGuessPhase(false);
+      this._saveMatchSnapshot();
       this._renderMatchStage();
     });
 
@@ -368,10 +399,11 @@ class AppController {
         this._animateGauge(auto.word, auto.score, auto.rank, auto.tier, auto.axes, true);
         this.sound.playThresholdAlert();
         this._setHintFeedback(
-          `시간 초과 / 미달 패널티! 가장 가까운 단어 "${auto.word}" (${auto.score.toFixed(1)}%)가 자동 공개되었습니다.`,
+          `시간 초과 / 미달 패널티! 가장 가까운 일반 명사 "${auto.word}" (${auto.score.toFixed(1)}%)가 자동 공개되었습니다.`,
           "info"
         );
       }
+      this._saveMatchSnapshot();
       this._renderHintStageState();
       this._renderHintBoard();
     });
@@ -383,7 +415,19 @@ class AppController {
         return;
       }
       this.game.startGuessPhase(true);
+      this._saveMatchSnapshot();
       this._renderMatchStage();
+    });
+
+    document.getElementById("btn-undo-hint").addEventListener("click", () => {
+      if (!this.game || this.game.phase !== "HINT_PHASE") return;
+      const undone = this.game.undoLastHint();
+      if (!undone) return;
+      this._saveMatchSnapshot();
+      this._setHintFeedback(`직전 힌트 "${undone.word}"이(가) 취소되었습니다.`, "info");
+      this._renderHintStageState();
+      this._renderHintBoard();
+      document.getElementById("hint-input").focus();
     });
 
     document.getElementById("btn-sort-score").addEventListener("click", () => {
@@ -408,6 +452,11 @@ class AppController {
     document.getElementById("btn-next-turn").addEventListener("click", () => {
       if (!this.game) return;
       this.game.advanceTurn();
+      if (this.game.phase === "GAME_OVER") {
+        this._clearMatchSnapshot();
+      } else {
+        this._saveMatchSnapshot();
+      }
       this._renderMatchStage();
     });
 
@@ -424,9 +473,11 @@ class AppController {
     });
     document.getElementById("btn-new-classroom-game").addEventListener("click", () => {
       this.game = null;
+      this._clearMatchSnapshot();
       document.getElementById("classroom-match").classList.add("hidden");
       document.getElementById("classroom-setup").classList.remove("hidden");
       this._renderSetupUI();
+      this._renderSavedMatchBanner();
     });
 
     // Solo Mode events
@@ -463,8 +514,92 @@ class AppController {
   }
 
   /* ========================================================================
-     VIEW 1A: Classroom Setup
+     VIEW 1A: Classroom Setup, Rule Presets & Crash Recovery
      ======================================================================== */
+
+  _applyRulePreset(presetId) {
+    const preset = RULE_PRESETS[presetId];
+    if (!preset) return;
+    this.activePresetId = presetId;
+    this.setupTeamCount = preset.teamCount;
+
+    document.querySelectorAll("#rule-preset-bar [data-preset]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.preset === presetId);
+    });
+
+    document.getElementById("cfg-rounds").value = String(preset.totalRounds);
+    document.getElementById("cfg-max-hints").value = String(preset.maxHintsPerAttempt);
+    document.getElementById("cfg-hint-sec").value = String(preset.hintTimeSec);
+    document.getElementById("cfg-guess-sec").value = String(preset.guessTimeSec);
+    document.getElementById("cfg-pieces").value = String(preset.initialPieces);
+    document.getElementById("cfg-nouns-only").checked = preset.nounsOnly;
+    document.getElementById("cfg-round2-double").checked = preset.round2Double;
+    document.getElementById("cfg-block-cheat").checked = preset.blockRootCheat;
+    document.getElementById("cfg-broadcast-rankings").checked = preset.broadcastRankings;
+
+    this._renderTeamInputs();
+    this._updateSetupSummary();
+    this.showToast(`${preset.label}이(가) 적용되었습니다.`);
+  }
+
+  _saveMatchSnapshot() {
+    if (!this.game || this.game.phase === "GAME_OVER") return;
+    try {
+      localStorage.setItem(MATCH_STORAGE_KEY, JSON.stringify(this.game.toSnapshot()));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  _clearMatchSnapshot() {
+    try {
+      localStorage.removeItem(MATCH_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+  }
+
+  _loadMatchSnapshot() {
+    try {
+      const raw = localStorage.getItem(MATCH_STORAGE_KEY);
+      if (!raw) return null;
+      const snap = JSON.parse(raw);
+      if (!snap || !Array.isArray(snap.teams) || snap.phase === "GAME_OVER") return null;
+      return snap;
+    } catch {
+      return null;
+    }
+  }
+
+  _renderSavedMatchBanner() {
+    const banner = document.getElementById("resume-match-banner");
+    const snap = this._loadMatchSnapshot();
+    if (!snap) {
+      banner.classList.add("hidden");
+      return;
+    }
+    const def = snap.teams[snap.turnIndex];
+    const scoreLine = snap.teams.map((t) => `${t.name} ${t.score}점`).join(" · ");
+    document.getElementById("resume-match-meta").textContent =
+      `ROUND ${snap.round}/${snap.config?.totalRounds || 2} · 현재 출제: ${def?.name || "-"} | ${scoreLine}`;
+    banner.classList.remove("hidden");
+  }
+
+  _resumeSavedMatch() {
+    const snap = this._loadMatchSnapshot();
+    if (!snap) return;
+    try {
+      this.game = ClassroomGame.fromSnapshot(this.engine, snap);
+      document.getElementById("classroom-setup").classList.add("hidden");
+      document.getElementById("classroom-match").classList.remove("hidden");
+      this._renderMatchStage();
+      this.showToast("저장된 수업 게임을 복구했습니다!");
+    } catch (err) {
+      this._clearMatchSnapshot();
+      this._renderSavedMatchBanner();
+      this.showToast(`복구 실패: ${err.message}`);
+    }
+  }
 
   _renderSetupUI() {
     this._renderTeamInputs();
@@ -558,6 +693,7 @@ class AppController {
   _startClassroomMatch() {
     const teamNames = this.setupTeamNames.slice(0, this.setupTeamCount).map((n, i) => n.trim() || `Team ${i + 1}`);
     const wordPool = this._collectSelectedWordPool();
+    const nounsOnly = document.getElementById("cfg-nouns-only").checked;
 
     try {
       this.game = new ClassroomGame(this.engine, {
@@ -569,7 +705,9 @@ class AppController {
         hintTimeSec: Number(document.getElementById("cfg-hint-sec").value),
         guessTimeSec: Number(document.getElementById("cfg-guess-sec").value),
         blockRootCheat: document.getElementById("cfg-block-cheat").checked,
-        nounsOnly: document.getElementById("cfg-nouns-only").checked,
+        nounsOnly,
+        blockProperNouns: nounsOnly,
+        broadcastRankings: document.getElementById("cfg-broadcast-rankings").checked,
         initialPieces: Number(document.getElementById("cfg-pieces").value),
       });
     } catch (err) {
@@ -579,6 +717,7 @@ class AppController {
       return;
     }
 
+    this._saveMatchSnapshot();
     document.getElementById("classroom-setup").classList.add("hidden");
     document.getElementById("classroom-match").classList.remove("hidden");
     this._renderMatchStage();
@@ -719,6 +858,7 @@ class AppController {
 
   _onSelectHiddenWord(word) {
     this.game.selectHiddenWord(word);
+    this._saveMatchSnapshot();
     this._resetGaugeDisplay();
     this._clearHintFeedback();
     this._renderMatchStage();
@@ -766,7 +906,9 @@ class AppController {
 
     wordEl.textContent = autoRevealed ? `${word} (1위 자동 공개)` : word;
     tierEl.textContent = TIER_LABELS[tier] || "";
-    const scopeLabel = this.game?.config?.nounsOnly ? "핵심 명사 중" : "25,000단어 중";
+    const scopeLabel = this.game?.config?.nounsOnly
+      ? "일반 명사 중"
+      : `${this.engine.words.length.toLocaleString()}단어 중`;
     rankEl.textContent = rank ? `${scopeLabel} #${rank.toLocaleString()}위` : "";
     this._renderAxesPanel(axes);
 
@@ -843,13 +985,17 @@ class AppController {
 
     const inputEl = document.getElementById("hint-input");
     inputEl.placeholder = this.game.config.nounsOnly
-      ? "영어 명사 힌트 입력 (예: storm, winter, jacket...)"
+      ? "일반 영어 명사 힌트 입력 (예: storm, winter, jacket...)"
       : "영어 힌트 단어 입력 (전 품사 허용)";
     inputEl.disabled = ended;
     document.getElementById("btn-submit-hint").disabled = ended;
     document.getElementById("btn-proceed-guess").classList.toggle("hidden", !ended);
     document.getElementById("btn-timeout-autoreveal").classList.toggle("hidden", ended);
     document.getElementById("btn-early-guess").classList.toggle("hidden", ended);
+
+    const canUndo =
+      turn.hints.length > 0 && turn.hints[turn.hints.length - 1].attempt === turn.attempt;
+    document.getElementById("btn-undo-hint").classList.toggle("hidden", !canUndo);
   }
 
   _onSubmitClassroomHint() {
@@ -890,10 +1036,11 @@ class AppController {
           "success"
         );
       } else if (hint.normalizedByLemma) {
-        this._setHintFeedback(`"${hint.original}" → 기본형 "${hint.word}"(으)로 정규화되어 채점되었습니다.`, "info");
+        this._setHintFeedback(`"${hint.original}" → 단수 표제어 "${hint.word}"(으)로 정규화되어 채점되었습니다.`, "info");
       }
     }
 
+    this._saveMatchSnapshot();
     this._renderHintStageState();
     this._renderHintBoard();
     if (!res.hintPhaseComplete) input.focus();
@@ -956,13 +1103,20 @@ class AppController {
       card.className = "guess-team-card";
       card.dataset.teamId = team.id;
 
-      const canPiece = team.pieces > 0;
+      const alreadyUsedOnWord = (turn.pieceUsedTeamIds || []).includes(team.id);
+      const canPiece = this.game.canTeamUsePieceOnCurrentWord(team.id);
+      const pieceLabel = alreadyUsedOnWord
+        ? "이번 워드 피스 사용 완료 (워드당 1개 제한)"
+        : team.pieces <= 0
+          ? "잔여 피스 없음"
+          : "피스 1개 사용 (+2번째 답안)";
+
       card.innerHTML = `
         <div class="guess-team-top">
           <strong>${escapeHtml(team.name)} <span style="color:var(--text-muted); font-weight:500;">(${team.score}점 · 피스 ${team.pieces})</span></strong>
           <label class="piece-toggle">
             <input type="checkbox" class="piece-cb" ${canPiece ? "" : "disabled"} />
-            <span>피스 1개 사용 (+2번째 답안)</span>
+            <span>${pieceLabel}</span>
           </label>
         </div>
         <div class="guess-inputs-row single">
@@ -1014,6 +1168,7 @@ class AppController {
       this.showToast(`3차까지 완벽 수비! ${this.game.getCurrentDefender().name} 대량 득점!`);
     }
 
+    this._saveMatchSnapshot();
     this._renderMatchStage();
   }
 
@@ -1055,7 +1210,7 @@ class AppController {
       turn.topNeighbors
     );
 
-    // Render Top-10 Pure Nouns with Click-to-Pronounce TTS
+    // Render Top-10 Common Nouns with Click-to-Pronounce TTS
     const grid = document.getElementById("review-neighbors-grid");
     grid.innerHTML = "";
     turn.topNeighbors.forEach((n, idx) => {
@@ -1096,16 +1251,28 @@ class AppController {
     const board = this.game.getLeaderboard();
 
     document.getElementById("gameover-podium").innerHTML = board
-      .map(
-        (t) => `
+      .map((t) => {
+        const statusBadge = t.broadcastStatus
+          ? `<div style="margin-top:6px;"><span class="badge ${
+              t.broadcastStatus.tone === "gold"
+                ? "badge-gold"
+                : t.broadcastStatus.tone === "success"
+                  ? "badge-success"
+                  : t.broadcastStatus.tone === "danger"
+                    ? "badge-danger"
+                    : ""
+            }">${escapeHtml(t.broadcastStatus.label)}</span></div>`
+          : "";
+        return `
           <div class="podium-card ${t.rank === 1 ? "rank-1" : ""}">
             <div style="font-size:0.85rem; color:var(--text-secondary); font-weight:700;">${t.rank}위</div>
             <div style="font-size:1.25rem; font-weight:700; margin:4px 0;">${escapeHtml(t.name)}</div>
             <div style="font-family:var(--font-mono); font-size:1.9rem; font-weight:700; color:var(--accent-gold-text);">${t.score}점</div>
             <div style="font-size:0.8rem; color:var(--text-muted);">잔여 피스 ${t.pieces}개</div>
+            ${statusBadge}
           </div>
-        `
-      )
+        `;
+      })
       .join("");
 
     document.getElementById("gameover-recap-tbody").innerHTML = this.game.turnHistory
@@ -1592,8 +1759,8 @@ class AppController {
     const axesEl = document.getElementById("sandbox-axes");
     const top10El = document.getElementById("sandbox-top10");
 
-    const resA = this.engine.resolveWord(rawA);
-    const resB = this.engine.resolveWord(rawB);
+    const resA = this.engine.resolveWord(rawA, { preferSingular: true });
+    const resB = this.engine.resolveWord(rawB, { preferSingular: true });
 
     if (!resA.found) {
       out.className = "feedback-banner feedback-error";
@@ -1631,13 +1798,15 @@ class AppController {
     const sc = this.engine.scoreWords(resA.word, resB.word, { nounsOnly });
     const cheat = resA.word !== resB.word && this.engine.isRootCheat(resA.word, resB.word);
     const notNounWarn = nounsOnly && !this.engine.isNoun(resB.word);
+    const properWarn = nounsOnly && this.engine.isProperNoun(resB.word);
 
     out.className = `feedback-banner ${sc.score >= 95 ? "feedback-success" : "feedback-info"}`;
     out.innerHTML = `
       <strong>${escapeHtml(resA.word)} ↔ ${escapeHtml(resB.word)}</strong> :
       <strong style="font-family:var(--font-mono); font-size:1.15rem;">${sc.score.toFixed(1)}%</strong>
-      (품사: ${escapeHtml(sc.pos.primaryLabel)} · 코사인 ${sc.rawCosine} · #${sc.rank.toLocaleString()}위)
+      (품사: ${escapeHtml(sc.pos.primaryLabel)} · 3축 융합 ${sc.rawCosine} · #${sc.rank.toLocaleString()}위)
       ${notNounWarn ? ' · <span class="badge badge-danger" style="padding:1px 6px;">명사 전용 모드 차단</span>' : ""}
+      ${properWarn ? ' · <span class="badge badge-danger" style="padding:1px 6px;">고유명사 제외</span>' : ""}
       ${cheat ? ' · <span class="badge badge-danger" style="padding:1px 6px;">어근 꼼수 차단 대상</span>' : ""}
     `;
 
@@ -1657,7 +1826,7 @@ class AppController {
           <div class="axis-track"><div class="axis-fill" style="width:${ax.relational}%"></div></div>
         </div>
       </div>
-      <div class="axes-summary"><strong>WordNet 3축 분석:</strong> ${escapeHtml(ax.summary)}</div>
+      <div class="axes-summary"><strong>v3.0 독립 3축 분석:</strong> ${escapeHtml(ax.summary)}</div>
     `;
   }
 

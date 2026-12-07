@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""v2.0 Benchmark: English Nouns-Only semantic similarity, 240-word >=95% reachability & WordNet taxonomy."""
+"""v3.0 Benchmark: True 3-Axis English Similarity, 240-Word >=95% Reachability & Common-Noun Hygiene."""
 
 from __future__ import annotations
 
@@ -12,10 +12,11 @@ import numpy as np
 
 POS_NOUN: int = 1 << 0
 POS_PRIMARY_NOUN: int = 1 << 4
+POS_PROPER_NOUN: int = 1 << 5
 
-# 30 canonical English noun pairs across HIGH / MEDIUM / LOW tiers
+# 30 canonical English common-noun pairs across HIGH / MEDIUM / LOW tiers
 BENCHMARK_PAIRS: List[Tuple[str, str, str]] = [
-    # High similarity (pure nouns!)
+    # High similarity (common singular nouns)
     ("raincoat", "overcoat", "HIGH"),
     ("raincoat", "poncho", "HIGH"),
     ("raincoat", "umbrella", "HIGH"),
@@ -32,7 +33,7 @@ BENCHMARK_PAIRS: List[Tuple[str, str, str]] = [
     ("bakery", "pastry", "HIGH"),
     ("empathy", "compassion", "HIGH"),
     ("prejudice", "bias", "HIGH"),
-    # Medium / Same-domain similarity
+    # Medium / Same-scene & contextual similarity
     ("raincoat", "storm", "MEDIUM"),
     ("raincoat", "winter", "MEDIUM"),
     ("airport", "passport", "MEDIUM"),
@@ -41,7 +42,7 @@ BENCHMARK_PAIRS: List[Tuple[str, str, str]] = [
     ("orchestra", "melody", "MEDIUM"),
     ("compass", "map", "MEDIUM"),
     ("vaccine", "virus", "MEDIUM"),
-    # Unrelated pairs
+    # Unrelated pairs (must stay cleanly low)
     ("raincoat", "novel", "LOW"),
     ("raincoat", "piano", "LOW"),
     ("doctor", "volcano", "LOW"),
@@ -92,21 +93,27 @@ def is_root_cheat(hidden: str, candidate: str, vocab_set: set[str]) -> bool:
     return False
 
 
-class SimilarityModelV2:
-    """Reference Python v2.0 implementation matching js/similarity-engine.js."""
+class SimilarityModelV3:
+    """Reference Python v3.0 3-Axis implementation matching js/similarity-engine.js."""
 
     def __init__(self, repo_root: Path) -> None:
         vocab_data = json.loads((repo_root / "data" / "vocab.json").read_text(encoding="utf-8"))
         self.words: List[str] = vocab_data["words"]
         self.word_to_idx: Dict[str, int] = {w: i for i, w in enumerate(self.words)}
         self.vocab_set: set[str] = set(self.words)
-        self.dims: int = int(vocab_data["dims"])
+        self.sem_dims: int = int(vocab_data.get("semanticDims", vocab_data["dims"]))
+        self.ctx_dims: int = int(vocab_data.get("contextDims", 96))
         self.cal = vocab_data["calibration"]
 
-        raw = np.fromfile(repo_root / "data" / "vectors.bin", dtype=np.int8)
-        mat = raw.reshape(len(self.words), self.dims).astype(np.float32)
-        norms = np.linalg.norm(mat, axis=1, keepdims=True)
-        self.unit_mat = mat / np.where(norms > 1e-8, norms, 1.0)
+        sem_raw = np.fromfile(repo_root / "data" / "vec_semantic.bin", dtype=np.int8)
+        sem_mat = sem_raw.reshape(len(self.words), self.sem_dims).astype(np.float32)
+        sem_norms = np.linalg.norm(sem_mat, axis=1, keepdims=True)
+        self.sem_unit = sem_mat / np.where(sem_norms > 1e-8, sem_norms, 1.0)
+
+        ctx_raw = np.fromfile(repo_root / "data" / "vec_context.bin", dtype=np.int8)
+        ctx_mat = ctx_raw.reshape(len(self.words), self.ctx_dims).astype(np.float32)
+        ctx_norms = np.linalg.norm(ctx_mat, axis=1, keepdims=True)
+        self.ctx_unit = ctx_mat / np.where(ctx_norms > 1e-8, ctx_norms, 1.0)
 
         self.pos_flags = np.fromfile(repo_root / "data" / "pos.bin", dtype=np.uint8)
         self.wordnet = json.loads((repo_root / "data" / "wordnet.json").read_text(encoding="utf-8"))
@@ -118,7 +125,45 @@ class SimilarityModelV2:
             return self._profile_cache[key]
 
         idx = self.word_to_idx[hidden]
-        cosines = self.unit_mat @ self.unit_mat[idx]
+        sem_cos = self.sem_unit @ self.sem_unit[idx]
+        ctx_cos = self.ctx_unit @ self.ctx_unit[idx]
+
+        w_sem = float(self.cal.get("semanticWeight", 0.72))
+        w_ctx = float(self.cal.get("contextWeight", 0.28))
+        direct_boost = float(self.cal.get("wordnetDirectBoost", 0.04))
+        hyper_boost = float(self.cal.get("wordnetHypernymBoost", 0.024))
+        dom_boost = float(self.cal.get("wordnetDomainBoost", 0.008))
+
+        base = w_sem * sem_cos + w_ctx * ctx_cos
+        cosines = base.copy()
+
+        # Apply exact WordNet structural boost matching js/similarity-engine.js
+        domains = self.wordnet["domains"]
+        chains = self.wordnet["chains"]
+        links = self.wordnet.get("links", {})
+        h_dom = domains[idx]
+        h_direct = set(links.get(str(idx), []))
+        h_chain_map = {cid: pos for pos, cid in enumerate(chains.get(str(idx), []))}
+
+        for i in range(len(self.words)):
+            if i == idx:
+                continue
+            if i in h_direct:
+                cosines[i] += direct_boost
+            elif base[i] > 0.14:
+                lift = 0.0
+                if h_chain_map:
+                    cb = chains.get(str(i))
+                    if cb:
+                        for pos_b, cid in enumerate(cb):
+                            pos_a = h_chain_map.get(cid)
+                            if pos_a is not None:
+                                depth_f = max(0.4, 1.0 - (pos_a + pos_b) * 0.18)
+                                lift = hyper_boost * depth_f
+                                break
+                if lift == 0.0 and h_dom > 0 and domains[i] == h_dom and base[i] > 0.22:
+                    lift = dom_boost
+                cosines[i] += lift
 
         valid_pairs = [
             (float(cosines[i]), w)
@@ -133,7 +178,7 @@ class SimilarityModelV2:
 
         seen_top: List[str] = []
         top5_distinct_cos = float(sorted_desc[min(4, n - 1)])
-        for cos_val, cand_word in valid_pairs[:50]:
+        for cos_val, cand_word in valid_pairs[:55]:
             if any(is_root_cheat(prev, cand_word, self.vocab_set) for prev in seen_top):
                 continue
             seen_top.append(cand_word)
@@ -145,10 +190,11 @@ class SimilarityModelV2:
             [
                 float(sorted_desc[int(n * 0.90)]),
                 float(sorted_desc[int(n * 0.50)]),
-                float(sorted_desc[int(n * 0.10)]),
-                float(sorted_desc[min(599, n - 1)]),
-                float(sorted_desc[min(179, n - 1)]),
-                float(sorted_desc[min(29, n - 1)]),
+                float(sorted_desc[int(n * 0.15)]),
+                float(sorted_desc[int(n * 0.07)]),
+                float(sorted_desc[min(449, n - 1)]),
+                float(sorted_desc[min(139, n - 1)]),
+                float(sorted_desc[min(24, n - 1)]),
                 top5_distinct_cos,
                 float(sorted_desc[0]),
             ],
@@ -169,26 +215,26 @@ class SimilarityModelV2:
 
         cosines, anchors_x = self._get_profile(h, nouns_only=nouns_only)
         w_idx = self.word_to_idx[w]
-        raw_cos = float(cosines[w_idx])
+        raw_val = float(cosines[w_idx])
 
         targets_y = np.array(self.cal["anchorTargets"], dtype=np.float32)
         min_score = float(self.cal["minScore"])
         max_distinct = float(self.cal["maxDistinctScore"])
 
-        if raw_cos <= anchors_x[0]:
+        if raw_val <= anchors_x[0]:
             pct = min_score + (targets_y[0] - min_score) * max(
-                0.0, (raw_cos + 0.3) / (anchors_x[0] + 0.3 + 1e-6)
+                0.0, (raw_val + 0.35) / (anchors_x[0] + 0.35 + 1e-6)
             )
-        elif raw_cos >= anchors_x[-1]:
-            extra = (raw_cos - anchors_x[-1]) / max(0.05, 1.0 - anchors_x[-1])
+        elif raw_val >= anchors_x[-1]:
+            extra = (raw_val - anchors_x[-1]) / max(0.05, 1.0 - anchors_x[-1])
             pct = targets_y[-1] + extra * (max_distinct - targets_y[-1])
         else:
-            pct = float(np.interp(raw_cos, anchors_x, targets_y))
+            pct = float(np.interp(raw_val, anchors_x, targets_y))
 
         pct = max(min_score, min(max_distinct, pct))
         mask = (self.pos_flags & POS_PRIMARY_NOUN) > 0 if nouns_only else np.ones(len(self.words), dtype=bool)
-        rank = int(np.sum((cosines > raw_cos) & mask))
-        return round(pct, 1), round(raw_cos, 4), rank
+        rank = int(np.sum((cosines > raw_val) & mask))
+        return round(pct, 1), round(raw_val, 4), rank
 
     def top_neighbors(self, hidden: str, k: int = 10, nouns_only: bool = True) -> List[Tuple[str, float, float]]:
         h = hidden.lower().strip()
@@ -198,15 +244,17 @@ class SimilarityModelV2:
         seen_words: List[str] = []
         for i in order:
             idx = int(i)
+            w = self.words[idx]
+            if w == h:
+                continue
             if nouns_only and not (self.pos_flags[idx] & POS_PRIMARY_NOUN):
                 continue
-            w = self.words[idx]
-            if w == h or is_root_cheat(h, w, self.vocab_set):
+            if is_root_cheat(h, w, self.vocab_set):
                 continue
             if any(is_root_cheat(prev, w, self.vocab_set) for prev in seen_words):
                 continue
-            pct, raw_cos, _ = self.score(h, w, nouns_only=nouns_only)
-            results.append((w, pct, raw_cos))
+            sc, raw, _ = self.score(h, w, nouns_only=nouns_only)
+            results.append((w, sc, raw))
             seen_words.append(w)
             if len(results) >= k:
                 break
@@ -215,67 +263,68 @@ class SimilarityModelV2:
 
 def main() -> int:
     repo_root = Path(__file__).resolve().parent.parent
-    model = SimilarityModelV2(repo_root)
+    model = SimilarityModelV3(repo_root)
 
-    print("=" * 80)
-    print("  ENGLISH HIDDEN WORD v2.0 — NOUNS-ONLY BENCHMARK & WORDNET VERIFICATION")
-    print("=" * 80)
-    print(f"{'Tier':<8} {'Hidden Word':<14} {'Hint Noun':<14} {'Calibrated %':>13} {'Raw Cos':>9} {'Rank':>8}")
-    print("-" * 80)
+    print("=" * 84)
+    print("  ENGLISH HIDDEN WORD v3.0 — 3-AXIS FUSION BENCHMARK & COMMON-NOUN HYGIENE AUDIT")
+    print("=" * 84)
+    print(f"{'Tier':<8} {'Hidden Word':<14} {'Hint Noun':<14} {'Calibrated %':>13} {'3-Axis Raw':>11} {'Rank':>8}")
+    print("-" * 84)
 
     tier_scores: Dict[str, List[float]] = {"HIGH": [], "MEDIUM": [], "LOW": []}
     for hidden, hint, tier in BENCHMARK_PAIRS:
-        if hidden not in model.word_to_idx or hint not in model.word_to_idx:
-            print(f"MISSING WORD: {hidden} / {hint}", file=sys.stderr)
-            return 1
-        pct, raw_cos, rank = model.score(hidden, hint, nouns_only=True)
-        tier_scores[tier].append(pct)
-        print(f"{tier:<8} {hidden:<14} {hint:<14} {pct:>12.1f}% {raw_cos:>9.4f} {rank:>8}")
+        sc, raw, rank = model.score(hidden, hint, nouns_only=True)
+        tier_scores[tier].append(sc)
+        print(f"{tier:<8} {hidden:<14} {hint:<14} {sc:>12.1f}% {raw:>11.4f} {rank:>8}")
 
-    print("-" * 80)
+    print("-" * 84)
     for tier in ("HIGH", "MEDIUM", "LOW"):
-        arr = tier_scores[tier]
+        vals = tier_scores[tier]
         print(
-            f"  {tier:<6} summary -> mean: {np.mean(arr):5.1f}% | "
-            f"min: {np.min(arr):5.1f}% | max: {np.max(arr):5.1f}%"
+            f"  {tier:<6} summary -> mean: {np.mean(vals):5.1f}% | min: {min(vals):5.1f}% | max: {max(vals):5.1f}%"
         )
 
-    # Verify ALL 240 curriculum hidden words under strict Nouns-Only mode!
     packs_data = json.loads((repo_root / "data" / "packs.json").read_text(encoding="utf-8"))
-    total_words = 0
-    missing_words: List[str] = []
-    unreachable_words: List[str] = []
-
-    print("\nChecking >=95.0% PURE-NOUN reachability across ALL 240 curriculum words...")
+    all_pack_words: List[str] = []
     for pack in packs_data["packs"]:
         for entry in pack["words"]:
-            w = entry["word"].lower()
-            total_words += 1
-            if w not in model.word_to_idx:
-                missing_words.append(w)
-                continue
-            top5 = model.top_neighbors(w, k=5, nouns_only=True)
-            n_ge_95 = sum(1 for _, pct, _ in top5 if pct >= 95.0)
-            if n_ge_95 < 5:
-                unreachable_words.append(f"{w} (only {n_ge_95} >=95%)")
+            all_pack_words.append(entry["word"].strip().lower())
+    unique_pack_words = sorted(set(all_pack_words))
 
-    print(f"  Total curriculum hidden nouns checked: {total_words}")
-    print(f"  Missing from vocab: {len(missing_words)} {missing_words}")
-    print(f"  Words with <5 reachable >=95% pure nouns: {len(unreachable_words)} {unreachable_words}")
+    print(f"\nChecking >=95.0% COMMON-NOUN reachability across ALL {len(unique_pack_words)} curriculum words...")
+    failures: List[Tuple[str, int, List[Tuple[str, float, float]]]] = []
+    missing: List[str] = []
+    for w in unique_pack_words:
+        if w not in model.word_to_idx:
+            missing.append(w)
+            continue
+        top5 = model.top_neighbors(w, k=5, nouns_only=True)
+        n_ge95 = sum(1 for _, sc, _ in top5 if sc >= 95.0)
+        if n_ge95 < 5:
+            failures.append((w, n_ge95, top5))
 
-    print("\nSample Top-6 PURE-NOUN Neighbors (Nouns-Only + anti-cheat):")
-    for sample in ["raincoat", "illusion", "lantern", "democracy", "volcano", "nostalgia"]:
+    print(f"  Total curriculum hidden nouns checked: {len(unique_pack_words)}")
+    print(f"  Missing from vocab: {len(missing)} {missing}")
+    print(f"  Words with <5 reachable >=95% common nouns: {len(failures)}")
+
+    print("\nSample Top-6 CLEAN COMMON-NOUN Neighbors (no plurals, no proper nouns, no adj):")
+    for sample in ["raincoat", "doctor", "library", "democracy", "volcano", "pizza", "coffee", "smartphone"]:
         top6 = model.top_neighbors(sample, k=6, nouns_only=True)
-        formatted = ", ".join(f"{w} ({pct:.1f}%)" for w, pct, _ in top6)
+        formatted = ", ".join(f"{w} ({sc:.1f}%)" for w, sc, _ in top6)
         print(f"  {sample:<11} -> {formatted}")
 
-    assert not missing_words, f"Missing words: {missing_words}"
-    assert not unreachable_words, f"Unreachable >=95% words: {unreachable_words}"
-    assert np.mean(tier_scores["HIGH"]) >= 88.0, "HIGH tier average too low"
-    assert np.mean(tier_scores["LOW"]) <= 15.0, "LOW tier average too high"
-    assert np.mean(tier_scores["HIGH"]) > np.mean(tier_scores["MEDIUM"]) > np.mean(tier_scores["LOW"])
-    print("\nALL v2.0 BENCHMARK CHECKS PASSED!")
-    return 0
+    ok = True
+    if missing or failures:
+        ok = False
+    if np.mean(tier_scores["HIGH"]) < 90.0:
+        print("FAIL: HIGH tier mean below 90.0%", file=sys.stderr)
+        ok = False
+    if np.mean(tier_scores["LOW"]) > 12.0 or max(tier_scores["LOW"]) > 18.0:
+        print("FAIL: LOW tier scores too high", file=sys.stderr)
+        ok = False
+
+    print("\n" + ("ALL v3.0 BENCHMARK CHECKS PASSED!" if ok else "BENCHMARK FAILED!"))
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

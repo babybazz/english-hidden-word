@@ -62,7 +62,7 @@ export function validateCustomWords(engine, rawText) {
   const seen = new Set();
 
   for (const item of parsed) {
-    const resolved = engine.resolveWord(item.rawWord);
+    const resolved = engine.resolveWord(item.rawWord, { preferSingular: true });
     if (!resolved.found) {
       invalid.push({
         raw: item.rawWord,
