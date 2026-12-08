@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0",
+  "version": "3.5.0",
   "packs": [
     {
       "id": "hs_basic",
@@ -8,41 +8,206 @@
       "difficulty": "기본 (CEFR A2–B1)",
       "description": "고등학교 영어 수업에서 누구나 바로 연상하고 즐길 수 있는 핵심 구체 명사 35개",
       "words": [
-        { "word": "raincoat", "ko": "우비, 비옷", "def": "A waterproof coat worn to protect against rain." },
-        { "word": "umbrella", "ko": "우산", "def": "A folding canopy supported by ribs, used for protection against rain or sun." },
-        { "word": "airport", "ko": "공항", "def": "A place where airplanes take off, land, and passengers board flights." },
-        { "word": "hospital", "ko": "병원", "def": "An institution providing medical and surgical treatment for the sick." },
-        { "word": "library", "ko": "도서관", "def": "A building containing collections of books and media for reading or borrowing." },
-        { "word": "museum", "ko": "박물관", "def": "A building where objects of historical, artistic, or scientific interest are exhibited." },
-        { "word": "calendar", "ko": "달력", "def": "A chart showing the days, weeks, and months of a particular year." },
-        { "word": "compass", "ko": "나침반", "def": "An instrument with a magnetized pointer showing magnetic north for navigation." },
-        { "word": "mirror", "ko": "거울", "def": "A reflective surface, typically glass coated with metal, that shows a clear image." },
-        { "word": "bridge", "ko": "다리, 교량", "def": "A structure carrying a road or path across a river, ravine, or obstacle." },
-        { "word": "island", "ko": "섬", "def": "A piece of land completely surrounded by water." },
-        { "word": "volcano", "ko": "화산", "def": "A mountain with a crater through which lava, rock fragments, and gas erupt." },
-        { "word": "glacier", "ko": "빙하", "def": "A slowly moving mass of dense ice formed by compacted snow over centuries." },
-        { "word": "desert", "ko": "사막", "def": "A dry, barren area of land with very little rainfall and sparse vegetation." },
-        { "word": "forest", "ko": "숲, 삼림", "def": "A large area covered chiefly with trees and undergrowth." },
-        { "word": "bakery", "ko": "빵집, 제과점", "def": "A shop where bread, pastries, and cakes are baked and sold." },
-        { "word": "kitchen", "ko": "부엌, 주방", "def": "A room or area where food is prepared and cooked." },
-        { "word": "lantern", "ko": "랜턴, 등불", "def": "A portable lamp with a transparent case protecting the flame or bulb." },
-        { "word": "shadow", "ko": "그림자", "def": "A dark area or shape produced by a body coming between rays of light and a surface." },
-        { "word": "pillow", "ko": "베개", "def": "A soft cushion used to support the head during sleep." },
-        { "word": "blanket", "ko": "담요", "def": "A large piece of soft cloth used as a covering for warmth on a bed." },
-        { "word": "helmet", "ko": "헬멧, 안전모", "def": "A hard protective hat worn to shield the head from injury." },
-        { "word": "bicycle", "ko": "자전거", "def": "A two-wheeled vehicle propelled by pedals and steered with handlebars." },
-        { "word": "submarine", "ko": "잠수함", "def": "A watercraft capable of operating completely submerged underwater." },
-        { "word": "telescope", "ko": "망원경", "def": "An optical instrument designed to make distant celestial objects appear nearer." },
-        { "word": "violin", "ko": "바이올린", "def": "A four-stringed wooden musical instrument played with a bow." },
-        { "word": "orchestra", "ko": "오케스트라, 관현악단", "def": "A large ensemble of musicians playing string, wind, and percussion instruments." },
-        { "word": "sculpture", "ko": "조각, 조각품", "def": "Three-dimensional artwork created by carving or shaping stone, wood, or metal." },
-        { "word": "passport", "ko": "여권", "def": "An official government document certifying identity and citizenship for foreign travel." },
-        { "word": "suitcase", "ko": "여행 가방", "def": "A rectangular case with a handle used for carrying clothes while traveling." },
-        { "word": "lighthouse", "ko": "등대", "def": "A tower with a bright light built on a coast to guide ships at sea." },
-        { "word": "waterfall", "ko": "폭포", "def": "A cascade of water falling from a height over a steep cliff." },
-        { "word": "rainbow", "ko": "무지개", "def": "A multicolored arch in the sky caused by refraction of sunlight in water droplets." },
-        { "word": "earthquake", "ko": "지진", "def": "A sudden violent shaking of the ground caused by movements within the earth's crust." },
-        { "word": "harvest", "ko": "수확, 추수", "def": "The process or period of gathering mature crops from the fields." }
+        {
+          "word": "raincoat",
+          "ko": "우비, 비옷",
+          "def": "A waterproof coat worn to protect against rain."
+        },
+        {
+          "word": "umbrella",
+          "ko": "우산",
+          "def": "A folding canopy supported by ribs, used for protection against rain or sun."
+        },
+        {
+          "word": "airport",
+          "ko": "공항",
+          "def": "A place where airplanes take off, land, and passengers board flights."
+        },
+        {
+          "word": "hospital",
+          "ko": "병원",
+          "def": "An institution providing medical and surgical treatment for the sick."
+        },
+        {
+          "word": "library",
+          "ko": "도서관",
+          "def": "A building containing collections of books and media for reading or borrowing."
+        },
+        {
+          "word": "museum",
+          "ko": "박물관",
+          "def": "A building where objects of historical, artistic, or scientific interest are exhibited."
+        },
+        {
+          "word": "calendar",
+          "ko": "달력",
+          "def": "A chart showing the days, weeks, and months of a particular year."
+        },
+        {
+          "word": "compass",
+          "ko": "나침반",
+          "def": "An instrument with a magnetized pointer showing magnetic north for navigation."
+        },
+        {
+          "word": "mirror",
+          "ko": "거울",
+          "def": "A reflective surface, typically glass coated with metal, that shows a clear image."
+        },
+        {
+          "word": "bridge",
+          "ko": "다리, 교량",
+          "def": "A structure carrying a road or path across a river, ravine, or obstacle."
+        },
+        {
+          "word": "island",
+          "ko": "섬",
+          "def": "A piece of land completely surrounded by water."
+        },
+        {
+          "word": "volcano",
+          "ko": "화산",
+          "def": "A mountain with a crater through which lava, rock fragments, and gas erupt."
+        },
+        {
+          "word": "glacier",
+          "ko": "빙하",
+          "def": "A slowly moving mass of dense ice formed by compacted snow over centuries."
+        },
+        {
+          "word": "desert",
+          "ko": "사막",
+          "def": "A dry, barren area of land with very little rainfall and sparse vegetation."
+        },
+        {
+          "word": "forest",
+          "ko": "숲, 삼림",
+          "def": "A large area covered chiefly with trees and undergrowth."
+        },
+        {
+          "word": "bakery",
+          "ko": "빵집, 제과점",
+          "def": "A shop where bread, pastries, and cakes are baked and sold."
+        },
+        {
+          "word": "kitchen",
+          "ko": "부엌, 주방",
+          "def": "A room or area where food is prepared and cooked."
+        },
+        {
+          "word": "lantern",
+          "ko": "랜턴, 등불",
+          "def": "A portable lamp with a transparent case protecting the flame or bulb."
+        },
+        {
+          "word": "shadow",
+          "ko": "그림자",
+          "def": "A dark area or shape produced by a body coming between rays of light and a surface."
+        },
+        {
+          "word": "pillow",
+          "ko": "베개",
+          "def": "A soft cushion used to support the head during sleep."
+        },
+        {
+          "word": "blanket",
+          "ko": "담요",
+          "def": "A large piece of soft cloth used as a covering for warmth on a bed."
+        },
+        {
+          "word": "helmet",
+          "ko": "헬멧, 안전모",
+          "def": "A hard protective hat worn to shield the head from injury."
+        },
+        {
+          "word": "bicycle",
+          "ko": "자전거",
+          "def": "A two-wheeled vehicle propelled by pedals and steered with handlebars."
+        },
+        {
+          "word": "submarine",
+          "ko": "잠수함",
+          "def": "A watercraft capable of operating completely submerged underwater."
+        },
+        {
+          "word": "telescope",
+          "ko": "망원경",
+          "def": "An optical instrument designed to make distant celestial objects appear nearer."
+        },
+        {
+          "word": "violin",
+          "ko": "바이올린",
+          "def": "A four-stringed wooden musical instrument played with a bow."
+        },
+        {
+          "word": "orchestra",
+          "ko": "오케스트라, 관현악단",
+          "def": "A large ensemble of musicians playing string, wind, and percussion instruments."
+        },
+        {
+          "word": "sculpture",
+          "ko": "조각, 조각품",
+          "def": "Three-dimensional artwork created by carving or shaping stone, wood, or metal."
+        },
+        {
+          "word": "passport",
+          "ko": "여권",
+          "def": "An official government document certifying identity and citizenship for foreign travel."
+        },
+        {
+          "word": "suitcase",
+          "ko": "여행 가방",
+          "def": "A rectangular case with a handle used for carrying clothes while traveling."
+        },
+        {
+          "word": "lighthouse",
+          "ko": "등대",
+          "def": "A tower with a bright light built on a coast to guide ships at sea."
+        },
+        {
+          "word": "waterfall",
+          "ko": "폭포",
+          "def": "A cascade of water falling from a height over a steep cliff."
+        },
+        {
+          "word": "rainbow",
+          "ko": "무지개",
+          "def": "A multicolored arch in the sky caused by refraction of sunlight in water droplets."
+        },
+        {
+          "word": "earthquake",
+          "ko": "지진",
+          "def": "A sudden violent shaking of the ground caused by movements within the earth's crust."
+        },
+        {
+          "word": "harvest",
+          "ko": "수확, 추수",
+          "def": "The process or period of gathering mature crops from the fields."
+        },
+        {
+          "word": "tsunami",
+          "ko": "쓰나미, 지진해일",
+          "def": "A giant ocean wave caused by an underwater earthquake or volcanic eruption."
+        },
+        {
+          "word": "avalanche",
+          "ko": "눈사태",
+          "def": "A massive fall of snow, ice, and rock rushing rapidly down a mountainside."
+        },
+        {
+          "word": "blizzard",
+          "ko": "눈보라, 폭설",
+          "def": "A severe snowstorm characterized by strong winds and low visibility."
+        },
+        {
+          "word": "canyon",
+          "ko": "협곡",
+          "def": "A deep narrow valley with steep rocky cliffs carved by a river."
+        },
+        {
+          "word": "oasis",
+          "ko": "오아시스",
+          "def": "A fertile spot in a desert where water and plants are found."
+        }
       ]
     },
     {
@@ -52,41 +217,206 @@
       "difficulty": "기본 (CEFR A2–B1)",
       "description": "고등학생 일상에 가장 친숙한 학교·생활·도시 구체 명사 35개",
       "words": [
-        { "word": "backpack", "ko": "책가방, 배낭", "def": "A bag with shoulder straps carried on the back for books or travel." },
-        { "word": "notebook", "ko": "공책, 노트", "def": "A small book of blank or ruled pages for writing notes." },
-        { "word": "chalkboard", "ko": "칠판", "def": "A large smooth dark board used in classrooms for writing with chalk." },
-        { "word": "cafeteria", "ko": "구내식당, 급식실", "def": "A self-service restaurant in a school or workplace." },
-        { "word": "auditorium", "ko": "강당, 대극장", "def": "A large room or hall where an audience gathers for lectures or performances." },
-        { "word": "dormitory", "ko": "기숙사", "def": "A residential building providing sleeping rooms for students." },
-        { "word": "laboratory", "ko": "실험실", "def": "A room equipped for scientific experiments, research, or testing." },
-        { "word": "gymnasium", "ko": "체육관", "def": "An indoor hall equipped for sports, gymnastics, and physical exercise." },
-        { "word": "graduation", "ko": "졸업, 졸업식", "def": "The ceremony or milestone of completing a school course or degree." },
-        { "word": "scholarship", "ko": "장학금", "def": "Financial aid awarded to a student based on academic or athletic achievement." },
-        { "word": "homework", "ko": "숙제, 과제", "def": "Schoolwork assigned to be completed outside of classroom hours." },
-        { "word": "textbook", "ko": "교과서", "def": "A book used as a standard work for studying a particular subject." },
-        { "word": "dictionary", "ko": "사전", "def": "A reference book listing words alphabetically with definitions and pronunciations." },
-        { "word": "alarm", "ko": "알람, 경보", "def": "A warning sound or clock mechanism set to wake someone up." },
-        { "word": "keyboard", "ko": "키보드, 건반", "def": "A panel of keys used to operate a computer or play a musical instrument." },
-        { "word": "headphones", "ko": "헤드폰", "def": "A pair of speakers worn over the ears to listen to audio privately." },
-        { "word": "sunglasses", "ko": "선글라스", "def": "Tinted eyeglasses worn to protect the eyes from bright sunlight." },
-        { "word": "sneakers", "ko": "운동화", "def": "Soft casual shoes with rubber soles designed for sports or walking." },
-        { "word": "sweater", "ko": "스웨터, 니트", "def": "A knitted garment with long sleeves worn on the upper body for warmth." },
-        { "word": "wallet", "ko": "지갑", "def": "A pocket-sized folding case used for holding cash and cards." },
-        { "word": "receipt", "ko": "영수증", "def": "A printed or written statement acknowledging payment for goods or services." },
-        { "word": "elevator", "ko": "엘리베이터", "def": "A platform or compartment housed in a shaft for raising and lowering people." },
-        { "word": "escalator", "ko": "에스컬레이터", "def": "A moving staircase carrying passengers between floors of a building." },
-        { "word": "crosswalk", "ko": "횡단보도", "def": "A marked part of a road where pedestrians have the right of way to cross." },
-        { "word": "subway", "ko": "지하철", "def": "An underground electric railway system in a major city." },
-        { "word": "pharmacy", "ko": "약국", "def": "A shop or hospital dispensary where medicinal drugs are prepared and sold." },
-        { "word": "aquarium", "ko": "수족관, 아쿠아리움", "def": "A transparent tank or public building where aquatic animals and plants are kept." },
-        { "word": "greenhouse", "ko": "온실", "def": "A glass building in which plants needing warmth and protection are grown." },
-        { "word": "observatory", "ko": "천문대", "def": "A building equipped for observing astronomical or meteorological phenomena." },
-        { "word": "playground", "ko": "놀이터, 운동장", "def": "An outdoor area provided for children and students to play." },
-        { "word": "campfire", "ko": "캠프파이어, 모닥불", "def": "An open-air fire in a camp used for cooking and warmth." },
-        { "word": "hammock", "ko": "해먹", "def": "A sling made of fabric or netting suspended between two trees for resting." },
-        { "word": "carousel", "ko": "회전목마", "def": "A rotating amusement ride with seats shaped like horses." },
-        { "word": "fireworks", "ko": "불꽃놀이", "def": "Devices containing combustible chemicals that explode in colorful light displays." },
-        { "word": "souvenir", "ko": "기념품", "def": "An object kept as a reminder of a place visited or an event." }
+        {
+          "word": "backpack",
+          "ko": "책가방, 배낭",
+          "def": "A bag with shoulder straps carried on the back for books or travel."
+        },
+        {
+          "word": "notebook",
+          "ko": "공책, 노트",
+          "def": "A small book of blank or ruled pages for writing notes."
+        },
+        {
+          "word": "chalkboard",
+          "ko": "칠판",
+          "def": "A large smooth dark board used in classrooms for writing with chalk."
+        },
+        {
+          "word": "cafeteria",
+          "ko": "구내식당, 급식실",
+          "def": "A self-service restaurant in a school or workplace."
+        },
+        {
+          "word": "auditorium",
+          "ko": "강당, 대극장",
+          "def": "A large room or hall where an audience gathers for lectures or performances."
+        },
+        {
+          "word": "dormitory",
+          "ko": "기숙사",
+          "def": "A residential building providing sleeping rooms for students."
+        },
+        {
+          "word": "laboratory",
+          "ko": "실험실",
+          "def": "A room equipped for scientific experiments, research, or testing."
+        },
+        {
+          "word": "gymnasium",
+          "ko": "체육관",
+          "def": "An indoor hall equipped for sports, gymnastics, and physical exercise."
+        },
+        {
+          "word": "graduation",
+          "ko": "졸업, 졸업식",
+          "def": "The ceremony or milestone of completing a school course or degree."
+        },
+        {
+          "word": "scholarship",
+          "ko": "장학금",
+          "def": "Financial aid awarded to a student based on academic or athletic achievement."
+        },
+        {
+          "word": "homework",
+          "ko": "숙제, 과제",
+          "def": "Schoolwork assigned to be completed outside of classroom hours."
+        },
+        {
+          "word": "textbook",
+          "ko": "교과서",
+          "def": "A book used as a standard work for studying a particular subject."
+        },
+        {
+          "word": "dictionary",
+          "ko": "사전",
+          "def": "A reference book listing words alphabetically with definitions and pronunciations."
+        },
+        {
+          "word": "alarm",
+          "ko": "알람, 경보",
+          "def": "A warning sound or clock mechanism set to wake someone up."
+        },
+        {
+          "word": "keyboard",
+          "ko": "키보드, 건반",
+          "def": "A panel of keys used to operate a computer or play a musical instrument."
+        },
+        {
+          "word": "headphones",
+          "ko": "헤드폰",
+          "def": "A pair of speakers worn over the ears to listen to audio privately."
+        },
+        {
+          "word": "sunglasses",
+          "ko": "선글라스",
+          "def": "Tinted eyeglasses worn to protect the eyes from bright sunlight."
+        },
+        {
+          "word": "sneakers",
+          "ko": "운동화",
+          "def": "Soft casual shoes with rubber soles designed for sports or walking."
+        },
+        {
+          "word": "sweater",
+          "ko": "스웨터, 니트",
+          "def": "A knitted garment with long sleeves worn on the upper body for warmth."
+        },
+        {
+          "word": "wallet",
+          "ko": "지갑",
+          "def": "A pocket-sized folding case used for holding cash and cards."
+        },
+        {
+          "word": "receipt",
+          "ko": "영수증",
+          "def": "A printed or written statement acknowledging payment for goods or services."
+        },
+        {
+          "word": "elevator",
+          "ko": "엘리베이터",
+          "def": "A platform or compartment housed in a shaft for raising and lowering people."
+        },
+        {
+          "word": "escalator",
+          "ko": "에스컬레이터",
+          "def": "A moving staircase carrying passengers between floors of a building."
+        },
+        {
+          "word": "crosswalk",
+          "ko": "횡단보도",
+          "def": "A marked part of a road where pedestrians have the right of way to cross."
+        },
+        {
+          "word": "subway",
+          "ko": "지하철",
+          "def": "An underground electric railway system in a major city."
+        },
+        {
+          "word": "pharmacy",
+          "ko": "약국",
+          "def": "A shop or hospital dispensary where medicinal drugs are prepared and sold."
+        },
+        {
+          "word": "aquarium",
+          "ko": "수족관, 아쿠아리움",
+          "def": "A transparent tank or public building where aquatic animals and plants are kept."
+        },
+        {
+          "word": "greenhouse",
+          "ko": "온실",
+          "def": "A glass building in which plants needing warmth and protection are grown."
+        },
+        {
+          "word": "observatory",
+          "ko": "천문대",
+          "def": "A building equipped for observing astronomical or meteorological phenomena."
+        },
+        {
+          "word": "playground",
+          "ko": "놀이터, 운동장",
+          "def": "An outdoor area provided for children and students to play."
+        },
+        {
+          "word": "campfire",
+          "ko": "캠프파이어, 모닥불",
+          "def": "An open-air fire in a camp used for cooking and warmth."
+        },
+        {
+          "word": "hammock",
+          "ko": "해먹",
+          "def": "A sling made of fabric or netting suspended between two trees for resting."
+        },
+        {
+          "word": "carousel",
+          "ko": "회전목마",
+          "def": "A rotating amusement ride with seats shaped like horses."
+        },
+        {
+          "word": "fireworks",
+          "ko": "불꽃놀이",
+          "def": "Devices containing combustible chemicals that explode in colorful light displays."
+        },
+        {
+          "word": "souvenir",
+          "ko": "기념품",
+          "def": "An object kept as a reminder of a place visited or an event."
+        },
+        {
+          "word": "lunchbox",
+          "ko": "도시락통",
+          "def": "A portable container used to carry a packed lunch to school or work."
+        },
+        {
+          "word": "flashcard",
+          "ko": "암기카드, 플래시카드",
+          "def": "A study card bearing a word on one side and its meaning on the other."
+        },
+        {
+          "word": "yearbook",
+          "ko": "졸업앨범",
+          "def": "An annual book published by a school recording photos and memories of the year."
+        },
+        {
+          "word": "timetable",
+          "ko": "시간표",
+          "def": "A chart showing the scheduled times of classes, trains, or events."
+        },
+        {
+          "word": "puddle",
+          "ko": "물웅덩이",
+          "def": "A small shallow pool of rainwater collected on the ground."
+        }
       ]
     },
     {
@@ -96,41 +426,206 @@
       "difficulty": "중상 (CEFR B2–C1)",
       "description": "수능·모의고사 독해 지문에 자주 등장하는 핵심 추상·학술 명사 35개",
       "words": [
-        { "word": "democracy", "ko": "민주주의", "def": "A system of government in which power is vested in the people through voting." },
-        { "word": "justice", "ko": "정의, 공정성", "def": "Fairness in protection of rights and punishment of wrongs." },
-        { "word": "freedom", "ko": "자유", "def": "The power or right to act, speak, or think without restraint." },
-        { "word": "memory", "ko": "기억, 추억", "def": "The faculty by which the mind stores and remembers past information." },
-        { "word": "curiosity", "ko": "호기심", "def": "A strong desire to know, learn, or explore something new." },
-        { "word": "empathy", "ko": "공감", "def": "The ability to understand and share the feelings of another person." },
-        { "word": "prejudice", "ko": "편견, 선입견", "def": "A preconceived opinion not based on reason or actual experience." },
-        { "word": "courage", "ko": "용기", "def": "The ability to face danger, fear, or difficulty with strength." },
-        { "word": "patience", "ko": "인내심", "def": "The capacity to tolerate delay or trouble calmly without anger." },
-        { "word": "ambition", "ko": "야망, 포부", "def": "A strong desire and determination to achieve success." },
-        { "word": "harmony", "ko": "조화, 화음", "def": "Agreement or pleasing combination of different elements or musical notes." },
-        { "word": "conflict", "ko": "갈등, 충돌", "def": "A serious disagreement, struggle, or clash between opposing forces." },
-        { "word": "tradition", "ko": "전통", "def": "Beliefs or customs passed down from generation to generation." },
-        { "word": "innovation", "ko": "혁신", "def": "The introduction of new ideas, methods, or original inventions." },
-        { "word": "strategy", "ko": "전략", "def": "A carefully designed plan of action to achieve a long-term goal." },
-        { "word": "evidence", "ko": "증거", "def": "Facts or information indicating whether a belief or claim is true." },
-        { "word": "hypothesis", "ko": "가설", "def": "A proposed explanation made as a starting point for scientific investigation." },
-        { "word": "gravity", "ko": "중력", "def": "The natural force that attracts physical bodies toward each other." },
-        { "word": "evolution", "ko": "진화, 발전", "def": "The gradual development of living organisms or ideas over time." },
-        { "word": "ecosystem", "ko": "생태계", "def": "A biological community of interacting organisms and their physical environment." },
-        { "word": "inflation", "ko": "인플레이션, 물가 상승", "def": "A general increase in prices and fall in the purchasing value of money." },
-        { "word": "economy", "ko": "경제", "def": "The system of production, trade, and consumption of goods and services." },
-        { "word": "currency", "ko": "통화, 화폐", "def": "A system of money in general use in a particular country." },
-        { "word": "reputation", "ko": "평판, 명성", "def": "The beliefs or opinions generally held about someone or something." },
-        { "word": "identity", "ko": "정체성", "def": "The characteristics determining who or what a person or thing is." },
-        { "word": "perspective", "ko": "관점, 시각", "def": "A particular attitude toward or way of regarding something." },
-        { "word": "illusion", "ko": "착각, 환상", "def": "A deceptive appearance or false impression of reality." },
-        { "word": "paradox", "ko": "역설", "def": "A seemingly contradictory statement that may nonetheless express a truth." },
-        { "word": "dilemma", "ko": "딜레마, 진퇴양난", "def": "A difficult situation requiring a choice between equally undesirable alternatives." },
-        { "word": "consequence", "ko": "결과", "def": "A result or effect of an earlier action or condition." },
-        { "word": "responsibility", "ko": "책임, 의무", "def": "The state or fact of having a duty to deal with something." },
-        { "word": "diversity", "ko": "다양성", "def": "The inclusion of different types of people, cultures, or elements." },
-        { "word": "sustainability", "ko": "지속 가능성", "def": "Avoidance of the depletion of natural resources to maintain ecological balance." },
-        { "word": "intuition", "ko": "직관", "def": "The ability to understand something instinctively without conscious reasoning." },
-        { "word": "nostalgia", "ko": "향수, 그리움", "def": "A sentimental longing or affection for a period in the past." }
+        {
+          "word": "democracy",
+          "ko": "민주주의",
+          "def": "A system of government in which power is vested in the people through voting."
+        },
+        {
+          "word": "justice",
+          "ko": "정의, 공정성",
+          "def": "Fairness in protection of rights and punishment of wrongs."
+        },
+        {
+          "word": "freedom",
+          "ko": "자유",
+          "def": "The power or right to act, speak, or think without restraint."
+        },
+        {
+          "word": "memory",
+          "ko": "기억, 추억",
+          "def": "The faculty by which the mind stores and remembers past information."
+        },
+        {
+          "word": "curiosity",
+          "ko": "호기심",
+          "def": "A strong desire to know, learn, or explore something new."
+        },
+        {
+          "word": "empathy",
+          "ko": "공감",
+          "def": "The ability to understand and share the feelings of another person."
+        },
+        {
+          "word": "prejudice",
+          "ko": "편견, 선입견",
+          "def": "A preconceived opinion not based on reason or actual experience."
+        },
+        {
+          "word": "courage",
+          "ko": "용기",
+          "def": "The ability to face danger, fear, or difficulty with strength."
+        },
+        {
+          "word": "patience",
+          "ko": "인내심",
+          "def": "The capacity to tolerate delay or trouble calmly without anger."
+        },
+        {
+          "word": "ambition",
+          "ko": "야망, 포부",
+          "def": "A strong desire and determination to achieve success."
+        },
+        {
+          "word": "harmony",
+          "ko": "조화, 화음",
+          "def": "Agreement or pleasing combination of different elements or musical notes."
+        },
+        {
+          "word": "conflict",
+          "ko": "갈등, 충돌",
+          "def": "A serious disagreement, struggle, or clash between opposing forces."
+        },
+        {
+          "word": "tradition",
+          "ko": "전통",
+          "def": "Beliefs or customs passed down from generation to generation."
+        },
+        {
+          "word": "innovation",
+          "ko": "혁신",
+          "def": "The introduction of new ideas, methods, or original inventions."
+        },
+        {
+          "word": "strategy",
+          "ko": "전략",
+          "def": "A carefully designed plan of action to achieve a long-term goal."
+        },
+        {
+          "word": "evidence",
+          "ko": "증거",
+          "def": "Facts or information indicating whether a belief or claim is true."
+        },
+        {
+          "word": "hypothesis",
+          "ko": "가설",
+          "def": "A proposed explanation made as a starting point for scientific investigation."
+        },
+        {
+          "word": "gravity",
+          "ko": "중력",
+          "def": "The natural force that attracts physical bodies toward each other."
+        },
+        {
+          "word": "evolution",
+          "ko": "진화, 발전",
+          "def": "The gradual development of living organisms or ideas over time."
+        },
+        {
+          "word": "ecosystem",
+          "ko": "생태계",
+          "def": "A biological community of interacting organisms and their physical environment."
+        },
+        {
+          "word": "inflation",
+          "ko": "인플레이션, 물가 상승",
+          "def": "A general increase in prices and fall in the purchasing value of money."
+        },
+        {
+          "word": "economy",
+          "ko": "경제",
+          "def": "The system of production, trade, and consumption of goods and services."
+        },
+        {
+          "word": "currency",
+          "ko": "통화, 화폐",
+          "def": "A system of money in general use in a particular country."
+        },
+        {
+          "word": "reputation",
+          "ko": "평판, 명성",
+          "def": "The beliefs or opinions generally held about someone or something."
+        },
+        {
+          "word": "identity",
+          "ko": "정체성",
+          "def": "The characteristics determining who or what a person or thing is."
+        },
+        {
+          "word": "perspective",
+          "ko": "관점, 시각",
+          "def": "A particular attitude toward or way of regarding something."
+        },
+        {
+          "word": "illusion",
+          "ko": "착각, 환상",
+          "def": "A deceptive appearance or false impression of reality."
+        },
+        {
+          "word": "paradox",
+          "ko": "역설",
+          "def": "A seemingly contradictory statement that may nonetheless express a truth."
+        },
+        {
+          "word": "dilemma",
+          "ko": "딜레마, 진퇴양난",
+          "def": "A difficult situation requiring a choice between equally undesirable alternatives."
+        },
+        {
+          "word": "consequence",
+          "ko": "결과",
+          "def": "A result or effect of an earlier action or condition."
+        },
+        {
+          "word": "responsibility",
+          "ko": "책임, 의무",
+          "def": "The state or fact of having a duty to deal with something."
+        },
+        {
+          "word": "diversity",
+          "ko": "다양성",
+          "def": "The inclusion of different types of people, cultures, or elements."
+        },
+        {
+          "word": "sustainability",
+          "ko": "지속 가능성",
+          "def": "Avoidance of the depletion of natural resources to maintain ecological balance."
+        },
+        {
+          "word": "intuition",
+          "ko": "직관",
+          "def": "The ability to understand something instinctively without conscious reasoning."
+        },
+        {
+          "word": "nostalgia",
+          "ko": "향수, 그리움",
+          "def": "A sentimental longing or affection for a period in the past."
+        },
+        {
+          "word": "solidarity",
+          "ko": "연대, 결속",
+          "def": "Unity or agreement of feeling and action among individuals with a common interest."
+        },
+        {
+          "word": "tariff",
+          "ko": "관세",
+          "def": "A tax or duty imposed by a government on imported or exported goods."
+        },
+        {
+          "word": "plagiarism",
+          "ko": "표절",
+          "def": "The practice of taking someone else's work or ideas and passing them off as one's own."
+        },
+        {
+          "word": "bureaucracy",
+          "ko": "관료제",
+          "def": "A system of administration marked by rigid rules, hierarchy, and official procedures."
+        },
+        {
+          "word": "pragmatism",
+          "ko": "실용주의",
+          "def": "A practical approach to problems and affairs focused on real-world results."
+        }
       ]
     },
     {
@@ -140,46 +635,231 @@
       "difficulty": "상급 (CEFR C1)",
       "description": "고3 평가원·수능 1등급을 가르는 고난도 비문학·사회·과학 핵심 명사 40개",
       "words": [
-        { "word": "phenomenon", "ko": "현상", "def": "A fact or situation that is observed to exist or happen." },
-        { "word": "mechanism", "ko": "메커니즘, 작동 원리", "def": "A system of parts working together in a machine or natural process." },
-        { "word": "criterion", "ko": "기준, 척도", "def": "A principle or standard by which something may be judged or decided." },
-        { "word": "incentive", "ko": "유인책, 동기", "def": "A thing that motivates or encourages someone to take a specific action." },
-        { "word": "constraint", "ko": "제약, 제한", "def": "A limitation or restriction placed on freedom or activity." },
-        { "word": "perception", "ko": "인식, 지각", "def": "The way in which something is regarded, understood, or interpreted." },
-        { "word": "cognition", "ko": "인지, 인식 작용", "def": "The mental process of acquiring knowledge through thought and experience." },
-        { "word": "threshold", "ko": "임계점, 문턱", "def": "The level or point at which something starts to happen or change." },
-        { "word": "catalyst", "ko": "촉매, 기폭제", "def": "A substance or event that speeds up a chemical reaction or major change." },
-        { "word": "equilibrium", "ko": "평형, 균형 상태", "def": "A state in which opposing forces or influences are balanced." },
-        { "word": "trajectory", "ko": "궤적, 경로", "def": "The path followed by a projectile or object moving through space." },
-        { "word": "monopoly", "ko": "독점", "def": "Exclusive possession or control of the supply or trade of a commodity." },
-        { "word": "commodity", "ko": "상품, 원자재", "def": "A raw material or primary agricultural product that can be bought and sold." },
-        { "word": "welfare", "ko": "복지, 후생", "def": "The health, happiness, and economic well-being of a person or group." },
-        { "word": "subsidy", "ko": "보조금", "def": "A sum of money granted by the government to assist an industry or business." },
-        { "word": "sovereignty", "ko": "주권, 통치권", "def": "Supreme authority and self-governing power of a state." },
-        { "word": "consensus", "ko": "합의, 의견 일치", "def": "General agreement reached by a group as a whole." },
-        { "word": "rhetoric", "ko": "수사학, 웅변술", "def": "The art of effective or persuasive speaking and writing." },
-        { "word": "metaphor", "ko": "은유, 비유", "def": "A figure of speech describing one thing as if it were another." },
-        { "word": "irony", "ko": "아이러니, 반어", "def": "Expression of meaning through language signifying the opposite, or an unexpected twist." },
-        { "word": "satire", "ko": "풍자", "def": "The use of humor or exaggeration to criticize human folly or politics." },
-        { "word": "heritage", "ko": "유산, 문화유산", "def": "Valued traditions, historic buildings, and culture passed down from previous generations." },
-        { "word": "artifact", "ko": "유물, 인공물", "def": "An object made by a human being, typically of cultural or historical interest." },
-        { "word": "chronicle", "ko": "연대기, 기록", "def": "A factual written account of important historical events in time order." },
-        { "word": "doctrine", "ko": "교리, 원칙", "def": "A stated principle of government policy, belief, or formal teaching." },
-        { "word": "ideology", "ko": "이데올로기, 이념", "def": "A system of ideas and ideals forming the basis of economic or political theory." },
-        { "word": "hierarchy", "ko": "위계, 계층 구조", "def": "A system in which members or concepts are ranked according to status or authority." },
-        { "word": "autonomy", "ko": "자율성, 자치권", "def": "The right or condition of self-government and independent decision-making." },
-        { "word": "integrity", "ko": "진실성, 청렴, 온전함", "def": "The quality of being honest and having strong moral principles." },
-        { "word": "altruism", "ko": "이타주의", "def": "Disinterested and selfless concern for the well-being of others." },
-        { "word": "resilience", "ko": "회복탄력성", "def": "The capacity to recover quickly from difficulties and adapt to adversity." },
-        { "word": "adversity", "ko": "역경, 고난", "def": "Difficulties, misfortune, or serious hardship." },
-        { "word": "complacency", "ko": "안주, 자기만족", "def": "A feeling of uncritical satisfaction with oneself while ignoring potential danger." },
-        { "word": "skepticism", "ko": "회의주의, 의심", "def": "A questioning attitude toward claims or accepted opinions." },
-        { "word": "ambiguity", "ko": "모호함, 애매성", "def": "The quality of being open to more than one interpretation." },
-        { "word": "anomaly", "ko": "이례, 변칙, 이상 현상", "def": "Something that deviates from what is standard, normal, or expected." },
-        { "word": "correlation", "ko": "상관관계", "def": "A mutual relationship or connection between two or more variables." },
-        { "word": "inference", "ko": "추론, 추측", "def": "A conclusion reached on the basis of evidence and logical reasoning." },
-        { "word": "paradigm", "ko": "패러다임, 인식 틀", "def": "A typical example, pattern, or overarching framework of a discipline." },
-        { "word": "bias", "ko": "편향, 치우침", "def": "Inclination or prejudice for or against one person or group unfairly." }
+        {
+          "word": "phenomenon",
+          "ko": "현상",
+          "def": "A fact or situation that is observed to exist or happen."
+        },
+        {
+          "word": "mechanism",
+          "ko": "메커니즘, 작동 원리",
+          "def": "A system of parts working together in a machine or natural process."
+        },
+        {
+          "word": "criterion",
+          "ko": "기준, 척도",
+          "def": "A principle or standard by which something may be judged or decided."
+        },
+        {
+          "word": "incentive",
+          "ko": "유인책, 동기",
+          "def": "A thing that motivates or encourages someone to take a specific action."
+        },
+        {
+          "word": "constraint",
+          "ko": "제약, 제한",
+          "def": "A limitation or restriction placed on freedom or activity."
+        },
+        {
+          "word": "perception",
+          "ko": "인식, 지각",
+          "def": "The way in which something is regarded, understood, or interpreted."
+        },
+        {
+          "word": "cognition",
+          "ko": "인지, 인식 작용",
+          "def": "The mental process of acquiring knowledge through thought and experience."
+        },
+        {
+          "word": "threshold",
+          "ko": "임계점, 문턱",
+          "def": "The level or point at which something starts to happen or change."
+        },
+        {
+          "word": "catalyst",
+          "ko": "촉매, 기폭제",
+          "def": "A substance or event that speeds up a chemical reaction or major change."
+        },
+        {
+          "word": "equilibrium",
+          "ko": "평형, 균형 상태",
+          "def": "A state in which opposing forces or influences are balanced."
+        },
+        {
+          "word": "trajectory",
+          "ko": "궤적, 경로",
+          "def": "The path followed by a projectile or object moving through space."
+        },
+        {
+          "word": "monopoly",
+          "ko": "독점",
+          "def": "Exclusive possession or control of the supply or trade of a commodity."
+        },
+        {
+          "word": "commodity",
+          "ko": "상품, 원자재",
+          "def": "A raw material or primary agricultural product that can be bought and sold."
+        },
+        {
+          "word": "welfare",
+          "ko": "복지, 후생",
+          "def": "The health, happiness, and economic well-being of a person or group."
+        },
+        {
+          "word": "subsidy",
+          "ko": "보조금",
+          "def": "A sum of money granted by the government to assist an industry or business."
+        },
+        {
+          "word": "sovereignty",
+          "ko": "주권, 통치권",
+          "def": "Supreme authority and self-governing power of a state."
+        },
+        {
+          "word": "consensus",
+          "ko": "합의, 의견 일치",
+          "def": "General agreement reached by a group as a whole."
+        },
+        {
+          "word": "rhetoric",
+          "ko": "수사학, 웅변술",
+          "def": "The art of effective or persuasive speaking and writing."
+        },
+        {
+          "word": "metaphor",
+          "ko": "은유, 비유",
+          "def": "A figure of speech describing one thing as if it were another."
+        },
+        {
+          "word": "irony",
+          "ko": "아이러니, 반어",
+          "def": "Expression of meaning through language signifying the opposite, or an unexpected twist."
+        },
+        {
+          "word": "satire",
+          "ko": "풍자",
+          "def": "The use of humor or exaggeration to criticize human folly or politics."
+        },
+        {
+          "word": "heritage",
+          "ko": "유산, 문화유산",
+          "def": "Valued traditions, historic buildings, and culture passed down from previous generations."
+        },
+        {
+          "word": "artifact",
+          "ko": "유물, 인공물",
+          "def": "An object made by a human being, typically of cultural or historical interest."
+        },
+        {
+          "word": "chronicle",
+          "ko": "연대기, 기록",
+          "def": "A factual written account of important historical events in time order."
+        },
+        {
+          "word": "doctrine",
+          "ko": "교리, 원칙",
+          "def": "A stated principle of government policy, belief, or formal teaching."
+        },
+        {
+          "word": "ideology",
+          "ko": "이데올로기, 이념",
+          "def": "A system of ideas and ideals forming the basis of economic or political theory."
+        },
+        {
+          "word": "hierarchy",
+          "ko": "위계, 계층 구조",
+          "def": "A system in which members or concepts are ranked according to status or authority."
+        },
+        {
+          "word": "autonomy",
+          "ko": "자율성, 자치권",
+          "def": "The right or condition of self-government and independent decision-making."
+        },
+        {
+          "word": "integrity",
+          "ko": "진실성, 청렴, 온전함",
+          "def": "The quality of being honest and having strong moral principles."
+        },
+        {
+          "word": "altruism",
+          "ko": "이타주의",
+          "def": "Disinterested and selfless concern for the well-being of others."
+        },
+        {
+          "word": "resilience",
+          "ko": "회복탄력성",
+          "def": "The capacity to recover quickly from difficulties and adapt to adversity."
+        },
+        {
+          "word": "adversity",
+          "ko": "역경, 고난",
+          "def": "Difficulties, misfortune, or serious hardship."
+        },
+        {
+          "word": "complacency",
+          "ko": "안주, 자기만족",
+          "def": "A feeling of uncritical satisfaction with oneself while ignoring potential danger."
+        },
+        {
+          "word": "skepticism",
+          "ko": "회의주의, 의심",
+          "def": "A questioning attitude toward claims or accepted opinions."
+        },
+        {
+          "word": "ambiguity",
+          "ko": "모호함, 애매성",
+          "def": "The quality of being open to more than one interpretation."
+        },
+        {
+          "word": "anomaly",
+          "ko": "이례, 변칙, 이상 현상",
+          "def": "Something that deviates from what is standard, normal, or expected."
+        },
+        {
+          "word": "correlation",
+          "ko": "상관관계",
+          "def": "A mutual relationship or connection between two or more variables."
+        },
+        {
+          "word": "inference",
+          "ko": "추론, 추측",
+          "def": "A conclusion reached on the basis of evidence and logical reasoning."
+        },
+        {
+          "word": "paradigm",
+          "ko": "패러다임, 인식 틀",
+          "def": "A typical example, pattern, or overarching framework of a discipline."
+        },
+        {
+          "word": "bias",
+          "ko": "편향, 치우침",
+          "def": "Inclination or prejudice for or against one person or group unfairly."
+        },
+        {
+          "word": "firefly",
+          "ko": "반딧불이",
+          "def": "A nocturnal beetle capable of producing a glowing light from its abdomen."
+        },
+        {
+          "word": "chameleon",
+          "ko": "카멜레온",
+          "def": "A slow-moving lizard famous for its ability to change skin color."
+        },
+        {
+          "word": "flamingo",
+          "ko": "홍학, 플라밍고",
+          "def": "A tall pink wading bird with long thin legs and a curved beak."
+        },
+        {
+          "word": "hedgehog",
+          "ko": "고슴도치",
+          "def": "A small nocturnal mammal covered in protective spines that curls into a ball."
+        },
+        {
+          "word": "dandelion",
+          "ko": "민들레",
+          "def": "A widely distributed wild plant with bright yellow flowers and fluffy seed heads."
+        }
       ]
     },
     {
@@ -189,41 +869,206 @@
       "difficulty": "중급 (CEFR B1–B2)",
       "description": "과학, IT, 예술, 스포츠 등 통합 교과 주제의 명사 35개",
       "words": [
-        { "word": "satellite", "ko": "인공위성, 위성", "def": "An artificial body placed in orbit around a planet for communication or research." },
-        { "word": "algorithm", "ko": "알고리즘", "def": "A step-by-step procedure or formula for solving a computational problem." },
-        { "word": "vaccine", "ko": "백신", "def": "A biological substance used to stimulate immunity against infectious diseases." },
-        { "word": "molecule", "ko": "분자", "def": "A group of atoms bonded together representing the smallest unit of a compound." },
-        { "word": "electricity", "ko": "전기", "def": "A form of energy resulting from the flow of charged particles." },
-        { "word": "battery", "ko": "배터리, 건전지", "def": "A device that stores chemical energy and converts it into electrical power." },
-        { "word": "microscope", "ko": "현미경", "def": "An optical instrument used for viewing very small objects such as cells." },
-        { "word": "astronaut", "ko": "우주비행사", "def": "A person trained to travel and work in a spacecraft beyond Earth." },
-        { "word": "galaxy", "ko": "은하", "def": "A vast system of billions of stars, gas, and dust held together by gravity." },
-        { "word": "eclipse", "ko": "일식, 월식", "def": "An astronomical event in which one celestial body obscures the light of another." },
-        { "word": "fossil", "ko": "화석", "def": "The preserved remains or impression of a prehistoric organism in rock." },
-        { "word": "genome", "ko": "게놈, 유전체", "def": "The complete set of genetic material present in an organism." },
-        { "word": "virus", "ko": "바이러스", "def": "A microscopic infectious agent that replicates inside living host cells." },
-        { "word": "architecture", "ko": "건축, 건축학", "def": "The art and science of designing and constructing buildings." },
-        { "word": "symphony", "ko": "교향곡", "def": "An elaborate musical composition in multiple movements for a full orchestra." },
-        { "word": "cinema", "ko": "영화관, 영화 예술", "def": "The production of films as an art or industry, or a theater showing movies." },
-        { "word": "journalism", "ko": "저널리즘, 언론", "def": "The activity of gathering, verifying, and reporting news to the public." },
-        { "word": "mythology", "ko": "신화", "def": "A collection of traditional stories explaining natural or historical phenomena." },
-        { "word": "philosophy", "ko": "철학", "def": "The study of fundamental questions about existence, knowledge, and values." },
-        { "word": "constitution", "ko": "헌법", "def": "A body of fundamental principles according to which a state is governed." },
-        { "word": "parliament", "ko": "의회, 국회", "def": "The highest legislative assembly in a parliamentary government." },
-        { "word": "diplomacy", "ko": "외교", "def": "The profession or skill of managing international relations peacefully." },
-        { "word": "festival", "ko": "축제", "def": "A day or period of celebration featuring cultural or artistic events." },
-        { "word": "ceremony", "ko": "의식, 기념식", "def": "A formal religious or public occasion celebrating a particular event." },
-        { "word": "cuisine", "ko": "요리, 식문화", "def": "A style or method of cooking characteristic of a particular region." },
-        { "word": "portrait", "ko": "초상화", "def": "A painting, drawing, or photograph depicting a person's face and expression." },
-        { "word": "calligraphy", "ko": "서예, 캘리그래피", "def": "Decorative handwriting or lettering created with a pen or brush." },
-        { "word": "theater", "ko": "극장, 연극", "def": "A building or outdoor area in which plays and performances are staged." },
-        { "word": "marathon", "ko": "마라톤", "def": "A long-distance running race of 42.195 kilometers." },
-        { "word": "stadium", "ko": "경기장", "def": "An athletic or sports ground with tiers of seats for spectators." },
-        { "word": "champion", "ko": "챔피언, 우승자", "def": "A person or team that has defeated all rivals in a competition." },
-        { "word": "trophy", "ko": "트로피, 우승컵", "def": "A decorative cup or award kept as a prize for victory." },
-        { "word": "photography", "ko": "사진술, 사진 촬영", "def": "The art or practice of taking and processing photographs." },
-        { "word": "broadcast", "ko": "방송", "def": "A program transmitted by radio, television, or the internet." },
-        { "word": "internet", "ko": "인터넷", "def": "A global computer network providing information and communication facilities." }
+        {
+          "word": "satellite",
+          "ko": "인공위성, 위성",
+          "def": "An artificial body placed in orbit around a planet for communication or research."
+        },
+        {
+          "word": "algorithm",
+          "ko": "알고리즘",
+          "def": "A step-by-step procedure or formula for solving a computational problem."
+        },
+        {
+          "word": "vaccine",
+          "ko": "백신",
+          "def": "A biological substance used to stimulate immunity against infectious diseases."
+        },
+        {
+          "word": "molecule",
+          "ko": "분자",
+          "def": "A group of atoms bonded together representing the smallest unit of a compound."
+        },
+        {
+          "word": "electricity",
+          "ko": "전기",
+          "def": "A form of energy resulting from the flow of charged particles."
+        },
+        {
+          "word": "battery",
+          "ko": "배터리, 건전지",
+          "def": "A device that stores chemical energy and converts it into electrical power."
+        },
+        {
+          "word": "microscope",
+          "ko": "현미경",
+          "def": "An optical instrument used for viewing very small objects such as cells."
+        },
+        {
+          "word": "astronaut",
+          "ko": "우주비행사",
+          "def": "A person trained to travel and work in a spacecraft beyond Earth."
+        },
+        {
+          "word": "galaxy",
+          "ko": "은하",
+          "def": "A vast system of billions of stars, gas, and dust held together by gravity."
+        },
+        {
+          "word": "eclipse",
+          "ko": "일식, 월식",
+          "def": "An astronomical event in which one celestial body obscures the light of another."
+        },
+        {
+          "word": "fossil",
+          "ko": "화석",
+          "def": "The preserved remains or impression of a prehistoric organism in rock."
+        },
+        {
+          "word": "genome",
+          "ko": "게놈, 유전체",
+          "def": "The complete set of genetic material present in an organism."
+        },
+        {
+          "word": "virus",
+          "ko": "바이러스",
+          "def": "A microscopic infectious agent that replicates inside living host cells."
+        },
+        {
+          "word": "architecture",
+          "ko": "건축, 건축학",
+          "def": "The art and science of designing and constructing buildings."
+        },
+        {
+          "word": "symphony",
+          "ko": "교향곡",
+          "def": "An elaborate musical composition in multiple movements for a full orchestra."
+        },
+        {
+          "word": "cinema",
+          "ko": "영화관, 영화 예술",
+          "def": "The production of films as an art or industry, or a theater showing movies."
+        },
+        {
+          "word": "journalism",
+          "ko": "저널리즘, 언론",
+          "def": "The activity of gathering, verifying, and reporting news to the public."
+        },
+        {
+          "word": "mythology",
+          "ko": "신화",
+          "def": "A collection of traditional stories explaining natural or historical phenomena."
+        },
+        {
+          "word": "philosophy",
+          "ko": "철학",
+          "def": "The study of fundamental questions about existence, knowledge, and values."
+        },
+        {
+          "word": "constitution",
+          "ko": "헌법",
+          "def": "A body of fundamental principles according to which a state is governed."
+        },
+        {
+          "word": "parliament",
+          "ko": "의회, 국회",
+          "def": "The highest legislative assembly in a parliamentary government."
+        },
+        {
+          "word": "diplomacy",
+          "ko": "외교",
+          "def": "The profession or skill of managing international relations peacefully."
+        },
+        {
+          "word": "festival",
+          "ko": "축제",
+          "def": "A day or period of celebration featuring cultural or artistic events."
+        },
+        {
+          "word": "ceremony",
+          "ko": "의식, 기념식",
+          "def": "A formal religious or public occasion celebrating a particular event."
+        },
+        {
+          "word": "cuisine",
+          "ko": "요리, 식문화",
+          "def": "A style or method of cooking characteristic of a particular region."
+        },
+        {
+          "word": "portrait",
+          "ko": "초상화",
+          "def": "A painting, drawing, or photograph depicting a person's face and expression."
+        },
+        {
+          "word": "calligraphy",
+          "ko": "서예, 캘리그래피",
+          "def": "Decorative handwriting or lettering created with a pen or brush."
+        },
+        {
+          "word": "theater",
+          "ko": "극장, 연극",
+          "def": "A building or outdoor area in which plays and performances are staged."
+        },
+        {
+          "word": "marathon",
+          "ko": "마라톤",
+          "def": "A long-distance running race of 42.195 kilometers."
+        },
+        {
+          "word": "stadium",
+          "ko": "경기장",
+          "def": "An athletic or sports ground with tiers of seats for spectators."
+        },
+        {
+          "word": "champion",
+          "ko": "챔피언, 우승자",
+          "def": "A person or team that has defeated all rivals in a competition."
+        },
+        {
+          "word": "trophy",
+          "ko": "트로피, 우승컵",
+          "def": "A decorative cup or award kept as a prize for victory."
+        },
+        {
+          "word": "photography",
+          "ko": "사진술, 사진 촬영",
+          "def": "The art or practice of taking and processing photographs."
+        },
+        {
+          "word": "broadcast",
+          "ko": "방송",
+          "def": "A program transmitted by radio, television, or the internet."
+        },
+        {
+          "word": "internet",
+          "ko": "인터넷",
+          "def": "A global computer network providing information and communication facilities."
+        },
+        {
+          "word": "photosynthesis",
+          "ko": "광합성",
+          "def": "The process by which green plants use sunlight to convert water and carbon dioxide into food."
+        },
+        {
+          "word": "kaleidoscope",
+          "ko": "만화경",
+          "def": "A tube with mirrors and colored glass that shows changing symmetrical patterns."
+        },
+        {
+          "word": "wildfire",
+          "ko": "산불, 들불",
+          "def": "A large destructive fire that spreads rapidly across forests or grasslands."
+        },
+        {
+          "word": "coral",
+          "ko": "산호",
+          "def": "A hard stony substance secreted by marine organisms forming ocean reefs."
+        },
+        {
+          "word": "parachute",
+          "ko": "낙하산",
+          "def": "A fabric canopy that slows down a person or object falling through the air."
+        }
       ]
     },
     {
@@ -233,36 +1078,156 @@
       "difficulty": "고난도 (심리전 특화)",
       "description": "데블스 플랜식 낚시 전략에 최적화! 여러 뜻을 가진 영어 다의어 명사 30개",
       "words": [
-        { "word": "bank", "ko": "은행 / 강둑", "def": "A financial institution, or the sloping land alongside a river." },
-        { "word": "spring", "ko": "봄 / 용수철 / 샘", "def": "The season after winter, a coiled metal device, or a natural water source." },
-        { "word": "crane", "ko": "두루미(학) / 기중기", "def": "A tall long-legged bird, or a tall machine used for lifting heavy loads." },
-        { "word": "bat", "ko": "박쥐 / 야구 방망이", "def": "A nocturnal flying mammal, or a wooden club used to hit a ball." },
-        { "word": "seal", "ko": "물개 / 도장(봉인)", "def": "A marine mammal, or an official stamp used to close a document." },
-        { "word": "palm", "ko": "손바닥 / 야자수", "def": "The inner surface of the hand, or a tropical tree with fan-shaped leaves." },
-        { "word": "bark", "ko": "나무껍질 / 개 짖는 소리", "def": "The tough outer covering of a tree trunk, or the sharp sound of a dog." },
-        { "word": "trunk", "ko": "나무 줄기 / 코끼리 코 / 트렁크", "def": "The main woody stem of a tree, an elephant's nose, or a storage compartment." },
-        { "word": "pitch", "ko": "음높이 / 투구 / 경기장", "def": "The quality of a musical sound, a throw in baseball, or a sports field." },
-        { "word": "match", "ko": "성냥 / 경기 / 어울리는 짝", "def": "A stick for lighting fire, a sports contest, or a well-suited pair." },
-        { "word": "wave", "ko": "파도 / 손짓 / 전파", "def": "A ridge of moving water, a hand greeting, or a periodic physical oscillation." },
-        { "word": "current", "ko": "해류 / 전류 / 흐름", "def": "A continuous flow of water, air, or electric charge." },
-        { "word": "charge", "ko": "요금 / 전하 / 돌격 / 혐의", "def": "A price asked for a service, electrical energy, or an official accusation." },
-        { "word": "scale", "ko": "저울 / 규모 / 물고기 비늘 / 음계", "def": "A weighing instrument, relative size, fish armor plates, or musical notes." },
-        { "word": "board", "ko": "널빤지 / 칠판 / 이사회", "def": "A flat wooden plank, a classroom display surface, or a governing committee." },
-        { "word": "bond", "ko": "유대감 / 채권 / 화학 결합", "def": "An emotional tie, a financial certificate, or a force holding atoms together." },
-        { "word": "court", "ko": "법정 / 테니스 코트 / 궁정", "def": "A tribunal of justice, a marked sports arena, or a royal household." },
-        { "word": "draft", "ko": "초안 / 외풍 / 징병·드래프트", "def": "A preliminary version of writing, a current of cool air, or player selection." },
-        { "word": "frame", "ko": "액자 / 뼈대 / 장면", "def": "A rigid structure around a picture, a skeleton, or a single film image." },
-        { "word": "iron", "ko": "철 / 다리미", "def": "A strong magnetic metal element, or a heated appliance for smoothing clothes." },
-        { "word": "jam", "ko": "잼 / 교통 체증 / 즉흥 연주", "def": "Sweet fruit spread, a crowded blockage of traffic, or improvised music." },
-        { "word": "mercury", "ko": "수은 / 수성", "def": "A silvery liquid metal element, or the closest planet to the Sun." },
-        { "word": "mint", "ko": "민트(박하) / 조폐국", "def": "An aromatic herb, or a place where coins are officially manufactured." },
-        { "word": "mouse", "ko": "생쥐 / 컴퓨터 마우스", "def": "A small rodent, or a handheld device controlling a computer cursor." },
-        { "word": "nail", "ko": "못 / 손톱", "def": "A small metal spike driven into wood, or the hard plate on a fingertip." },
-        { "word": "organ", "ko": "신체 장기 / 파이프 오르간", "def": "A functional part of an organism, or a large keyboard musical instrument." },
-        { "word": "pupil", "ko": "학생(제자) / 눈동자(동공)", "def": "A student in school, or the dark circular opening in the center of the eye." },
-        { "word": "ring", "ko": "반지 / 권투 링 / 종소리", "def": "A circular band worn on a finger, a boxing arena, or a bell sound." },
-        { "word": "table", "ko": "탁자 / 표(도표)", "def": "A piece of furniture with a flat top, or a structured grid of data." },
-        { "word": "vessel", "ko": "선박 / 혈관 / 그릇", "def": "A large ship, a tube carrying blood in the body, or a hollow container." }
+        {
+          "word": "bank",
+          "ko": "은행 / 강둑",
+          "def": "A financial institution, or the sloping land alongside a river."
+        },
+        {
+          "word": "spring",
+          "ko": "봄 / 용수철 / 샘",
+          "def": "The season after winter, a coiled metal device, or a natural water source."
+        },
+        {
+          "word": "crane",
+          "ko": "두루미(학) / 기중기",
+          "def": "A tall long-legged bird, or a tall machine used for lifting heavy loads."
+        },
+        {
+          "word": "bat",
+          "ko": "박쥐 / 야구 방망이",
+          "def": "A nocturnal flying mammal, or a wooden club used to hit a ball."
+        },
+        {
+          "word": "seal",
+          "ko": "물개 / 도장(봉인)",
+          "def": "A marine mammal, or an official stamp used to close a document."
+        },
+        {
+          "word": "palm",
+          "ko": "손바닥 / 야자수",
+          "def": "The inner surface of the hand, or a tropical tree with fan-shaped leaves."
+        },
+        {
+          "word": "bark",
+          "ko": "나무껍질 / 개 짖는 소리",
+          "def": "The tough outer covering of a tree trunk, or the sharp sound of a dog."
+        },
+        {
+          "word": "trunk",
+          "ko": "나무 줄기 / 코끼리 코 / 트렁크",
+          "def": "The main woody stem of a tree, an elephant's nose, or a storage compartment."
+        },
+        {
+          "word": "pitch",
+          "ko": "음높이 / 투구 / 경기장",
+          "def": "The quality of a musical sound, a throw in baseball, or a sports field."
+        },
+        {
+          "word": "match",
+          "ko": "성냥 / 경기 / 어울리는 짝",
+          "def": "A stick for lighting fire, a sports contest, or a well-suited pair."
+        },
+        {
+          "word": "wave",
+          "ko": "파도 / 손짓 / 전파",
+          "def": "A ridge of moving water, a hand greeting, or a periodic physical oscillation."
+        },
+        {
+          "word": "current",
+          "ko": "해류 / 전류 / 흐름",
+          "def": "A continuous flow of water, air, or electric charge."
+        },
+        {
+          "word": "charge",
+          "ko": "요금 / 전하 / 돌격 / 혐의",
+          "def": "A price asked for a service, electrical energy, or an official accusation."
+        },
+        {
+          "word": "scale",
+          "ko": "저울 / 규모 / 물고기 비늘 / 음계",
+          "def": "A weighing instrument, relative size, fish armor plates, or musical notes."
+        },
+        {
+          "word": "board",
+          "ko": "널빤지 / 칠판 / 이사회",
+          "def": "A flat wooden plank, a classroom display surface, or a governing committee."
+        },
+        {
+          "word": "bond",
+          "ko": "유대감 / 채권 / 화학 결합",
+          "def": "An emotional tie, a financial certificate, or a force holding atoms together."
+        },
+        {
+          "word": "court",
+          "ko": "법정 / 테니스 코트 / 궁정",
+          "def": "A tribunal of justice, a marked sports arena, or a royal household."
+        },
+        {
+          "word": "draft",
+          "ko": "초안 / 외풍 / 징병·드래프트",
+          "def": "A preliminary version of writing, a current of cool air, or player selection."
+        },
+        {
+          "word": "frame",
+          "ko": "액자 / 뼈대 / 장면",
+          "def": "A rigid structure around a picture, a skeleton, or a single film image."
+        },
+        {
+          "word": "iron",
+          "ko": "철 / 다리미",
+          "def": "A strong magnetic metal element, or a heated appliance for smoothing clothes."
+        },
+        {
+          "word": "jam",
+          "ko": "잼 / 교통 체증 / 즉흥 연주",
+          "def": "Sweet fruit spread, a crowded blockage of traffic, or improvised music."
+        },
+        {
+          "word": "mercury",
+          "ko": "수은 / 수성",
+          "def": "A silvery liquid metal element, or the closest planet to the Sun."
+        },
+        {
+          "word": "mint",
+          "ko": "민트(박하) / 조폐국",
+          "def": "An aromatic herb, or a place where coins are officially manufactured."
+        },
+        {
+          "word": "mouse",
+          "ko": "생쥐 / 컴퓨터 마우스",
+          "def": "A small rodent, or a handheld device controlling a computer cursor."
+        },
+        {
+          "word": "nail",
+          "ko": "못 / 손톱",
+          "def": "A small metal spike driven into wood, or the hard plate on a fingertip."
+        },
+        {
+          "word": "organ",
+          "ko": "신체 장기 / 파이프 오르간",
+          "def": "A functional part of an organism, or a large keyboard musical instrument."
+        },
+        {
+          "word": "pupil",
+          "ko": "학생(제자) / 눈동자(동공)",
+          "def": "A student in school, or the dark circular opening in the center of the eye."
+        },
+        {
+          "word": "ring",
+          "ko": "반지 / 권투 링 / 종소리",
+          "def": "A circular band worn on a finger, a boxing arena, or a bell sound."
+        },
+        {
+          "word": "table",
+          "ko": "탁자 / 표(도표)",
+          "def": "A piece of furniture with a flat top, or a structured grid of data."
+        },
+        {
+          "word": "vessel",
+          "ko": "선박 / 혈관 / 그릇",
+          "def": "A large ship, a tube carrying blood in the body, or a hollow container."
+        }
       ]
     },
     {
@@ -272,36 +1237,340 @@
       "difficulty": "기본~중급 (CEFR B1)",
       "description": "다양한 직업, 역할, 사회적 인물을 영어로 연상하는 어휘 30개",
       "words": [
-        { "word": "architect", "ko": "건축가", "def": "A person who designs buildings and supervises their construction." },
-        { "word": "surgeon", "ko": "외과 의사", "def": "A medical practitioner qualified to perform surgical operations." },
-        { "word": "detective", "ko": "탐정, 형사", "def": "A person whose occupation is to investigate and solve crimes." },
-        { "word": "journalist", "ko": "기자, 언론인", "def": "A person who writes for newspapers, magazines, or news broadcasts." },
-        { "word": "diplomat", "ko": "외교관", "def": "An official representing a country abroad in international negotiations." },
-        { "word": "pharmacist", "ko": "약사", "def": "A healthcare professional licensed to prepare and dispense medicines." },
-        { "word": "conductor", "ko": "지휘자 / 차장 / 도체", "def": "A person who directs an orchestra, or a material that transmits electricity." },
-        { "word": "carpenter", "ko": "목수", "def": "A skilled worker who makes and repairs wooden objects and structures." },
-        { "word": "blacksmith", "ko": "대장장이", "def": "A craftsperson who creates objects from iron or steel by forging." },
-        { "word": "shepherd", "ko": "양치기", "def": "A person who tends, herds, and guards sheep." },
-        { "word": "librarian", "ko": "사서", "def": "A specialist who manages collections and helps visitors in a library." },
-        { "word": "astronomer", "ko": "천문학자", "def": "A scientist who studies stars, planets, and the universe." },
-        { "word": "biologist", "ko": "생물학자", "def": "A scientist who studies living organisms and life processes." },
-        { "word": "historian", "ko": "역사가", "def": "An expert in or student of history and past human events." },
-        { "word": "philosopher", "ko": "철학자", "def": "A thinker engaged in the systematic study of knowledge and ethics." },
-        { "word": "lawyer", "ko": "변호사", "def": "A professional who practices law and advises or represents clients." },
-        { "word": "judge", "ko": "판사, 심판", "def": "A public official appointed to decide cases in a court of law." },
-        { "word": "chef", "ko": "요리사, 셰프", "def": "A professional cook, typically the chief cook in a restaurant." },
-        { "word": "pilot", "ko": "조종사, 파일럿", "def": "A person who operates the flying controls of an aircraft." },
-        { "word": "sailor", "ko": "선원, 항해사", "def": "A person whose job is to work as a member of a ship's crew." },
-        { "word": "soldier", "ko": "군인, 병사", "def": "A person who serves in an army." },
-        { "word": "merchant", "ko": "상인", "def": "A person involved in buying and selling commodities for profit." },
-        { "word": "volunteer", "ko": "자원봉사자", "def": "A person who freely offers to take part in an enterprise or service." },
-        { "word": "mentor", "ko": "멘토, 조언자", "def": "An experienced and trusted adviser who guides a less experienced person." },
-        { "word": "colleague", "ko": "동료", "def": "A person with whom one works in a profession or business." },
-        { "word": "neighbor", "ko": "이웃", "def": "A person living near or next door to another." },
-        { "word": "citizen", "ko": "시민, 국민", "def": "A legally recognized inhabitant of a state or nation." },
-        { "word": "refugee", "ko": "난민", "def": "A person forced to leave their country to escape war or disaster." },
-        { "word": "pioneer", "ko": "개척자, 선구자", "def": "A person who is among the first to explore or develop a new area." },
-        { "word": "inventor", "ko": "발명가", "def": "A person who creates a new process, machine, or device." }
+        {
+          "word": "architect",
+          "ko": "건축가",
+          "def": "A person who designs buildings and supervises their construction."
+        },
+        {
+          "word": "surgeon",
+          "ko": "외과 의사",
+          "def": "A medical practitioner qualified to perform surgical operations."
+        },
+        {
+          "word": "detective",
+          "ko": "탐정, 형사",
+          "def": "A person whose occupation is to investigate and solve crimes."
+        },
+        {
+          "word": "journalist",
+          "ko": "기자, 언론인",
+          "def": "A person who writes for newspapers, magazines, or news broadcasts."
+        },
+        {
+          "word": "diplomat",
+          "ko": "외교관",
+          "def": "An official representing a country abroad in international negotiations."
+        },
+        {
+          "word": "pharmacist",
+          "ko": "약사",
+          "def": "A healthcare professional licensed to prepare and dispense medicines."
+        },
+        {
+          "word": "conductor",
+          "ko": "지휘자 / 차장 / 도체",
+          "def": "A person who directs an orchestra, or a material that transmits electricity."
+        },
+        {
+          "word": "carpenter",
+          "ko": "목수",
+          "def": "A skilled worker who makes and repairs wooden objects and structures."
+        },
+        {
+          "word": "blacksmith",
+          "ko": "대장장이",
+          "def": "A craftsperson who creates objects from iron or steel by forging."
+        },
+        {
+          "word": "shepherd",
+          "ko": "양치기",
+          "def": "A person who tends, herds, and guards sheep."
+        },
+        {
+          "word": "librarian",
+          "ko": "사서",
+          "def": "A specialist who manages collections and helps visitors in a library."
+        },
+        {
+          "word": "astronomer",
+          "ko": "천문학자",
+          "def": "A scientist who studies stars, planets, and the universe."
+        },
+        {
+          "word": "biologist",
+          "ko": "생물학자",
+          "def": "A scientist who studies living organisms and life processes."
+        },
+        {
+          "word": "historian",
+          "ko": "역사가",
+          "def": "An expert in or student of history and past human events."
+        },
+        {
+          "word": "philosopher",
+          "ko": "철학자",
+          "def": "A thinker engaged in the systematic study of knowledge and ethics."
+        },
+        {
+          "word": "lawyer",
+          "ko": "변호사",
+          "def": "A professional who practices law and advises or represents clients."
+        },
+        {
+          "word": "judge",
+          "ko": "판사, 심판",
+          "def": "A public official appointed to decide cases in a court of law."
+        },
+        {
+          "word": "chef",
+          "ko": "요리사, 셰프",
+          "def": "A professional cook, typically the chief cook in a restaurant."
+        },
+        {
+          "word": "pilot",
+          "ko": "조종사, 파일럿",
+          "def": "A person who operates the flying controls of an aircraft."
+        },
+        {
+          "word": "sailor",
+          "ko": "선원, 항해사",
+          "def": "A person whose job is to work as a member of a ship's crew."
+        },
+        {
+          "word": "soldier",
+          "ko": "군인, 병사",
+          "def": "A person who serves in an army."
+        },
+        {
+          "word": "merchant",
+          "ko": "상인",
+          "def": "A person involved in buying and selling commodities for profit."
+        },
+        {
+          "word": "volunteer",
+          "ko": "자원봉사자",
+          "def": "A person who freely offers to take part in an enterprise or service."
+        },
+        {
+          "word": "mentor",
+          "ko": "멘토, 조언자",
+          "def": "An experienced and trusted adviser who guides a less experienced person."
+        },
+        {
+          "word": "colleague",
+          "ko": "동료",
+          "def": "A person with whom one works in a profession or business."
+        },
+        {
+          "word": "neighbor",
+          "ko": "이웃",
+          "def": "A person living near or next door to another."
+        },
+        {
+          "word": "citizen",
+          "ko": "시민, 국민",
+          "def": "A legally recognized inhabitant of a state or nation."
+        },
+        {
+          "word": "refugee",
+          "ko": "난민",
+          "def": "A person forced to leave their country to escape war or disaster."
+        },
+        {
+          "word": "pioneer",
+          "ko": "개척자, 선구자",
+          "def": "A person who is among the first to explore or develop a new area."
+        },
+        {
+          "word": "inventor",
+          "ko": "발명가",
+          "def": "A person who creates a new process, machine, or device."
+        },
+        {
+          "word": "taekwondo",
+          "ko": "태권도",
+          "def": "A Korean martial art known for dynamic high kicks and disciplined forms."
+        },
+        {
+          "word": "badminton",
+          "ko": "배드민턴",
+          "def": "A racket sport played by hitting a shuttlecock back and forth over a high net."
+        },
+        {
+          "word": "archery",
+          "ko": "양궁, 활쏘기",
+          "def": "The sport or skill of shooting arrows accurately with a bow."
+        },
+        {
+          "word": "saxophone",
+          "ko": "색소폰",
+          "def": "A brass woodwind instrument with a single reed widely used in jazz music."
+        },
+        {
+          "word": "harmonica",
+          "ko": "하모니카",
+          "def": "A small rectangular wind instrument played by blowing and drawing air with the mouth."
+        }
+      ]
+    },
+    {
+      "id": "modern_daily",
+      "name": "현대·디지털·트렌드 명사",
+      "nameEn": "Modern Digital & Lifestyle Nouns",
+      "difficulty": "기본~중급 (CEFR B1)",
+      "description": "스마트폰·카페·음식·학교 생활 등 고등학생이 매일 접하는 현대 영어 명사 30개",
+      "words": [
+        {
+          "word": "smartphone",
+          "ko": "스마트폰",
+          "def": "A mobile phone that performs many functions of a computer with internet access."
+        },
+        {
+          "word": "podcast",
+          "ko": "팟캐스트",
+          "def": "A digital audio series available on the internet for streaming or downloading."
+        },
+        {
+          "word": "emoji",
+          "ko": "이모지, 그림문자",
+          "def": "A small digital icon used in electronic messages to express an emotion or idea."
+        },
+        {
+          "word": "barista",
+          "ko": "바리스타",
+          "def": "A person whose job involves preparing and serving espresso-based coffee drinks."
+        },
+        {
+          "word": "charger",
+          "ko": "충전기",
+          "def": "A device used for putting electrical energy back into a battery."
+        },
+        {
+          "word": "playlist",
+          "ko": "재생목록",
+          "def": "A curated list of songs or audio tracks chosen to be played in sequence."
+        },
+        {
+          "word": "screenshot",
+          "ko": "스크린샷, 화면 캡처",
+          "def": "An image captured directly from the display of a computer or mobile screen."
+        },
+        {
+          "word": "drone",
+          "ko": "드론, 무인기",
+          "def": "An unmanned aircraft guided remotely or flown autonomously."
+        },
+        {
+          "word": "robot",
+          "ko": "로봇",
+          "def": "A programmable machine capable of carrying out complex tasks automatically."
+        },
+        {
+          "word": "wifi",
+          "ko": "와이파이, 무선인터넷",
+          "def": "A wireless networking technology allowing devices to connect to the internet."
+        },
+        {
+          "word": "espresso",
+          "ko": "에스프레소",
+          "def": "Strong black coffee brewed by forcing hot water under pressure through coffee grounds."
+        },
+        {
+          "word": "croissant",
+          "ko": "크루아상",
+          "def": "A flaky, crescent-shaped French pastry made from layered buttered dough."
+        },
+        {
+          "word": "avocado",
+          "ko": "아보카도",
+          "def": "A pear-shaped tropical fruit with creamy green flesh and a large central pit."
+        },
+        {
+          "word": "smoothie",
+          "ko": "스무디",
+          "def": "A thick, cold beverage made from blended fruit, ice, and milk or yogurt."
+        },
+        {
+          "word": "tiramisu",
+          "ko": "티라미수",
+          "def": "An Italian coffee-flavored layered dessert made with mascarpone cheese."
+        },
+        {
+          "word": "ramen",
+          "ko": "라멘, 라면",
+          "def": "A noodle soup dish served in savory broth with toppings."
+        },
+        {
+          "word": "kimchi",
+          "ko": "김치",
+          "def": "A traditional Korean dish of seasoned and fermented vegetables."
+        },
+        {
+          "word": "hoodie",
+          "ko": "후드티",
+          "def": "A casual sweatshirt or jacket fitted with a hood."
+        },
+        {
+          "word": "skateboard",
+          "ko": "스케이트보드",
+          "def": "A short narrow board mounted on four wheels ridden while standing."
+        },
+        {
+          "word": "projector",
+          "ko": "프로젝터, 영사기",
+          "def": "An optical device that projects an image or video onto a large screen."
+        },
+        {
+          "word": "whiteboard",
+          "ko": "화이트보드",
+          "def": "A smooth white glossy surface used in classrooms for writing with erasable markers."
+        },
+        {
+          "word": "highlighter",
+          "ko": "형광펜",
+          "def": "A bright translucent marker used to emphasize important text in notes or books."
+        },
+        {
+          "word": "sunscreen",
+          "ko": "선크림, 자외선 차단제",
+          "def": "A lotion or spray applied to the skin to protect against ultraviolet sunlight."
+        },
+        {
+          "word": "origami",
+          "ko": "종이접기",
+          "def": "The traditional art of folding paper into decorative shapes and figures."
+        },
+        {
+          "word": "ukulele",
+          "ko": "우쿨렐레",
+          "def": "A small four-stringed musical instrument originally popularized in Hawaii."
+        },
+        {
+          "word": "pizza",
+          "ko": "피자",
+          "def": "A baked flatbread topped with tomato sauce, melted cheese, and various ingredients."
+        },
+        {
+          "word": "coffee",
+          "ko": "커피",
+          "def": "A popular brewed drink prepared from roasted coffee beans."
+        },
+        {
+          "word": "popcorn",
+          "ko": "팝콘",
+          "def": "Corn kernels that puff up and burst open when heated, often eaten as a snack."
+        },
+        {
+          "word": "pancake",
+          "ko": "팬케이크",
+          "def": "A flat round cake made from batter and cooked on a hot griddle."
+        },
+        {
+          "word": "cupcake",
+          "ko": "컵케이크",
+          "def": "A small individual cake baked in a cup-shaped wrapper and topped with icing."
+        }
       ]
     }
   ]

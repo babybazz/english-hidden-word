@@ -76,7 +76,7 @@ class AppController {
     this.activePresetId = "classroom";
     this.setupTeamCount = 4;
     this.setupTeamNames = DEFAULT_TEAM_NAMES.slice(0, 6);
-    this.selectedPackIds = new Set(["hs_basic", "everyday_school", "csat_abstract"]);
+    this.selectedPackIds = new Set(["hs_basic", "everyday_school", "modern_daily", "csat_abstract"]);
     this.game = null;
     this.hintSortMode = "score"; // "score" | "order"
 
@@ -1077,7 +1077,7 @@ class AppController {
                 <span>${escapeHtml(h.word)}</span>
                 ${h.autoRevealed ? '<span class="badge badge-danger" style="padding:1px 6px; font-size:0.7rem;">1위 자동공개</span>' : ""}
                 ${h.triggeredThreshold && !h.autoRevealed ? '<span class="badge badge-danger" style="padding:1px 6px; font-size:0.7rem;">95%+</span>' : ""}
-                ${h.axes?.sharedConcept ? `<span style="font-size:0.74rem; color:var(--text-muted); font-weight:500;">· ${escapeHtml(h.axes.sharedConcept)}</span>` : ""}
+                ${h.axes?.cnRelLabel || h.axes?.sharedConcept ? `<span style="font-size:0.74rem; color:var(--text-muted); font-weight:500;">· ${escapeHtml(h.axes.cnRelLabel || h.axes.sharedConcept)}</span>` : ""}
               </div>
               <div class="hint-mini-bar">
                 <div class="hint-mini-fill bg-${h.tier}" style="width:${Math.min(100, h.score)}%;"></div>
@@ -1826,7 +1826,7 @@ class AppController {
           <div class="axis-track"><div class="axis-fill" style="width:${ax.relational}%"></div></div>
         </div>
       </div>
-      <div class="axes-summary"><strong>v3.0 독립 3축 분석:</strong> ${escapeHtml(ax.summary)}</div>
+      <div class="axes-summary"><strong>v3.5 독립 3축 분석:</strong> ${escapeHtml(ax.summary)}</div>
     `;
   }
 

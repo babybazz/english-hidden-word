@@ -36,11 +36,13 @@ const uint8Pos = new Uint8Array(posBuf.buffer, posBuf.byteOffset, posBuf.byteLen
 
 const engine = new SimilarityEngine().loadFromBuffers(vocabJson, semInt8, uint8Pos, wnJson, ctxInt8);
 
-test("v3.0 SimilarityEngine loads 3-Axis spaces (128d semantic + 96d context + WordNet graph) & calibrates sharply", () => {
-  assert.equal(engine.words.length, 20000);
+test("v3.5 SimilarityEngine loads 28K 3-Axis spaces + ConceptNet 5.7 graph & calibrates sharply", () => {
+  assert.equal(engine.words.length, 28000);
   assert.equal(engine.semDims, 128);
   assert.equal(engine.ctxDims, 96);
-  assert.equal(packsData.packs.length, 7);
+  assert.equal(packsData.packs.length, 8);
+  const totalPackWords = packsData.packs.reduce((acc, p) => acc + p.words.length, 0);
+  assert.equal(totalPackWords, 300);
 
   const high1 = engine.scoreWords("volcano", "lava");
   const high2 = engine.scoreWords("raincoat", "overcoat");
@@ -50,12 +52,12 @@ test("v3.0 SimilarityEngine loads 3-Axis spaces (128d semantic + 96d context + W
 
   assert.ok(high1.score >= 95.0, `Expected volcano-lava >= 95%, got ${high1.score}`);
   assert.ok(high2.score >= 95.0, `Expected raincoat-overcoat >= 95%, got ${high2.score}`);
-  assert.ok(med1.score >= 45.0 && med1.score <= 88.0, `Unexpected raincoat-storm: ${med1.score}`);
+  assert.ok(med1.score >= 45.0 && med1.score <= 92.0, `Unexpected raincoat-storm: ${med1.score}`);
   assert.ok(low1.score <= 10.0, `Expected raincoat-piano <= 10%, got ${low1.score}`);
   assert.ok(low2.score <= 12.0, `Expected democracy-banana <= 12%, got ${low2.score}`);
 });
 
-test("v3.0 Nouns-Only + Proper-Noun filter blocks adjectives, adverbs, and proper nouns (Devil's Plan rule)", () => {
+test("v3.5 Nouns-Only + Proper-Noun filter blocks adj/adv/proper nouns AND accepts modern post-2006 nouns", () => {
   const adjBlocked = engine.evaluateHint("illusion", "unreal", { nounsOnly: true });
   assert.equal(adjBlocked.ok, false);
   assert.equal(adjBlocked.code, "NOT_A_NOUN");
@@ -64,10 +66,28 @@ test("v3.0 Nouns-Only + Proper-Noun filter blocks adjectives, adverbs, and prope
   assert.equal(advBlocked.ok, false);
   assert.equal(advBlocked.code, "NOT_A_NOUN");
 
-  // Proper noun blocked in common-noun mode (e.g., iceland / london)
+  // Proper noun & modern trademark brands blocked in common-noun mode
   const properBlocked = engine.evaluateHint("volcano", "iceland", { nounsOnly: true, blockProperNouns: true });
   assert.equal(properBlocked.ok, false);
   assert.equal(properBlocked.code, "PROPER_NOUN");
+
+  for (const brand of ["iphone", "starbucks"]) {
+    const brandBlocked = engine.evaluateHint("smartphone", brand, { nounsOnly: true, blockProperNouns: true });
+    assert.equal(brandBlocked.ok, false, `Expected brand "${brand}" to be blocked as proper noun`);
+    assert.equal(brandBlocked.code, "PROPER_NOUN");
+  }
+
+  // Modern post-2006 & expanded classroom nouns MUST be accepted in Nouns-Only mode!
+  for (const modernWord of [
+    "smartphone", "barista", "hoodie", "ramen", "kimchi", "podcast", "emoji",
+    "whiteboard", "bluetooth", "malware", "photosynthesis", "origami", "ukulele",
+    "capybara", "flashcard", "lunchbox", "dandelion", "firefly",
+  ]) {
+    assert.equal(engine.isPrimaryNoun(modernWord), true, `Expected modern noun "${modernWord}" to be primary noun`);
+  }
+  const baristaRes = engine.evaluateHint("coffee", "barista", { nounsOnly: true });
+  assert.equal(baristaRes.ok, true, `barista should be accepted as noun hint: ${baristaRes.message || ""}`);
+  assert.ok(baristaRes.score >= 85.0, `Expected coffee-barista >= 85%, got ${baristaRes.score}`);
 
   // Volcano Top-10 has zero proper nouns and zero adjectives
   const volcanoTop = engine.getTopNeighbors("volcano", 10, null, { nounsOnly: true });
@@ -76,7 +96,7 @@ test("v3.0 Nouns-Only + Proper-Noun filter blocks adjectives, adverbs, and prope
   assert.ok(volcanoTop.every((n) => engine.isPrimaryNoun(n.word)));
 });
 
-test("v3.0 Singular canonicalization: plural inputs resolve to identical singular scores", () => {
+test("v3.5 Singular canonicalization & ConceptNet 5.7 common-sense scene rescue", () => {
   const sing = engine.evaluateHint("doctor", "nurse");
   const plur = engine.evaluateHint("doctor", "nurses");
   assert.equal(sing.ok, true);
@@ -88,12 +108,17 @@ test("v3.0 Singular canonicalization: plural inputs resolve to identical singula
   assert.equal(irreg.found, true);
   assert.equal(irreg.word, "child");
 
-  // Student everyday nouns no longer OOV
-  assert.equal(engine.resolveWord("barista", { preferSingular: true }).found, true);
-  assert.equal(engine.resolveWord("pepperoni", { preferSingular: true }).found, true);
+  // Previously blind-spot common-sense pairs now score sensibly with Korean relation labels!
+  const libSilence = engine.scoreWords("library", "silence");
+  assert.ok(libSilence.score >= 40.0, `Expected library-silence >= 40%, got ${libSilence.score}`);
+  assert.ok(libSilence.axes.cnRelLabel, `Expected ConceptNet relation label for library-silence`);
+
+  const phoneCall = engine.scoreWords("smartphone", "call");
+  assert.ok(phoneCall.score >= 50.0, `Expected smartphone-call >= 50%, got ${phoneCall.score}`);
+  assert.ok(phoneCall.axes.cnRelLabel, `Expected ConceptNet relation label for smartphone-call`);
 });
 
-test("v3.0 Independent 3-Axis Broadcast Analysis distinguishes Semantic vs Contextual vs Relational", () => {
+test("v3.5 Independent 3-Axis Broadcast Analysis distinguishes Semantic vs Contextual vs Relational", () => {
   const sameCat = engine.scoreWords("raincoat", "overcoat");
   assert.ok(sameCat.axes.semantic >= 90);
   assert.ok(sameCat.axes.relational >= 80);

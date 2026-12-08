@@ -18,6 +18,15 @@ export const POS_FLAGS = Object.freeze({
   PROPER_NOUN: 1 << 5,
 });
 
+export const CN_RELATION_KO = Object.freeze([
+  "유의·상위 개념",
+  "부분·구성 관계",
+  "용도·기능 관계",
+  "장소·장면 공생",
+  "원인·결과 관계",
+  "핵심 인간 연상",
+]);
+
 const SIMPLE_SUFFIXES = new Set([
   "s", "es", "ed", "er", "est", "ing", "ly", "al", "ic", "y", "d", "n", "r",
 ]);
@@ -319,7 +328,7 @@ export class SimilarityEngine {
   }
 
   /* ========================================================================
-     WordNet Relational Helpers & Real Independent 3-Axis Broadcast Analysis
+     WordNet & ConceptNet 5.7 Typed Relational Helpers + Real 3-Axis Analysis
      ======================================================================== */
 
   _getWordNetRelation(idxA, idxB) {
@@ -329,6 +338,8 @@ export class SimilarityEngine {
     let sharedConcept = null;
     let sharedDepthScore = 0;
     let directLink = false;
+    let cnRelCode = null;
+    let cnRelLabel = null;
 
     if (this.wordnet && idxA !== undefined && idxB !== undefined) {
       const domIdA = this.wordnet.domains[idxA] || 0;
@@ -340,6 +351,17 @@ export class SimilarityEngine {
       const linksA = this.wordnet.links && this.wordnet.links[String(idxA)];
       if (linksA && linksA.includes(idxB)) {
         directLink = true;
+      }
+
+      const cnFlat = this.wordnet.cn && this.wordnet.cn[String(idxA)];
+      if (cnFlat) {
+        for (let k = 0; k < cnFlat.length; k += 2) {
+          if (cnFlat[k] === idxB) {
+            cnRelCode = cnFlat[k + 1];
+            cnRelLabel = CN_RELATION_KO[cnRelCode] || "핵심 인간 연상";
+            break;
+          }
+        }
       }
 
       const chainA = this.wordnet.chains[String(idxA)] || [];
@@ -359,14 +381,23 @@ export class SimilarityEngine {
       }
     }
 
-    return { domainA, domainB, sameDomain, sharedConcept, sharedDepthScore, directLink };
+    return {
+      domainA,
+      domainB,
+      sameDomain,
+      sharedConcept,
+      sharedDepthScore,
+      directLink,
+      cnRelCode,
+      cnRelLabel,
+    };
   }
 
   /**
    * True 3-Axis Broadcast Analysis computed from 3 independent models:
-   *   1. semantic   <- vec_semantic.bin (Numberbatch + MiniLM WordNet Definitions)
+   *   1. semantic   <- vec_semantic.bin (Numberbatch + MiniLM OEWN-2024 + ConceptNet Definitions)
    *   2. context    <- vec_context.bin  (Arctic-XS + GloVe 6B Co-occurrence)
-   *   3. relational <- wordnet.json     (Direct syn/meronym/antonym links + Hypernym depth + Domain)
+   *   3. relational <- wordnet.json     (WordNet 3.0 + ConceptNet 5.7 typed common-sense graph)
    */
   analyzeThreeAxes(hiddenWord, hintWord, calibratedScore, profile = null) {
     const h = this.sanitize(hiddenWord);
@@ -381,6 +412,7 @@ export class SimilarityEngine {
         context: 100,
         relational: 100,
         sharedConcept: rel.sharedConcept,
+        cnRelLabel: rel.cnRelLabel,
         directLink: true,
         domainA: rel.domainA,
         domainB: rel.domainB,
@@ -402,26 +434,32 @@ export class SimilarityEngine {
       context = Math.round(Math.max(1, Math.min(99, calibratedScore * 0.94)));
     }
 
-    // Axis 3 (Relational Structure): WordNet direct links + shared hypernym taxonomy + domain
+    // Axis 3 (Relational Structure): ConceptNet typed links + WordNet direct links + hypernym taxonomy
     const s = Math.max(0, Math.min(100, calibratedScore));
     let relational;
-    if (rel.directLink) {
-      relational = Math.round(Math.min(99, Math.max(82, s * 0.55 + 46)));
+    if (rel.directLink && rel.cnRelLabel) {
+      relational = Math.round(Math.min(99, Math.max(88, s * 0.52 + 48)));
+    } else if (rel.cnRelLabel) {
+      relational = Math.round(Math.min(97, Math.max(76, s * 0.55 + 42)));
+    } else if (rel.directLink) {
+      relational = Math.round(Math.min(98, Math.max(82, s * 0.55 + 45)));
     } else if (rel.sharedConcept) {
-      relational = Math.round(Math.min(98, s * 0.52 + rel.sharedDepthScore * 44));
+      relational = Math.round(Math.min(96, s * 0.52 + rel.sharedDepthScore * 44));
     } else if (rel.sameDomain) {
       relational = Math.round(Math.min(92, s * 0.62 + 22));
     } else {
       relational = Math.round(Math.max(1, Math.min(78, s * 0.52)));
     }
 
-    // Generate broadcast-authentic Korean 1-sentence commentary from the 3 real axis scores
+    // Generate broadcast-authentic Korean 1-sentence commentary from real 3-axis + ConceptNet relation
     let summary = "";
     const ctxMinusSem = context - semantic;
     const semMinusCtx = semantic - context;
 
     if (s >= 90) {
-      if (rel.directLink) {
+      if (rel.cnRelLabel) {
+        summary = `의미·문맥·관계 3축이 최상위이며, 지식 그래프상 [${rel.cnRelLabel}] 축으로 직접 연결된 핵심 연관어입니다.`;
+      } else if (rel.directLink) {
         summary = "의미적 거리·문맥적 공생·관계적 구조가 모두 최상위이며, 사전 계층에서 직접 연결된 핵심 연관어입니다.";
       } else if (rel.sharedConcept) {
         summary = `의미적 거리·문맥적 공생·관계적 구조가 모두 매우 가깝습니다. (공통 상위 개념: ${rel.sharedConcept})`;
@@ -431,7 +469,10 @@ export class SimilarityEngine {
         summary = "사전적 의미와 문맥적 공생이 모두 극도로 가까운 핵심 연관어입니다.";
       }
     } else if (s >= 42) {
-      if (ctxMinusSem >= 16) {
+      if (rel.cnRelLabel) {
+        const extra = ctxMinusSem >= 14 ? " 문맥적 공생도 매우 강합니다." : "";
+        summary = `지식 그래프상 [${rel.cnRelLabel}] 축으로 연결된 단어입니다.${extra}`;
+      } else if (ctxMinusSem >= 16) {
         const domNote = !rel.sameDomain && rel.domainA && rel.domainB ? ` (${rel.domainA} ↔ ${rel.domainB})` : "";
         summary = `사전적 의미(의미적 거리)는 다소 다르지만, 같은 장면·맥락에서 자주 함께 등장하는 '문맥적 공생'이 강합니다.${domNote}`;
       } else if (semMinusCtx >= 16) {
@@ -450,7 +491,9 @@ export class SimilarityEngine {
         summary = "의미적 거리와 문맥적 공생이 고르게 연결된 같은 주제군 단어입니다.";
       }
     } else if (s >= 18) {
-      if (ctxMinusSem >= 18) {
+      if (rel.cnRelLabel) {
+        summary = `사전 의미는 다르지만 [${rel.cnRelLabel}] 축으로 간접 연결된 연상어입니다.`;
+      } else if (ctxMinusSem >= 18) {
         summary = "뜻 자체는 다르지만, 특정 상황이나 표현 속에서 간접적인 문맥 연결이 존재합니다.";
       } else if (rel.sharedConcept) {
         summary = `넓은 상위 계통(${rel.sharedConcept})은 공유하지만 세부 쓰임과 문맥 거리가 멉니다.`;
@@ -468,7 +511,8 @@ export class SimilarityEngine {
       context,
       relational,
       sharedConcept: rel.sharedConcept,
-      directLink: rel.directLink,
+      cnRelLabel: rel.cnRelLabel,
+      directLink: rel.directLink || Boolean(rel.cnRelLabel),
       domainA: rel.domainA,
       domainB: rel.domainB,
       sameDomain: rel.sameDomain,
@@ -729,14 +773,22 @@ export class SimilarityEngine {
 
     const wSem = hasCtx ? (this.calibration.semanticWeight ?? 0.72) : 1.0;
     const wCtx = hasCtx ? (this.calibration.contextWeight ?? 0.28) : 0.0;
-    const directBoost = this.calibration.wordnetDirectBoost ?? 0.04;
+    const directBoost = this.calibration.wordnetDirectBoost ?? 0.042;
     const hyperBoost = this.calibration.wordnetHypernymBoost ?? 0.024;
     const domBoost = this.calibration.wordnetDomainBoost ?? 0.008;
+    const cnBoosts = this.calibration.cnRelationBoosts || [0.042, 0.048, 0.046, 0.044, 0.042, 0.034];
 
-    // Precompute WordNet lookups for hiddenWord (O(1) per candidate word!)
+    // Precompute WordNet + ConceptNet 5.7 lookups for hiddenWord (O(1) per candidate word!)
     const wn = this.wordnet;
     const hDom = wn ? (wn.domains[hIdx] || 0) : 0;
     const hDirectSet = new Set(wn && wn.links && wn.links[String(hIdx)] ? wn.links[String(hIdx)] : []);
+    const hCnMap = new Map();
+    if (wn && wn.cn && wn.cn[String(hIdx)]) {
+      const flat = wn.cn[String(hIdx)];
+      for (let k = 0; k < flat.length; k += 2) {
+        hCnMap.set(flat[k], flat[k + 1]);
+      }
+    }
     const hChainMap = new Map();
     if (wn && wn.chains && wn.chains[String(hIdx)]) {
       wn.chains[String(hIdx)].forEach((cid, pos) => hChainMap.set(cid, pos));
@@ -744,7 +796,7 @@ export class SimilarityEngine {
 
     const semCosines = new Float32Array(count);
     const ctxCosines = hasCtx ? new Float32Array(count) : null;
-    const cosines = new Float32Array(count); // Final fused 3-axis similarity score
+    const cosines = new Float32Array(count); // Final fused 3-axis + ConceptNet similarity score
 
     for (let i = 0; i < count; i++) {
       // Axis 1: Semantic Meaning dot product
@@ -768,36 +820,41 @@ export class SimilarityEngine {
         ctxCosines[i] = cCtx;
       }
 
-      // Axis 3: WordNet Relational Structure lift (only applied when words have non-trivial base signal
-      // or direct lexical relation so unrelated words sharing a broad domain never get false boosts)
+      const baseBlend = wSem * cSem + wCtx * cCtx;
+
+      // Axis 3: WordNet + ConceptNet 5.7 Typed Relational Structure lift
       let wnLift = 0;
       if (wn && i !== hIdx) {
-        if (hDirectSet.has(i)) {
+        const cnCode = hCnMap.get(i);
+        if (cnCode !== undefined) {
+          const relLift = cnBoosts[cnCode] ?? 0.04;
+          // Gently rescue orthogonal common-sense scene pairs (e.g. library-silence, smartphone-call)
+          // while preserving natural ordering below true synonyms!
+          const sceneRescue = cnCode <= 4 && baseBlend < 0.30 ? (0.30 - baseBlend) * 0.68 : 0;
+          wnLift = relLift + sceneRescue + (hDirectSet.has(i) ? 0.014 : 0);
+        } else if (hDirectSet.has(i)) {
           wnLift = directBoost;
-        } else {
-          const baseBlend = wSem * cSem + wCtx * cCtx;
-          if (baseBlend > 0.14) {
-            if (hChainMap.size > 0) {
-              const chainB = wn.chains[String(i)];
-              if (chainB) {
-                for (let posB = 0; posB < chainB.length; posB++) {
-                  const posA = hChainMap.get(chainB[posB]);
-                  if (posA !== undefined) {
-                    const depthFactor = Math.max(0.4, 1.0 - (posA + posB) * 0.18);
-                    wnLift = hyperBoost * depthFactor;
-                    break;
-                  }
+        } else if (baseBlend > 0.14) {
+          if (hChainMap.size > 0) {
+            const chainB = wn.chains[String(i)];
+            if (chainB) {
+              for (let posB = 0; posB < chainB.length; posB++) {
+                const posA = hChainMap.get(chainB[posB]);
+                if (posA !== undefined) {
+                  const depthFactor = Math.max(0.4, 1.0 - (posA + posB) * 0.18);
+                  wnLift = hyperBoost * depthFactor;
+                  break;
                 }
               }
             }
-            if (wnLift === 0 && hDom > 0 && wn.domains[i] === hDom && baseBlend > 0.22) {
-              wnLift = domBoost;
-            }
+          }
+          if (wnLift === 0 && hDom > 0 && wn.domains[i] === hDom && baseBlend > 0.22) {
+            wnLift = domBoost;
           }
         }
       }
 
-      cosines[i] = wSem * cSem + wCtx * cCtx + wnLift;
+      cosines[i] = baseBlend + wnLift;
     }
 
     const anchorsX = this._computeAnchors(cosines, h, hIdx, nounsOnly);

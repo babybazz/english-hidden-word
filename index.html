@@ -143,7 +143,7 @@
           </div>
 
           <div class="section-block">
-            <label class="field-label">2. 출제 단어팩 선택 (7종 240 일반 명사 내장 · 복수 선택 가능)</label>
+            <label class="field-label">2. 출제 단어팩 선택 (8종 300 일반 명사 내장 · 복수 선택 가능)</label>
             <div id="setup-pack-list" class="pack-list"></div>
           </div>
 
@@ -632,7 +632,7 @@
           <div class="panel-header">
             <div>
               <h2 class="panel-title">교사용 커스텀 단어장 만들기</h2>
-              <p class="panel-desc">교과서·수능 단어를 붙여넣으면 20,000개 단수 표제어 사전에 즉시 검증해 봉투로 쓸 수 있습니다.</p>
+              <p class="panel-desc">교과서·수능 단어를 붙여넣으면 28,000개 단수 표제어 사전에 즉시 검증해 봉투로 쓸 수 있습니다.</p>
             </div>
           </div>
 
@@ -675,7 +675,7 @@
             <div class="panel-header" style="margin-bottom:12px;">
               <div>
                 <h2 class="panel-title">실시간 유사도 & 3축 분석 샌드박스</h2>
-                <p class="panel-desc">수업 전 두 영단어의 보정 유사도(%), WordNet 품사·공통 상위 개념, 3축 해설을 확인해 보세요.</p>
+                <p class="panel-desc">수업 전 두 영단어의 보정 유사도(%), WordNet·ConceptNet 관계 유형, 3축 해설을 확인해 보세요.</p>
               </div>
               <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.84rem; font-weight:600; cursor:pointer;">
                 <input id="sandbox-nouns-only" type="checkbox" checked style="accent-color:var(--accent-gold);" />
@@ -697,7 +697,7 @@
           <div class="panel">
             <div class="panel-header" style="margin-bottom:10px;">
               <div>
-                <h3 class="panel-title" style="font-size:1.08rem;">기본 내장 단어팩 미리보기 (7종 240명사)</h3>
+                <h3 class="panel-title" style="font-size:1.08rem;">기본 내장 단어팩 미리보기 (8종 300명사)</h3>
                 <p class="panel-desc">단어를 클릭하면 발음 재생과 함께 위 샌드박스에서 연관 명사 TOP 10을 확인할 수 있습니다.</p>
               </div>
               <select id="studio-builtin-select" class="select" style="width:auto; min-width:210px;" aria-label="기본 단어팩 선택"></select>
@@ -715,7 +715,7 @@
       <div class="panel">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">데블스 플랜 원작 규칙 & 50분 영어 수업 가이드 (v3.0)</h2>
+            <h2 class="panel-title">데블스 플랜 원작 규칙 & 50분 영어 수업 가이드 (v3.5)</h2>
             <p class="panel-desc">《데블스 플랜: 데드 어게인》 5일차 메인매치 〈히든 워드〉의 규칙과 3축 유사도 개념을 고등학교 영어 수업에 맞춰 그대로 구현했습니다.</p>
           </div>
         </div>
@@ -729,7 +729,7 @@
           <div class="guide-step">
             <div class="guide-step-num">STEP 02 · 힌트 제시</div>
             <h3>일반 명사 전용 & 실시간 3축 분석</h3>
-            <p>WordNet 품사 검증으로 형용사·부사·고유명사 힌트를 자동 차단하고 복수형은 단수 표제어로 통일합니다. 힌트마다 보정 유사도(%)와 함께 <strong>의미적 거리 · 문맥적 공생 · 관계적 구조</strong> 3축 수치가 독립 산출됩니다.</p>
+            <p>OEWN 2024·WordNet·ConceptNet 3중 품사 검증으로 현대 영단어(smartphone, barista, hoodie, kimchi 등)까지 정확히 인식하고, 형용사·부사·고유명사를 자동 차단합니다.</p>
           </div>
           <div class="guide-step">
             <div class="guide-step-num">STEP 03 · 1·2·3차 추리</div>
@@ -744,13 +744,13 @@
         </div>
 
         <div class="section-block">
-          <h3 class="panel-title" style="font-size:1.1rem; margin-bottom:8px;">v3.0 진짜 3축 멀티모델 유사도 엔진 (Zero API · 100% 브라우저 로컬)</h3>
+          <h3 class="panel-title" style="font-size:1.1rem; margin-bottom:8px;">v3.5 3축 멀티모델 + ConceptNet 5.7 상식 관계 엔진 (28,000 표제어 · Zero API)</h3>
           <p style="color:var(--text-secondary); margin:0; font-size:0.93rem;">
-            방송에서 정의한 3가지 유사도 기준을 실제 서로 다른 4개 NLP 모델의 오프라인 융합으로 구현했습니다.
-            <strong>① 의미적 거리</strong>(ConceptNet Numberbatch 19.08 + all-MiniLM-L6-v2 WordNet 사전 정의 임베딩, 128d),
+            방송에서 정의한 3가지 유사도 기준을 실제 서로 다른 NLP 모델과 인간 상식 지식 그래프의 오프라인 융합으로 구현했습니다.
+            <strong>① 의미적 거리</strong>(ConceptNet Numberbatch 19.08 + all-MiniLM-L6-v2 OEWN-2024·ConceptNet 정의 임베딩, 128d),
             <strong>② 문맥적 공생</strong>(GloVe 6B 60억 토큰 위키·뉴스 공출현 + Snowflake Arctic-XS 문맥 임베딩, 96d),
-            <strong>③ 관계적 구조</strong>(Princeton WordNet 3.0 26개 의미 영역 · 2,400개 상위 계층 · 직접 유의어/부분-전체/반의어 그래프)를
-            단수 표제어 20,000개에서 통합 연산합니다.
+            <strong>③ 관계적 구조</strong>(Princeton WordNet 3.0 + ConceptNet 5.7 장소·용도·부분·원인·연상 지식 그래프)를
+            28,000개 단수 표제어에서 통합 연산합니다.
           </p>
         </div>
       </div>

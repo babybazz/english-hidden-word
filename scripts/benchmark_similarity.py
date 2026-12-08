@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""v3.0 Benchmark: True 3-Axis English Similarity, 240-Word >=95% Reachability & Common-Noun Hygiene."""
+"""v3.5 Benchmark: 3-Axis + ConceptNet 5.7 English Similarity, 300-Word >=95% Reachability & Common-Noun Hygiene."""
 
 from __future__ import annotations
 
@@ -130,25 +130,36 @@ class SimilarityModelV3:
 
         w_sem = float(self.cal.get("semanticWeight", 0.72))
         w_ctx = float(self.cal.get("contextWeight", 0.28))
-        direct_boost = float(self.cal.get("wordnetDirectBoost", 0.04))
+        direct_boost = float(self.cal.get("wordnetDirectBoost", 0.042))
         hyper_boost = float(self.cal.get("wordnetHypernymBoost", 0.024))
         dom_boost = float(self.cal.get("wordnetDomainBoost", 0.008))
+        cn_boosts = self.cal.get("cnRelationBoosts", [0.042, 0.048, 0.046, 0.044, 0.042, 0.034])
 
         base = w_sem * sem_cos + w_ctx * ctx_cos
         cosines = base.copy()
 
-        # Apply exact WordNet structural boost matching js/similarity-engine.js
+        # Apply exact WordNet + ConceptNet 5.7 structural boost matching js/similarity-engine.js
         domains = self.wordnet["domains"]
         chains = self.wordnet["chains"]
         links = self.wordnet.get("links", {})
+        cn_graph = self.wordnet.get("cn", {})
         h_dom = domains[idx]
         h_direct = set(links.get(str(idx), []))
+        h_cn_map: Dict[int, int] = {}
+        cn_flat = cn_graph.get(str(idx), [])
+        for k in range(0, len(cn_flat), 2):
+            h_cn_map[cn_flat[k]] = cn_flat[k + 1]
         h_chain_map = {cid: pos for pos, cid in enumerate(chains.get(str(idx), []))}
 
         for i in range(len(self.words)):
             if i == idx:
                 continue
-            if i in h_direct:
+            cn_code = h_cn_map.get(i)
+            if cn_code is not None:
+                rel_lift = float(cn_boosts[cn_code]) if cn_code < len(cn_boosts) else 0.04
+                scene_rescue = (0.30 - float(base[i])) * 0.68 if (cn_code <= 4 and base[i] < 0.30) else 0.0
+                cosines[i] += rel_lift + scene_rescue + (0.014 if i in h_direct else 0.0)
+            elif i in h_direct:
                 cosines[i] += direct_boost
             elif base[i] > 0.14:
                 lift = 0.0
@@ -266,7 +277,7 @@ def main() -> int:
     model = SimilarityModelV3(repo_root)
 
     print("=" * 84)
-    print("  ENGLISH HIDDEN WORD v3.0 — 3-AXIS FUSION BENCHMARK & COMMON-NOUN HYGIENE AUDIT")
+    print("  ENGLISH HIDDEN WORD v3.5 — 3-AXIS + CONCEPTNET 5.7 BENCHMARK & NOUN HYGIENE AUDIT")
     print("=" * 84)
     print(f"{'Tier':<8} {'Hidden Word':<14} {'Hint Noun':<14} {'Calibrated %':>13} {'3-Axis Raw':>11} {'Rank':>8}")
     print("-" * 84)
@@ -323,7 +334,7 @@ def main() -> int:
         print("FAIL: LOW tier scores too high", file=sys.stderr)
         ok = False
 
-    print("\n" + ("ALL v3.0 BENCHMARK CHECKS PASSED!" if ok else "BENCHMARK FAILED!"))
+    print("\n" + ("ALL v3.5 BENCHMARK CHECKS PASSED!" if ok else "BENCHMARK FAILED!"))
     return 0 if ok else 1
 
 
