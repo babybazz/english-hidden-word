@@ -16,6 +16,8 @@ export const POS_FLAGS = Object.freeze({
   ADV: 1 << 3,
   PRIMARY_NOUN: 1 << 4,
   PROPER_NOUN: 1 << 5,
+  HS_SCOPE: 1 << 6,
+  PLURAL_DUP: 1 << 7,
 });
 
 export const CN_RELATION_KO = Object.freeze([
@@ -327,6 +329,36 @@ export class SimilarityEngine {
     return idx !== undefined && Boolean(this.posFlags[idx] & POS_FLAGS.PROPER_NOUN);
   }
 
+  isInHighSchoolScope(word) {
+    const idx = this.wordToIdx.get(this.sanitize(word));
+    return idx !== undefined && Boolean(this.posFlags[idx] & POS_FLAGS.HS_SCOPE);
+  }
+
+  isPluralDup(word) {
+    const idx = this.wordToIdx.get(this.sanitize(word));
+    return idx !== undefined && Boolean(this.posFlags[idx] & POS_FLAGS.PLURAL_DUP);
+  }
+
+  getHighSchoolNounCount() {
+    if (!this.posFlags) return 0;
+    let cnt = 0;
+    for (let i = 0; i < this.posFlags.length; i++) {
+      const f = this.posFlags[i];
+      if ((f & POS_FLAGS.PRIMARY_NOUN) && (f & POS_FLAGS.HS_SCOPE) && !(f & POS_FLAGS.PLURAL_DUP)) {
+        cnt++;
+      }
+    }
+    return cnt;
+  }
+
+  _passesPoolFilter(idx, nounsOnly, hsScopeOnly) {
+    const f = this.posFlags[idx];
+    if (f & POS_FLAGS.PLURAL_DUP) return false;
+    if (nounsOnly && !(f & POS_FLAGS.PRIMARY_NOUN)) return false;
+    if (hsScopeOnly && !(f & POS_FLAGS.HS_SCOPE)) return false;
+    return true;
+  }
+
   /* ========================================================================
      WordNet & ConceptNet 5.7 Typed Relational Helpers + Real 3-Axis Analysis
      ======================================================================== */
@@ -600,7 +632,7 @@ export class SimilarityEngine {
     return cands;
   }
 
-  resolveWord(raw, { preferSingular = false, nounsOnly = false } = {}) {
+  resolveWord(raw, { preferSingular = false, nounsOnly = false, hsScopeOnly = false } = {}) {
     const clean = this.sanitize(raw);
     if (!clean) {
       return { found: false, clean: "", suggestions: [] };
@@ -619,14 +651,18 @@ export class SimilarityEngine {
     }
 
     if (preferSingular && clean.endsWith("s") && !clean.endsWith("ss") && clean.length > 3) {
-      for (const cand of this._lemmaCandidates(clean)) {
-        if (this.wordToIdx.has(cand)) {
-          return {
-            found: true,
-            word: cand,
-            original: clean,
-            normalizedByLemma: cand !== clean,
-          };
+      const exactIdx = this.wordToIdx.get(clean);
+      const mustSingularize = exactIdx === undefined || Boolean(this.posFlags[exactIdx] & POS_FLAGS.PLURAL_DUP);
+      if (mustSingularize) {
+        for (const cand of this._lemmaCandidates(clean)) {
+          if (this.wordToIdx.has(cand)) {
+            return {
+              found: true,
+              word: cand,
+              original: clean,
+              normalizedByLemma: cand !== clean,
+            };
+          }
         }
       }
     }
@@ -654,19 +690,22 @@ export class SimilarityEngine {
     return {
       found: false,
       clean,
-      suggestions: this.suggestSpellings(clean, 5, { nounsOnly }),
+      suggestions: this.suggestSpellings(clean, 5, { nounsOnly, hsScopeOnly }),
     };
   }
 
-  suggestSpellings(clean, limit = 5, { nounsOnly = false } = {}) {
+  suggestSpellings(clean, limit = 5, { nounsOnly = false, hsScopeOnly = false } = {}) {
     if (!clean || clean.length < 2) return [];
     const maxDist = clean.length <= 4 ? 1 : 2;
     const matches = [];
     const n = this.words.length;
 
     for (let i = 0; i < n; i++) {
-      if (nounsOnly && !(this.posFlags[i] & POS_FLAGS.NOUN)) continue;
-      if (nounsOnly && (this.posFlags[i] & POS_FLAGS.PROPER_NOUN)) continue;
+      const f = this.posFlags[i];
+      if (f & POS_FLAGS.PLURAL_DUP) continue;
+      if (nounsOnly && !(f & POS_FLAGS.NOUN)) continue;
+      if (nounsOnly && (f & POS_FLAGS.PROPER_NOUN)) continue;
+      if (hsScopeOnly && !(f & POS_FLAGS.HS_SCOPE)) continue;
       const w = this.words[i];
       if (Math.abs(w.length - clean.length) > maxDist) continue;
       const dist = levenshteinBounded(clean, w, maxDist);
@@ -683,14 +722,13 @@ export class SimilarityEngine {
      Profile Computation & 9-Point Calibration (True 3-Axis Fusion!)
      ======================================================================== */
 
-  _computeAnchors(scoreArray, hiddenWord, hIdx, nounsOnly) {
+  _computeAnchors(scoreArray, hiddenWord, hIdx, nounsOnly, hsScopeOnly = false) {
     const count = this.words.length;
-    const posFlags = this.posFlags;
     const validScores = [];
 
     for (let i = 0; i < count; i++) {
       if (i === hIdx) continue;
-      if (nounsOnly && !(posFlags[i] & POS_FLAGS.PRIMARY_NOUN)) continue;
+      if (!this._passesPoolFilter(i, nounsOnly, hsScopeOnly)) continue;
       if (!this.isRootCheat(hiddenWord, this.words[i])) {
         validScores.push(scoreArray[i]);
       }
@@ -701,12 +739,12 @@ export class SimilarityEngine {
     const n = sortedValid.length;
     const atDesc = (descIdx) => sortedValid[Math.max(0, n - 1 - descIdx)];
 
-    // Guarantee >=5 stem-deduplicated common nouns reach >= 95.4%
+    // Guarantee >=5 stem-deduplicated common nouns inside the active scope reach >= 95.4%
     const cutTop50 = atDesc(Math.min(55, n - 1));
     const topBand = [];
     for (let i = 0; i < count; i++) {
       if (i === hIdx || scoreArray[i] < cutTop50) continue;
-      if (nounsOnly && !(posFlags[i] & POS_FLAGS.PRIMARY_NOUN)) continue;
+      if (!this._passesPoolFilter(i, nounsOnly, hsScopeOnly)) continue;
       const w = this.words[i];
       if (this.isRootCheat(hiddenWord, w)) continue;
       topBand.push({ val: scoreArray[i], word: w });
@@ -724,14 +762,19 @@ export class SimilarityEngine {
       }
     }
 
+    // Preserve identical percentile curve when active candidate pool is High-School Scope (~4.5K) vs Full 28K (~16.6K)
+    const idxMidLow = hsScopeOnly ? Math.min(Math.floor(n * 0.045), 220) : Math.min(449, n - 1);
+    const idxMidHigh = hsScopeOnly ? Math.min(Math.floor(n * 0.015), 75) : Math.min(139, n - 1);
+    const idxHot = hsScopeOnly ? Math.min(18, n - 1) : Math.min(24, n - 1);
+
     const anchorsX = [
       atDesc(Math.floor(n * 0.90)),     // p10  -> 0.5%
       atDesc(Math.floor(n * 0.50)),     // p50  -> 2.0%
       atDesc(Math.floor(n * 0.15)),     // p85  -> 6.5%
       atDesc(Math.floor(n * 0.07)),     // p93  -> 11.5%
-      atDesc(Math.min(449, n - 1)),     // top450 -> 34.0%
-      atDesc(Math.min(139, n - 1)),     // top140 -> 64.0%
-      atDesc(Math.min(24, n - 1)),      // top25  -> 87.5%
+      atDesc(idxMidLow),                // top450 (or 4.5% HS) -> 34.0%
+      atDesc(idxMidHigh),               // top140 (or 1.5% HS) -> 64.0%
+      atDesc(idxHot),                   // top25  (or top18 HS) -> 87.5%
       top5DistinctVal,                  // top5_distinct -> 95.4%
       atDesc(0),                        // top1 -> 98.6%
     ];
@@ -744,10 +787,10 @@ export class SimilarityEngine {
     return anchorsX;
   }
 
-  getProfile(hiddenWord, { nounsOnly = true } = {}) {
+  getProfile(hiddenWord, { nounsOnly = true, hsScopeOnly = false } = {}) {
     if (!this.ready) throw new Error("SimilarityEngine not loaded yet.");
     const h = this.sanitize(hiddenWord);
-    const cacheKey = `${h}|${nounsOnly ? "n" : "a"}`;
+    const cacheKey = `${h}|${nounsOnly ? "n" : "a"}|${hsScopeOnly ? "hs" : "all"}`;
     if (this._profileCache.has(cacheKey)) {
       return this._profileCache.get(cacheKey);
     }
@@ -828,8 +871,6 @@ export class SimilarityEngine {
         const cnCode = hCnMap.get(i);
         if (cnCode !== undefined) {
           const relLift = cnBoosts[cnCode] ?? 0.04;
-          // Gently rescue orthogonal common-sense scene pairs (e.g. library-silence, smartphone-call)
-          // while preserving natural ordering below true synonyms!
           const sceneRescue = cnCode <= 4 && baseBlend < 0.30 ? (0.30 - baseBlend) * 0.68 : 0;
           wnLift = relLift + sceneRescue + (hDirectSet.has(i) ? 0.014 : 0);
         } else if (hDirectSet.has(i)) {
@@ -857,14 +898,15 @@ export class SimilarityEngine {
       cosines[i] = baseBlend + wnLift;
     }
 
-    const anchorsX = this._computeAnchors(cosines, h, hIdx, nounsOnly);
-    const semAnchorsX = this._computeAnchors(semCosines, h, hIdx, nounsOnly);
-    const ctxAnchorsX = hasCtx ? this._computeAnchors(ctxCosines, h, hIdx, nounsOnly) : null;
+    const anchorsX = this._computeAnchors(cosines, h, hIdx, nounsOnly, hsScopeOnly);
+    const semAnchorsX = this._computeAnchors(semCosines, h, hIdx, nounsOnly, hsScopeOnly);
+    const ctxAnchorsX = hasCtx ? this._computeAnchors(ctxCosines, h, hIdx, nounsOnly, hsScopeOnly) : null;
 
     const profile = {
       hiddenWord: h,
       hiddenIdx: hIdx,
       nounsOnly,
+      hsScopeOnly,
       cosines,
       anchorsX,
       semCosines,
@@ -911,7 +953,7 @@ export class SimilarityEngine {
     return Math.round(pct * 10) / 10;
   }
 
-  scoreWords(hiddenWord, hintWord, { nounsOnly = true } = {}) {
+  scoreWords(hiddenWord, hintWord, { nounsOnly = true, hsScopeOnly = false } = {}) {
     const h = this.sanitize(hiddenWord);
     const w = this.sanitize(hintWord);
     if (h === w) {
@@ -925,7 +967,7 @@ export class SimilarityEngine {
       };
     }
 
-    const profile = this.getProfile(h, { nounsOnly });
+    const profile = this.getProfile(h, { nounsOnly, hsScopeOnly });
     const wIdx = this.wordToIdx.get(w);
     if (wIdx === undefined) {
       throw new Error(`Hint word not in vocabulary: "${hintWord}"`);
@@ -936,9 +978,8 @@ export class SimilarityEngine {
 
     let rank = 0;
     const cosines = profile.cosines;
-    const posFlags = this.posFlags;
     for (let i = 0; i < cosines.length; i++) {
-      if (nounsOnly && !(posFlags[i] & POS_FLAGS.PRIMARY_NOUN)) continue;
+      if (!this._passesPoolFilter(i, nounsOnly, hsScopeOnly)) continue;
       if (cosines[i] > rawCos) rank++;
     }
 
@@ -964,15 +1005,22 @@ export class SimilarityEngine {
    * Full gameplay hint validation & evaluation:
    *   - Auto singular/lemma normalization (nurses -> nurse, cities -> city)
    *   - WordNet Nouns-Only + Common-Noun (non-proper) verification
+   *   - Optional Objective High-School Standard scope (CEFR A1-C1 / Oxford 5000 / NGSL+NAWL)
    *   - Compound / stem anti-cheat
    *   - True 3-Axis Broadcast Analysis
    */
   evaluateHint(
     hiddenWord,
     rawHint,
-    { blockRootCheat = true, nounsOnly = true, blockProperNouns = true, usedHints = [] } = {}
+    {
+      blockRootCheat = true,
+      nounsOnly = true,
+      blockProperNouns = true,
+      hsScopeOnly = false,
+      usedHints = [],
+    } = {}
   ) {
-    const resolved = this.resolveWord(rawHint, { preferSingular: true, nounsOnly });
+    const resolved = this.resolveWord(rawHint, { preferSingular: true, nounsOnly, hsScopeOnly });
     if (!resolved.found) {
       return {
         ok: false,
@@ -1020,6 +1068,14 @@ export class SimilarityEngine {
       };
     }
 
+    if (hsScopeOnly && !this.isInHighSchoolScope(word)) {
+      return {
+        ok: false,
+        code: "OUT_OF_HS_SCOPE",
+        message: `고교 표준 어휘 범위(CEFR A1–C1 · Oxford 5000 · NGSL/NAWL) 밖의 단어입니다: "${word}". 고교 필수·수능 범위 단어를 입력해 주세요!`,
+      };
+    }
+
     if (blockRootCheat && this.isRootCheat(h, word)) {
       return {
         ok: false,
@@ -1028,7 +1084,7 @@ export class SimilarityEngine {
       };
     }
 
-    const result = this.scoreWords(h, word, { nounsOnly });
+    const result = this.scoreWords(h, word, { nounsOnly, hsScopeOnly });
     return {
       ok: true,
       word,
@@ -1062,18 +1118,17 @@ export class SimilarityEngine {
   /**
    * Return top-K stem-deduplicated valid associates (common singular primary nouns when nounsOnly=true).
    */
-  getTopNeighbors(hiddenWord, k = 10, excludeSet = null, { nounsOnly = true } = {}) {
-    const profile = this.getProfile(hiddenWord, { nounsOnly });
+  getTopNeighbors(hiddenWord, k = 10, excludeSet = null, { nounsOnly = true, hsScopeOnly = false } = {}) {
+    const profile = this.getProfile(hiddenWord, { nounsOnly, hsScopeOnly });
     const h = profile.hiddenWord;
     const cosines = profile.cosines;
-    const posFlags = this.posFlags;
     const count = this.words.length;
 
-    const minCut = profile.anchorsX[5]; // top140 threshold
+    const minCut = profile.anchorsX[4]; // broad enough to always find k deduplicated neighbors
     const candidates = [];
     for (let i = 0; i < count; i++) {
       if (i === profile.hiddenIdx) continue;
-      if (nounsOnly && !(posFlags[i] & POS_FLAGS.PRIMARY_NOUN)) continue;
+      if (!this._passesPoolFilter(i, nounsOnly, hsScopeOnly)) continue;
       if (cosines[i] >= minCut) {
         candidates.push(i);
       }
@@ -1111,19 +1166,18 @@ export class SimilarityEngine {
     maxScore,
     excludeSet = null,
     limit = 25,
-    { nounsOnly = true } = {}
+    { nounsOnly = true, hsScopeOnly = false } = {}
   ) {
-    const profile = this.getProfile(hiddenWord, { nounsOnly });
+    const profile = this.getProfile(hiddenWord, { nounsOnly, hsScopeOnly });
     const h = profile.hiddenWord;
     const cosines = profile.cosines;
-    const posFlags = this.posFlags;
     const count = this.words.length;
     const matches = [];
 
     const cut = minScore >= 30 ? profile.anchorsX[4] : profile.anchorsX[1];
     for (let i = 0; i < count; i++) {
       if (i === profile.hiddenIdx) continue;
-      if (nounsOnly && !(posFlags[i] & POS_FLAGS.PRIMARY_NOUN)) continue;
+      if (!this._passesPoolFilter(i, nounsOnly, hsScopeOnly)) continue;
       if (cosines[i] < cut) continue;
       const w = this.words[i];
       if (excludeSet && excludeSet.has(w)) continue;

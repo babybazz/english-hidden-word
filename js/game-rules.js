@@ -28,6 +28,7 @@ export const RULE_PRESETS = Object.freeze({
     nounsOnly: true,
     blockProperNouns: true,
     blockRootCheat: true,
+    hsScopeOnly: true,
     broadcastRankings: false,
   }),
   broadcast: Object.freeze({
@@ -43,6 +44,7 @@ export const RULE_PRESETS = Object.freeze({
     nounsOnly: true,
     blockProperNouns: true,
     blockRootCheat: true,
+    hsScopeOnly: false,
     broadcastRankings: true,
   }),
 });
@@ -98,6 +100,7 @@ export class ClassroomGame {
       blockRootCheat: config.blockRootCheat ?? true,
       nounsOnly: config.nounsOnly ?? true,
       blockProperNouns: config.blockProperNouns ?? true,
+      hsScopeOnly: config.hsScopeOnly ?? false,
       broadcastRankings: config.broadcastRankings ?? false,
       initialPieces: config.initialPieces ?? 2,
     };
@@ -257,6 +260,7 @@ export class ClassroomGame {
       blockRootCheat: this.config.blockRootCheat,
       nounsOnly: this.config.nounsOnly,
       blockProperNouns: this.config.blockProperNouns,
+      hsScopeOnly: this.config.hsScopeOnly,
       usedHints,
     });
 
@@ -345,6 +349,7 @@ export class ClassroomGame {
     const usedSet = new Set(this.currentTurn.hints.map((h) => h.word));
     const topList = this.engine.getTopNeighbors(this.currentTurn.hiddenEntry.word, 1, usedSet, {
       nounsOnly: this.config.nounsOnly,
+      hsScopeOnly: this.config.hsScopeOnly,
     });
     const best = topList[0];
 
@@ -496,7 +501,7 @@ export class ClassroomGame {
       this.currentTurn.hiddenEntry.word,
       10,
       null,
-      { nounsOnly: this.config.nounsOnly }
+      { nounsOnly: this.config.nounsOnly, hsScopeOnly: this.config.hsScopeOnly }
     );
     this.turnHistory.push(this.currentTurn);
     this.phase = "TURN_REVIEW";

@@ -205,6 +205,10 @@
                 <input id="cfg-nouns-only" type="checkbox" checked />
               </label>
               <label class="toggle-row">
+                <span><strong>객관적 고교 어휘 범위 제한</strong> (CEFR-J A1–B2 · Oxford 5000 · NGSL/NAWL — 희귀어 차단)</span>
+                <input id="cfg-hs-scope" type="checkbox" checked />
+              </label>
+              <label class="toggle-row">
                 <span><strong>2라운드 승점 2배</strong> (방송 원작 룰 · 막판 역전 강화)</span>
                 <input id="cfg-round2-double" type="checkbox" checked />
               </label>
@@ -239,7 +243,7 @@
             </div>
             <div class="summary-stat">
               <span>유사도 엔진</span>
-              <strong id="summary-vocab">3축 하이브리드 AI</strong>
+              <strong id="summary-vocab">고교 표준 어휘 · 3축 AI</strong>
             </div>
           </div>
 
@@ -264,6 +268,7 @@
             <span id="match-attempt-badge" class="badge">1차 시도</span>
             <span id="match-phase-badge" class="badge">봉투 선택</span>
             <span id="match-pos-badge" class="badge badge-gold">명사 전용</span>
+            <span id="match-scope-badge" class="badge badge-gold">고교 표준 (CEFR A1–C1)</span>
           </div>
 
           <div class="timer-box">
@@ -525,7 +530,11 @@
             <h2 class="panel-title">1인 AI 연습 모드</h2>
             <p class="panel-desc">API 키 없이 브라우저 내 WordNet + 벡터 AI와 순수 명사 히든 워드를 예습·복습하세요.</p>
           </div>
-          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.84rem; font-weight:600; cursor:pointer;">
+              <input id="solo-hs-scope" type="checkbox" checked style="accent-color:var(--accent-gold);" />
+              고교 표준 범위
+            </label>
             <select id="solo-pack-select" class="select" style="width:auto; min-width:210px;" aria-label="연습 단어팩"></select>
             <div class="badge badge-gold" id="solo-score-badge">누적 점수: 0점</div>
           </div>
@@ -578,7 +587,7 @@
         <div id="solo-defend-panel" class="hidden">
           <div id="solo-defend-pick">
             <p class="panel-desc" style="margin-bottom:14px;">
-              봉투 속 5개 영어 명사 중 1개를 고르세요. 당신이 명사 힌트를 내면 <strong>벡터 삼각측량 AI 솔버</strong>가 7,000개 핵심 명사 공간에서 정답을 추리합니다!
+              봉투 속 5개 영어 명사 중 1개를 고르세요. 당신이 명사 힌트를 내면 <strong>벡터 삼각측량 AI 솔버</strong>가 핵심 명사 공간에서 정답을 추리합니다!
             </p>
             <div id="solo-defend-envelope" class="envelope-grid"></div>
             <button id="btn-solo-defend-redraw" class="btn btn-sm" type="button">봉투 다시 뽑기</button>
@@ -632,7 +641,7 @@
           <div class="panel-header">
             <div>
               <h2 class="panel-title">교사용 커스텀 단어장 만들기</h2>
-              <p class="panel-desc">교과서·수능 단어를 붙여넣으면 28,000개 단수 표제어 사전에 즉시 검증해 봉투로 쓸 수 있습니다.</p>
+              <p class="panel-desc">교과서·수능 단어를 붙여넣으면 28,000개 단수 표제어 사전 및 고교 표준(CEFR A1–C1) 기준으로 즉시 검증합니다.</p>
             </div>
           </div>
 
@@ -677,10 +686,16 @@
                 <h2 class="panel-title">실시간 유사도 & 3축 분석 샌드박스</h2>
                 <p class="panel-desc">수업 전 두 영단어의 보정 유사도(%), WordNet·ConceptNet 관계 유형, 3축 해설을 확인해 보세요.</p>
               </div>
-              <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.84rem; font-weight:600; cursor:pointer;">
-                <input id="sandbox-nouns-only" type="checkbox" checked style="accent-color:var(--accent-gold);" />
-                명사 전용
-              </label>
+              <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+                <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.84rem; font-weight:600; cursor:pointer;">
+                  <input id="sandbox-nouns-only" type="checkbox" checked style="accent-color:var(--accent-gold);" />
+                  명사 전용
+                </label>
+                <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.84rem; font-weight:600; cursor:pointer;">
+                  <input id="sandbox-hs-scope" type="checkbox" checked style="accent-color:var(--accent-gold);" />
+                  고교 표준 범위
+                </label>
+              </div>
             </div>
             <form id="sandbox-form" style="display:grid; grid-template-columns:1fr 1fr auto; gap:8px; margin-bottom:12px;">
               <input id="sandbox-word-a" class="input" type="text" placeholder="히든 워드 (예: raincoat)" value="raincoat" />

@@ -9,11 +9,12 @@
 import { POS_FLAGS } from "./similarity-engine.js";
 
 export class AIDefender {
-  constructor(engine, hiddenEntry, rng = Math.random, { nounsOnly = true } = {}) {
+  constructor(engine, hiddenEntry, rng = Math.random, { nounsOnly = true, hsScopeOnly = false } = {}) {
     this.engine = engine;
     this.hiddenEntry = hiddenEntry;
     this.rng = rng;
     this.nounsOnly = nounsOnly;
+    this.hsScopeOnly = hsScopeOnly;
     this.usedHints = new Set();
   }
 
@@ -24,7 +25,7 @@ export class AIDefender {
       maxScore,
       this.usedHints,
       20,
-      { nounsOnly: this.nounsOnly }
+      { nounsOnly: this.nounsOnly, hsScopeOnly: this.hsScopeOnly }
     );
     if (!candidates.length) return null;
     const poolSize = Math.min(8, candidates.length);
@@ -58,6 +59,7 @@ export class AIDefender {
       if (!pick && minS >= 95.0) {
         const top = this.engine.getTopNeighbors(this.hiddenEntry.word, 1, this.usedHints, {
           nounsOnly: this.nounsOnly,
+          hsScopeOnly: this.hsScopeOnly,
         });
         pick = top[0] || null;
       }
@@ -69,6 +71,7 @@ export class AIDefender {
       this.usedHints.add(pick.word);
       const full = this.engine.scoreWords(this.hiddenEntry.word, pick.word, {
         nounsOnly: this.nounsOnly,
+        hsScopeOnly: this.hsScopeOnly,
       });
       generated.push({
         attempt,
@@ -91,18 +94,27 @@ export class AIDefender {
 export class AISolver {
   constructor(engine, curriculumWords = []) {
     this.engine = engine;
-    // Candidate pool: top 7,500 primary English nouns + all curriculum pack words
+    // Candidate pool: top 7,500 clean singular primary nouns + all HS-scope primary nouns + curriculum words
     const candIdxSet = new Set();
-    const limit = Math.min(12000, engine.words.length);
+    const limit = Math.min(14000, engine.words.length);
     for (let i = 0; i < limit; i++) {
-      if (engine.posFlags[i] & POS_FLAGS.PRIMARY_NOUN) {
+      const f = engine.posFlags[i];
+      if ((f & POS_FLAGS.PRIMARY_NOUN) && !(f & POS_FLAGS.PLURAL_DUP)) {
         candIdxSet.add(i);
-        if (candIdxSet.size >= 7000) break;
+        if (candIdxSet.size >= 7500) break;
+      }
+    }
+    for (let i = 0; i < engine.words.length; i++) {
+      const f = engine.posFlags[i];
+      if ((f & POS_FLAGS.PRIMARY_NOUN) && (f & POS_FLAGS.HS_SCOPE) && !(f & POS_FLAGS.PLURAL_DUP)) {
+        candIdxSet.add(i);
       }
     }
     for (const w of curriculumWords) {
       const idx = engine.wordToIdx.get(engine.sanitize(w));
-      if (idx !== undefined) candIdxSet.add(idx);
+      if (idx !== undefined && !(engine.posFlags[idx] & POS_FLAGS.PLURAL_DUP)) {
+        candIdxSet.add(idx);
+      }
     }
     this.candidateIndices = Int32Array.from(candIdxSet);
     this.previousGuesses = new Set();
@@ -112,7 +124,7 @@ export class AISolver {
     this.previousGuesses.clear();
   }
 
-  deduce(observedHints, { blockRootCheat = true, nounsOnly = true, topK = 5 } = {}) {
+  deduce(observedHints, { blockRootCheat = true, nounsOnly = true, hsScopeOnly = false, topK = 5 } = {}) {
     if (!observedHints || observedHints.length === 0) {
       return { guess: null, topCandidates: [], reasoning: "힌트가 아직 없어 추리할 수 없습니다." };
     }
@@ -124,7 +136,7 @@ export class AISolver {
       const clean = this.engine.sanitize(h.word);
       if (!this.engine.wordToIdx.has(clean)) continue;
       hintWordSet.add(clean);
-      const profile = this.engine.getProfile(clean, { nounsOnly });
+      const profile = this.engine.getProfile(clean, { nounsOnly, hsScopeOnly });
       const weight = h.score >= 90 ? 3.2 : h.score >= 70 ? 2.0 : h.score >= 40 ? 1.2 : 0.7;
       hintProfiles.push({
         word: clean,
@@ -143,6 +155,9 @@ export class AISolver {
 
     for (let c = 0; c < nCands; c++) {
       const idx = this.candidateIndices[c];
+      const f = this.engine.posFlags[idx];
+      if (f & POS_FLAGS.PLURAL_DUP) continue;
+      if (hsScopeOnly && !(f & POS_FLAGS.HS_SCOPE)) continue;
       const candWord = this.engine.words[idx];
       if (hintWordSet.has(candWord) || this.previousGuesses.has(candWord)) continue;
 
@@ -170,7 +185,7 @@ export class AISolver {
         totalWeight += hp.weight;
       }
 
-      const freqTieBreak = (idx / this.engine.words.length) * 1.5;
+      const freqTieBreak = (idx / this.engine.words.length) * 0.4;
       const loss = weightedError / totalWeight + freqTieBreak;
       scored.push({ word: candWord, loss });
     }

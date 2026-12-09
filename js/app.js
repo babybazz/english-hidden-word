@@ -347,6 +347,11 @@ class AppController {
       this._updateSetupSummary();
     });
 
+    document.getElementById("cfg-hs-scope").addEventListener("change", () => {
+      this._renderSetupPacks();
+      this._updateSetupSummary();
+    });
+
     document.getElementById("btn-start-classroom").addEventListener("click", () => this._startClassroomMatch());
 
     // Classroom Match events
@@ -487,6 +492,10 @@ class AppController {
       this._startNewSoloGuess();
       this._renderSoloDefendEnvelope();
     });
+    document.getElementById("solo-hs-scope").addEventListener("change", () => {
+      this._startNewSoloGuess();
+      this._renderSoloDefendEnvelope();
+    });
     document.getElementById("btn-solo-guess-new").addEventListener("click", () => this._startNewSoloGuess());
     document.getElementById("solo-guess-form").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -510,6 +519,7 @@ class AppController {
       this._runSandbox();
     });
     document.getElementById("sandbox-nouns-only").addEventListener("change", () => this._runSandbox());
+    document.getElementById("sandbox-hs-scope").addEventListener("change", () => this._runSandbox());
     document.getElementById("studio-builtin-select").addEventListener("change", () => this._renderStudioBuiltinChips());
   }
 
@@ -533,11 +543,13 @@ class AppController {
     document.getElementById("cfg-guess-sec").value = String(preset.guessTimeSec);
     document.getElementById("cfg-pieces").value = String(preset.initialPieces);
     document.getElementById("cfg-nouns-only").checked = preset.nounsOnly;
+    document.getElementById("cfg-hs-scope").checked = Boolean(preset.hsScopeOnly);
     document.getElementById("cfg-round2-double").checked = preset.round2Double;
     document.getElementById("cfg-block-cheat").checked = preset.blockRootCheat;
     document.getElementById("cfg-broadcast-rankings").checked = preset.broadcastRankings;
 
     this._renderTeamInputs();
+    this._renderSetupPacks();
     this._updateSetupSummary();
     this.showToast(`${preset.label}이(가) 적용되었습니다.`);
   }
@@ -631,16 +643,26 @@ class AppController {
   _renderSetupPacks() {
     const container = document.getElementById("setup-pack-list");
     container.innerHTML = "";
+    const hsScopeOnly = Boolean(document.getElementById("cfg-hs-scope")?.checked);
 
     for (const pack of this.getAllPacks()) {
       const isSelected = this.selectedPackIds.has(pack.id);
+      const hsCount =
+        this.engine?.ready && !pack.isCustom
+          ? pack.words.filter((w) => this.engine.isInHighSchoolScope(w.word)).length
+          : pack.words.length;
+      const countText =
+        hsScopeOnly && !pack.isCustom
+          ? `고교 표준 ${hsCount}/${pack.words.length}단어`
+          : `${pack.words.length}단어`;
+
       const label = document.createElement("label");
       label.className = `pack-option ${isSelected ? "selected" : ""}`;
       label.innerHTML = `
         <input type="checkbox" ${isSelected ? "checked" : ""} />
         <div>
           <div class="pack-option-title">${escapeHtml(pack.name)} ${pack.isCustom ? '<span class="badge badge-gold" style="padding:1px 6px; font-size:0.7rem;">커스텀</span>' : ""}</div>
-          <div class="pack-option-meta">${escapeHtml(pack.difficulty || "영어 단어팩")} · ${pack.words.length}단어</div>
+          <div class="pack-option-meta">${escapeHtml(pack.difficulty || "영어 단어팩")} · ${countText}</div>
         </div>
       `;
       const cb = label.querySelector("input");
@@ -658,10 +680,14 @@ class AppController {
   }
 
   _collectSelectedWordPool() {
+    const hsScopeOnly = Boolean(document.getElementById("cfg-hs-scope")?.checked);
     const pool = [];
     for (const pack of this.getAllPacks()) {
       if (!this.selectedPackIds.has(pack.id)) continue;
       for (const w of pack.words) {
+        if (hsScopeOnly && !pack.isCustom && this.engine?.ready && !this.engine.isInHighSchoolScope(w.word)) {
+          continue;
+        }
         pool.push({ ...w, packName: pack.name });
       }
     }
@@ -672,10 +698,18 @@ class AppController {
     const needed = this.setupTeamCount * GAME_CONSTANTS.ENVELOPE_SIZE;
     const pool = this._collectSelectedWordPool();
     const uniqueCount = new Set(pool.map((w) => w.word.toLowerCase())).size;
+    const hsScopeOnly = Boolean(document.getElementById("cfg-hs-scope")?.checked);
 
     document.getElementById("summary-teams").textContent = `${this.setupTeamCount}모둠`;
     document.getElementById("summary-needed").textContent = `${needed}개`;
     document.getElementById("summary-available").textContent = `${uniqueCount}개`;
+
+    if (this.engine?.ready) {
+      const hsNouns = this.engine.getHighSchoolNounCount();
+      document.getElementById("summary-vocab").textContent = hsScopeOnly
+        ? `고교 표준 ${hsNouns.toLocaleString()} 명사 (CEFR A1–C1)`
+        : `${this.engine.words.length.toLocaleString()} 단수 표제어 · 3축 AI`;
+    }
 
     const errBox = document.getElementById("setup-error");
     const startBtn = document.getElementById("btn-start-classroom");
@@ -694,6 +728,7 @@ class AppController {
     const teamNames = this.setupTeamNames.slice(0, this.setupTeamCount).map((n, i) => n.trim() || `Team ${i + 1}`);
     const wordPool = this._collectSelectedWordPool();
     const nounsOnly = document.getElementById("cfg-nouns-only").checked;
+    const hsScopeOnly = document.getElementById("cfg-hs-scope").checked;
 
     try {
       this.game = new ClassroomGame(this.engine, {
@@ -707,6 +742,7 @@ class AppController {
         blockRootCheat: document.getElementById("cfg-block-cheat").checked,
         nounsOnly,
         blockProperNouns: nounsOnly,
+        hsScopeOnly,
         broadcastRankings: document.getElementById("cfg-broadcast-rankings").checked,
         initialPieces: Number(document.getElementById("cfg-pieces").value),
       });
@@ -743,6 +779,12 @@ class AppController {
 
     const posBadge = document.getElementById("match-pos-badge");
     posBadge.textContent = g.config.nounsOnly ? "명사 전용 (WordNet)" : "전 품사 허용";
+
+    const scopeBadge = document.getElementById("match-scope-badge");
+    if (scopeBadge) {
+      scopeBadge.textContent = g.config.hsScopeOnly ? "고교 표준 (CEFR A1–C1)" : "전체 28K 확장";
+      scopeBadge.className = g.config.hsScopeOnly ? "badge badge-gold" : "badge";
+    }
 
     const phaseNames = {
       ENVELOPE_SELECT: "봉투 선택",
@@ -1394,18 +1436,32 @@ class AppController {
     document.getElementById("solo-score-badge").textContent = `누적 점수: ${this.soloScore}점`;
   }
 
+  _isSoloHsScope() {
+    return Boolean(document.getElementById("solo-hs-scope")?.checked);
+  }
+
+  _getSoloPackWords(pack) {
+    if (!pack || !pack.words) return [];
+    if (!this._isSoloHsScope() || pack.isCustom) return pack.words;
+    const filtered = pack.words.filter((w) => this.engine.isInHighSchoolScope(w.word));
+    return filtered.length >= 5 ? filtered : pack.words;
+  }
+
   _startNewSoloGuess() {
     const pack = this._getSelectedSoloPack();
-    if (!pack || pack.words.length === 0) return;
+    const candidates = this._getSoloPackWords(pack);
+    if (!pack || candidates.length === 0) return;
 
-    const entry = pack.words[Math.floor(Math.random() * pack.words.length)];
-    const aiDef = new AIDefender(this.engine, entry, Math.random, { nounsOnly: true });
+    const hsScopeOnly = this._isSoloHsScope();
+    const entry = candidates[Math.floor(Math.random() * candidates.length)];
+    const aiDef = new AIDefender(this.engine, entry, Math.random, { nounsOnly: true, hsScopeOnly });
     const attempt1Hints = aiDef.generateAttemptHints(1);
 
     this.soloGuessState = {
       packName: pack.name,
       entry,
       aiDef,
+      hsScopeOnly,
       attempt: 1,
       hints: [...attempt1Hints],
       finished: false,
@@ -1465,10 +1521,13 @@ class AppController {
       return;
     }
 
-    const resolved = this.engine.resolveWord(guess);
+    const resolved = this.engine.resolveWord(guess, { preferSingular: true });
     let closenessNote = "";
     if (resolved.found) {
-      const sc = this.engine.scoreWords(st.entry.word, resolved.word, { nounsOnly: true });
+      const sc = this.engine.scoreWords(st.entry.word, resolved.word, {
+        nounsOnly: true,
+        hsScopeOnly: Boolean(st.hsScopeOnly),
+      });
       closenessNote = ` (내 답 "${resolved.word}"의 실제 유사도: ${sc.score.toFixed(1)}%)`;
     }
 
@@ -1496,7 +1555,10 @@ class AppController {
     document.getElementById("solo-guess-input").disabled = true;
     document.getElementById("btn-solo-guess-submit").disabled = true;
 
-    const top8 = this.engine.getTopNeighbors(st.entry.word, 8, null, { nounsOnly: true });
+    const top8 = this.engine.getTopNeighbors(st.entry.word, 8, null, {
+      nounsOnly: true,
+      hsScopeOnly: Boolean(st.hsScopeOnly),
+    });
     const rev = document.getElementById("solo-guess-review");
     rev.innerHTML = `
       <div class="reveal-banner" style="padding:18px; margin-bottom:12px;">
@@ -1526,12 +1588,13 @@ class AppController {
 
   _renderSoloDefendEnvelope() {
     const pack = this._getSelectedSoloPack();
-    if (!pack || pack.words.length === 0) return;
+    const candidates = this._getSoloPackWords(pack);
+    if (!pack || candidates.length === 0) return;
 
     document.getElementById("solo-defend-pick").classList.remove("hidden");
     document.getElementById("solo-defend-play").classList.add("hidden");
 
-    const envelope = shuffleArray(pack.words).slice(0, 5);
+    const envelope = shuffleArray(candidates).slice(0, 5);
     const container = document.getElementById("solo-defend-envelope");
     container.innerHTML = "";
 
@@ -1553,6 +1616,7 @@ class AppController {
     this.aiSolver.reset();
     this.soloDefendState = {
       entry,
+      hsScopeOnly: this._isSoloHsScope(),
       attempt: 1,
       hints: [],
       attemptHintCount: 0,
@@ -1610,6 +1674,7 @@ class AppController {
     const res = this.engine.evaluateHint(st.entry.word, raw, {
       blockRootCheat: true,
       nounsOnly: true,
+      hsScopeOnly: Boolean(st.hsScopeOnly),
       usedHints: st.hints.map((h) => h.word),
     });
 
@@ -1639,7 +1704,10 @@ class AppController {
       triggerAI = true;
     } else if (st.attemptHintCount >= SOLO_DEFEND_MAX_HINTS) {
       const usedSet = new Set(st.hints.map((h) => h.word));
-      const top1 = this.engine.getTopNeighbors(st.entry.word, 1, usedSet, { nounsOnly: true })[0];
+      const top1 = this.engine.getTopNeighbors(st.entry.word, 1, usedSet, {
+        nounsOnly: true,
+        hsScopeOnly: Boolean(st.hsScopeOnly),
+      })[0];
       if (top1) {
         st.hints.push({
           attempt: st.attempt,
@@ -1660,7 +1728,12 @@ class AppController {
 
   _runSoloAISolverGuess() {
     const st = this.soloDefendState;
-    const result = this.aiSolver.deduce(st.hints, { blockRootCheat: true, nounsOnly: true, topK: 4 });
+    const result = this.aiSolver.deduce(st.hints, {
+      blockRootCheat: true,
+      nounsOnly: true,
+      hsScopeOnly: Boolean(st.hsScopeOnly),
+      topK: 4,
+    });
     const aiHit = result.guess && this.engine.isCorrectGuess(st.entry.word, result.guess);
 
     const box = document.getElementById("solo-ai-deduction-box");
@@ -1738,12 +1811,14 @@ class AppController {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "word-chip clickable";
-      btn.textContent = `${entry.word} (${entry.ko})`;
+      const inHs = this.engine?.ready && this.engine.isInHighSchoolScope(entry.word);
+      btn.innerHTML = `${escapeHtml(entry.word)} (${escapeHtml(entry.ko)}) ${inHs ? "" : '<small style="color:var(--text-muted); font-size:0.72rem;">· 확장</small>'}`;
       btn.addEventListener("click", () => {
         this.tts.speak(entry.word);
         document.getElementById("sandbox-word-a").value = entry.word;
         const nounsOnly = document.getElementById("sandbox-nouns-only").checked;
-        const top1 = this.engine.getTopNeighbors(entry.word, 1, null, { nounsOnly })[0];
+        const hsScopeOnly = document.getElementById("sandbox-hs-scope").checked;
+        const top1 = this.engine.getTopNeighbors(entry.word, 1, null, { nounsOnly, hsScopeOnly })[0];
         if (top1) document.getElementById("sandbox-word-b").value = top1.word;
         this._runSandbox();
       });
@@ -1755,6 +1830,7 @@ class AppController {
     const rawA = document.getElementById("sandbox-word-a").value.trim();
     const rawB = document.getElementById("sandbox-word-b").value.trim();
     const nounsOnly = document.getElementById("sandbox-nouns-only").checked;
+    const hsScopeOnly = document.getElementById("sandbox-hs-scope").checked;
     const out = document.getElementById("sandbox-output");
     const axesEl = document.getElementById("sandbox-axes");
     const top10El = document.getElementById("sandbox-top10");
@@ -1770,7 +1846,7 @@ class AppController {
       return;
     }
 
-    const top10 = this.engine.getTopNeighbors(resA.word, 10, null, { nounsOnly });
+    const top10 = this.engine.getTopNeighbors(resA.word, 10, null, { nounsOnly, hsScopeOnly });
     top10El.innerHTML = "";
     top10.forEach((n, idx) => {
       const btn = document.createElement("button");
@@ -1795,10 +1871,11 @@ class AppController {
       return;
     }
 
-    const sc = this.engine.scoreWords(resA.word, resB.word, { nounsOnly });
+    const sc = this.engine.scoreWords(resA.word, resB.word, { nounsOnly, hsScopeOnly });
     const cheat = resA.word !== resB.word && this.engine.isRootCheat(resA.word, resB.word);
     const notNounWarn = nounsOnly && !this.engine.isNoun(resB.word);
     const properWarn = nounsOnly && this.engine.isProperNoun(resB.word);
+    const hsWarn = hsScopeOnly && !this.engine.isInHighSchoolScope(resB.word);
 
     out.className = `feedback-banner ${sc.score >= 95 ? "feedback-success" : "feedback-info"}`;
     out.innerHTML = `
@@ -1807,6 +1884,7 @@ class AppController {
       (품사: ${escapeHtml(sc.pos.primaryLabel)} · 3축 융합 ${sc.rawCosine} · #${sc.rank.toLocaleString()}위)
       ${notNounWarn ? ' · <span class="badge badge-danger" style="padding:1px 6px;">명사 전용 모드 차단</span>' : ""}
       ${properWarn ? ' · <span class="badge badge-danger" style="padding:1px 6px;">고유명사 제외</span>' : ""}
+      ${hsWarn ? ' · <span class="badge badge-danger" style="padding:1px 6px;">고교 표준 범위 밖</span>' : ""}
       ${cheat ? ' · <span class="badge badge-danger" style="padding:1px 6px;">어근 꼼수 차단 대상</span>' : ""}
     `;
 
@@ -1826,7 +1904,7 @@ class AppController {
           <div class="axis-track"><div class="axis-fill" style="width:${ax.relational}%"></div></div>
         </div>
       </div>
-      <div class="axes-summary"><strong>v3.5 독립 3축 분석:</strong> ${escapeHtml(ax.summary)}</div>
+      <div class="axes-summary"><strong>v3.6 독립 3축 분석:</strong> ${escapeHtml(ax.summary)}</div>
     `;
   }
 
@@ -1843,6 +1921,7 @@ class AppController {
     const box = document.getElementById("studio-validation-result");
     box.classList.remove("hidden");
 
+    const hsInCount = res.valid.filter((w) => w.inHsScope).length;
     const invalidHtml = res.invalid.length
       ? `<div class="feedback-banner feedback-error" style="margin-top:10px;">
            <strong>사전에 없는 단어 (${res.invalid.length}개):</strong><br/>
@@ -1857,14 +1936,15 @@ class AppController {
 
     box.innerHTML = `
       <div class="feedback-banner ${canSave ? "feedback-success" : "feedback-info"}">
-        검증 완료: <strong>유효 단어 ${res.valid.length}개</strong>${res.duplicates.length ? ` (중복 제외 ${res.duplicates.length}개)` : ""}
+        검증 완료: <strong>유효 단어 ${res.valid.length}개</strong> (고교 표준 ${hsInCount}개 · 확장 ${res.valid.length - hsInCount}개)${res.duplicates.length ? ` · 중복 제외 ${res.duplicates.length}개` : ""}
         ${canSave ? " — 저장하거나 URL로 바로 공유할 수 있습니다!" : " — 봉투 구성을 위해 최소 5개 이상 입력해 주세요."}
       </div>
       <div class="word-chip-cloud">
         ${res.valid
           .map((w) => {
             const pos = this.engine.getPosInfo(w.word);
-            return `<span class="word-chip">${escapeHtml(w.word)}${w.ko ? ` (${escapeHtml(w.ko)})` : ""} <small style="color:var(--text-muted)">${escapeHtml(pos.primaryLabel)}</small></span>`;
+            const scopeTag = w.inHsScope ? "고교표준" : "확장";
+            return `<span class="word-chip">${escapeHtml(w.word)}${w.ko ? ` (${escapeHtml(w.ko)})` : ""} <small style="color:var(--text-muted)">${escapeHtml(pos.primaryLabel)} · ${scopeTag}</small></span>`;
           })
           .join("")}
       </div>

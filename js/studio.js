@@ -80,6 +80,7 @@ export function validateCustomWords(engine, rawText) {
       ko: item.ko || "",
       def: item.def || "",
       normalizedFrom: resolved.normalizedByLemma ? item.rawWord : null,
+      inHsScope: engine.isInHighSchoolScope(resolved.word),
     });
   }
 

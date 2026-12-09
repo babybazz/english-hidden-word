@@ -267,3 +267,47 @@ test("Studio validates custom lists with singular normalization and round-trips 
   assert.equal(decoded.name, pack.name);
   assert.equal(decoded.words.length, 3);
 });
+
+test("v3.6 Objective High-School Scope (CEFR-J + Oxford 5000 + NGSL/NAWL) filters rare words & guarantees >=95% reachability", () => {
+  const hsCount = engine.getHighSchoolNounCount();
+  assert.ok(hsCount >= 4000 && hsCount <= 6000, `Unexpected HS-scope primary noun count: ${hsCount}`);
+
+  // Rare out-of-scope words are rejected in HS-scope mode, allowed in full 28K mode
+  for (const rare of ["cay", "butte", "annals", "tranquillity"]) {
+    const blocked = engine.evaluateHint("island", rare, { nounsOnly: true, hsScopeOnly: true });
+    assert.equal(blocked.ok, false, `Expected "${rare}" to be blocked in HS scope`);
+    assert.equal(blocked.code, "OUT_OF_HS_SCOPE");
+  }
+
+  // Standard high-school nouns pass cleanly in HS-scope mode
+  const penRes = engine.evaluateHint("island", "peninsula", { nounsOnly: true, hsScopeOnly: true });
+  assert.equal(penRes.ok, true);
+  assert.ok(penRes.score >= 90.0, `Expected island-peninsula >= 90%, got ${penRes.score}`);
+
+  // Top-10 neighbors in HS-scope contain 100% HS-scope singular nouns (zero rare words, zero plural dups, zero 2-letter junk)
+  for (const sample of ["island", "canyon", "doctor", "raincoat", "chronicle"]) {
+    const top10 = engine.getTopNeighbors(sample, 10, null, { nounsOnly: true, hsScopeOnly: true });
+    assert.equal(top10.length, 10, `Expected 10 HS neighbors for ${sample}`);
+    assert.ok(top10.every((n) => engine.isInHighSchoolScope(n.word)), `Non-HS word in Top-10 of ${sample}`);
+    assert.ok(top10.every((n) => !engine.isPluralDup(n.word)), `Plural dup in Top-10 of ${sample}`);
+    assert.ok(!top10.some((n) => n.word === "dr"), `Abbreviation "dr" must not appear in Top-10 of ${sample}`);
+    assert.ok(top10.filter((n) => n.score >= 95.0).length >= 5, `Expected >=5 >=95% HS neighbors for ${sample}`);
+  }
+
+  // Residual plural normalization (organs -> organ, papers -> paper)
+  const resPlural = engine.resolveWord("organs", { preferSingular: true });
+  assert.equal(resPlural.found, true);
+  assert.equal(resPlural.word, "organ");
+
+  // AI Defender & Solver in HS-scope mode strictly stay inside HS-scope nouns
+  const islandEntry = packsData.packs.flatMap((p) => p.words).find((w) => w.word === "island");
+  const def = new AIDefender(engine, islandEntry, () => 0.3, { nounsOnly: true, hsScopeOnly: true });
+  const hints = def.generateAttemptHints(1);
+  assert.ok(hints.length >= 2);
+  assert.ok(hints.every((h) => engine.isInHighSchoolScope(h.word)), "All HS-scope AI Defender hints must be in HS scope");
+
+  const solver = new AISolver(engine, []);
+  const ded = solver.deduce(hints, { blockRootCheat: true, nounsOnly: true, hsScopeOnly: true, topK: 5 });
+  assert.ok(ded.topCandidates.every((c) => engine.isInHighSchoolScope(c.word)), "All HS-scope AI Solver candidates must be in HS scope");
+});
+
