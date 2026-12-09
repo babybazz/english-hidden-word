@@ -564,27 +564,33 @@ export class ClassroomGame {
    */
   exportVocabularyMarkdown() {
     const lines = [
-      "# English Hidden Word — 수업 어휘 복습표",
+      "# English Hidden Word — 수업 어휘 복습표 (핵심 유의어 · 문맥 연상어)",
       "",
       `총 ${this.turnHistory.length}턴 진행 | 최종 순위: ` +
         this.getLeaderboard()
           .map((t) => `${t.rank}위 ${t.name}(${t.score}점)`)
           .join(", "),
       "",
-      "| 라운드 | 출제 모둠 | 히든 워드 | 한글 뜻 | 제시된 힌트 (유사도) | 핵심 연관어 TOP 5 |",
-      "|---|---|---|---|---|---|",
+      "| 라운드 | 출제 모둠 | 히든 워드 | 한글 뜻 | 제시된 힌트 (유사도) | 핵심 유의어 (비슷한 뜻) | 문맥·장면 연상어 |",
+      "|---|---|---|---|---|---|---|",
     ];
 
     for (const turn of this.turnHistory) {
       const hintsStr = turn.hints
         .map((h) => `${h.word}(${h.score.toFixed(1)}%${h.autoRevealed ? "*" : ""})`)
         .join(", ");
-      const top5Str = turn.topNeighbors
+      const synsStr = turn.topNeighbors
+        .filter((n) => n.relationKind === "synonym")
         .slice(0, 5)
         .map((n) => `${n.word}(${n.score.toFixed(1)}%)`)
         .join(", ");
+      const assocStr = turn.topNeighbors
+        .filter((n) => n.relationKind !== "synonym")
+        .slice(0, 5)
+        .map((n) => `${n.word}(${n.score.toFixed(1)}%${n.isAntonym ? "·반의어" : ""})`)
+        .join(", ");
       lines.push(
-        `| R${turn.round} | ${turn.defenderName} | **${turn.hiddenEntry.word}** | ${turn.hiddenEntry.ko || "-"} | ${hintsStr || "-"} | ${top5Str} |`
+        `| R${turn.round} | ${turn.defenderName} | **${turn.hiddenEntry.word}** | ${turn.hiddenEntry.ko || "-"} | ${hintsStr || "-"} | ${synsStr || "-"} | ${assocStr || "-"} |`
       );
     }
 

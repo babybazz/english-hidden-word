@@ -1252,21 +1252,12 @@ class AppController {
       turn.topNeighbors
     );
 
-    // Render Top-10 Common Nouns with Click-to-Pronounce TTS
-    const grid = document.getElementById("review-neighbors-grid");
-    grid.innerHTML = "";
-    turn.topNeighbors.forEach((n, idx) => {
-      const card = document.createElement("button");
-      card.type = "button";
-      card.className = "neighbor-card speakable";
-      card.title = `${n.word} 영어 발음 듣기`;
-      card.innerHTML = `
-        <span><span style="color:var(--text-muted); font-size:0.8rem;">#${idx + 1}</span> ${escapeHtml(n.word)} 🔊</span>
-        <span class="neighbor-pct color-${n.tier}">${n.score.toFixed(1)}%</span>
-      `;
-      card.addEventListener("click", () => this.tts.speak(n.word));
-      grid.appendChild(card);
-    });
+    // Render Top-10 Common Nouns split cleanly into Synonyms vs Context Associations
+    this._renderCategorizedNeighbors(
+      document.getElementById("review-neighbors-grid"),
+      turn.topNeighbors,
+      (n) => this.tts.speak(n.word)
+    );
 
     document.getElementById("review-attempts-log").innerHTML = turn.attemptResults
       .map((ar) => {
@@ -1286,6 +1277,47 @@ class AppController {
     document.getElementById("btn-next-turn").textContent = isLastTurn
       ? "최종 결과 및 어휘 복습표 보기 →"
       : "다음 모둠 차례로 →";
+  }
+
+  _renderCategorizedNeighbors(container, neighbors, onCardClick) {
+    container.innerHTML = "";
+    if (!neighbors || neighbors.length === 0) return;
+
+    const indexed = neighbors.map((n, idx) => ({ ...n, rankIdx: idx + 1 }));
+    const synonyms = indexed.filter((n) => n.relationKind === "synonym");
+    const associations = indexed.filter((n) => n.relationKind !== "synonym");
+
+    const buildGroup = (title, badgeClass, items) => {
+      if (items.length === 0) return;
+      const group = document.createElement("div");
+      group.className = "neighbor-group";
+
+      const header = document.createElement("div");
+      header.className = "neighbor-group-header";
+      header.innerHTML = `<span class="neighbor-group-badge ${badgeClass}">${title}</span><span style="font-size:0.78rem; color:var(--text-muted);">${items.length}개</span>`;
+      group.appendChild(header);
+
+      const grid = document.createElement("div");
+      grid.className = "neighbors-grid";
+      items.forEach((n) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = `neighbor-card speakable ${n.relationKind === "synonym" ? "kind-synonym" : "kind-association"}`;
+        card.title = `${n.word} 영어 발음 듣기`;
+        const antHtml = n.isAntonym ? '<span class="antonym-tag">반의어</span>' : "";
+        card.innerHTML = `
+          <span><span style="color:var(--text-muted); font-size:0.78rem;">#${n.rankIdx}</span> ${escapeHtml(n.word)}${antHtml} 🔊</span>
+          <span class="neighbor-pct color-${n.tier}">${n.score.toFixed(1)}%</span>
+        `;
+        card.addEventListener("click", () => onCardClick(n));
+        grid.appendChild(card);
+      });
+      group.appendChild(grid);
+      container.appendChild(group);
+    };
+
+    buildGroup("핵심 유의어 · 비슷한 뜻", "syn", synonyms);
+    buildGroup("문맥 · 장면 연상어", "assoc", associations);
   }
 
   _renderGameOverStage() {
@@ -1322,9 +1354,15 @@ class AppController {
         const hints = turn.hints
           .map((h) => `${escapeHtml(h.word)} (${h.score.toFixed(1)}%${h.autoRevealed ? "*" : ""})`)
           .join(", ");
-        const top5 = turn.topNeighbors
+        const syns = turn.topNeighbors
+          .filter((n) => n.relationKind === "synonym")
           .slice(0, 5)
-          .map((n) => `${escapeHtml(n.word)} (${n.score.toFixed(1)}%)`)
+          .map((n) => `<strong>${escapeHtml(n.word)}</strong> (${n.score.toFixed(1)}%)`)
+          .join(", ");
+        const assocs = turn.topNeighbors
+          .filter((n) => n.relationKind !== "synonym")
+          .slice(0, 5)
+          .map((n) => `${escapeHtml(n.word)} (${n.score.toFixed(1)}%${n.isAntonym ? "·반의어" : ""})`)
           .join(", ");
         return `
           <tr>
@@ -1333,7 +1371,8 @@ class AppController {
             <td><strong>${escapeHtml(turn.hiddenEntry.word)}</strong></td>
             <td>${escapeHtml(turn.hiddenEntry.ko || "-")}</td>
             <td>${hints || "-"}</td>
-            <td>${top5}</td>
+            <td>${syns || "-"}</td>
+            <td>${assocs || "-"}</td>
           </tr>
         `;
       })
@@ -1569,18 +1608,14 @@ class AppController {
         <div class="reveal-ko" style="font-size:1rem;">${escapeHtml(st.entry.ko || "")}</div>
         <div class="reveal-def" style="margin-bottom:0; font-size:0.88rem;">${escapeHtml(st.entry.def || "")}</div>
       </div>
-      <div class="neighbors-grid" id="solo-review-neighbors"></div>
+      <div class="neighbor-split-wrap" id="solo-review-neighbors"></div>
     `;
     rev.querySelector("#btn-solo-speak-ans").addEventListener("click", () => this.tts.speak(st.entry.word));
-    const ng = rev.querySelector("#solo-review-neighbors");
-    for (const n of top8) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "neighbor-card speakable";
-      btn.innerHTML = `<span>${escapeHtml(n.word)} 🔊</span><span class="neighbor-pct color-${n.tier}">${n.score.toFixed(1)}%</span>`;
-      btn.addEventListener("click", () => this.tts.speak(n.word));
-      ng.appendChild(btn);
-    }
+    this._renderCategorizedNeighbors(
+      rev.querySelector("#solo-review-neighbors"),
+      top8,
+      (n) => this.tts.speak(n.word)
+    );
     rev.classList.remove("hidden");
   }
 
@@ -1847,21 +1882,10 @@ class AppController {
     }
 
     const top10 = this.engine.getTopNeighbors(resA.word, 10, null, { nounsOnly, hsScopeOnly });
-    top10El.innerHTML = "";
-    top10.forEach((n, idx) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "neighbor-card speakable";
-      btn.innerHTML = `
-        <span><span style="color:var(--text-muted); font-size:0.78rem;">#${idx + 1}</span> ${escapeHtml(n.word)} 🔊</span>
-        <span class="neighbor-pct color-${n.tier}">${n.score.toFixed(1)}%</span>
-      `;
-      btn.addEventListener("click", () => {
-        this.tts.speak(n.word);
-        document.getElementById("sandbox-word-b").value = n.word;
-        this._runSandbox();
-      });
-      top10El.appendChild(btn);
+    this._renderCategorizedNeighbors(top10El, top10, (n) => {
+      this.tts.speak(n.word);
+      document.getElementById("sandbox-word-b").value = n.word;
+      this._runSandbox();
     });
 
     if (!resB.found) {

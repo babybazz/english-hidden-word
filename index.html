@@ -466,9 +466,9 @@
             </div>
 
             <div>
-              <h3 class="panel-title" style="font-size:1.08rem;">어휘 확장: 의미 유사도 TOP 10 연관 영단어</h3>
-              <p class="panel-desc">각 카드를 클릭하면 원어민 영어 발음을 바로 들을 수 있습니다.</p>
-              <div id="review-neighbors-grid" class="neighbors-grid"></div>
+              <h3 class="panel-title" style="font-size:1.08rem;">어휘 확장: 핵심 유의어 & 문맥 연상어 TOP 10</h3>
+              <p class="panel-desc">비슷한 뜻의 유의어와 함께 쓰이는 문맥 연상어를 구분해 정리했습니다. 카드를 클릭하면 원어민 발음이 재생됩니다.</p>
+              <div id="review-neighbors-grid" class="neighbor-split-wrap"></div>
             </div>
           </div>
 
@@ -489,7 +489,7 @@
           <div class="panel-header">
             <div>
               <h2 class="panel-title">최종 결과 및 수업 어휘 복습표</h2>
-              <p class="panel-desc">모든 라운드가 종료되었습니다! 아래 복습표를 인쇄하거나 복사해 학생들에게 공유하세요.</p>
+              <p class="panel-desc">모든 라운드가 종료되었습니다! 핵심 유의어와 문맥 연상어가 정리된 복습표를 인쇄하거나 복사해 공유하세요.</p>
             </div>
             <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
               <button id="btn-print-recap" class="btn btn-primary" type="button">복습지 인쇄 (A4)</button>
@@ -500,7 +500,7 @@
 
           <div id="gameover-podium" class="podium-grid"></div>
 
-          <h3 class="panel-title" style="font-size:1.1rem; margin-bottom:12px;">오늘의 영어 어휘 정리</h3>
+          <h3 class="panel-title" style="font-size:1.1rem; margin-bottom:12px;">오늘의 영어 어휘 정리 (유의어 · 연상어 분리)</h3>
           <div class="recap-table-wrap">
             <table class="recap-table">
               <thead>
@@ -510,7 +510,8 @@
                   <th>히든 워드</th>
                   <th>한글 뜻</th>
                   <th>제출 힌트 (유사도)</th>
-                  <th>핵심 연관 영단어 TOP 5</th>
+                  <th>핵심 유의어 (비슷한 뜻)</th>
+                  <th>문맥·장면 연상어</th>
                 </tr>
               </thead>
               <tbody id="gameover-recap-tbody"></tbody>
@@ -706,7 +707,7 @@
               두 영단어를 입력하고 측정을 누르면 유사도와 3축 해설·TOP 10 명사가 표시됩니다.
             </div>
             <div id="sandbox-axes" style="margin-bottom:12px;"></div>
-            <div id="sandbox-top10" class="neighbors-grid"></div>
+            <div id="sandbox-top10" class="neighbor-split-wrap"></div>
           </div>
 
           <div class="panel">

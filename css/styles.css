@@ -1033,6 +1033,63 @@ button {
   margin-top: 12px;
 }
 
+.neighbor-split-wrap {
+  display: grid;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.neighbor-group {
+  display: grid;
+  gap: 8px;
+}
+
+.neighbor-group .neighbors-grid {
+  margin-top: 0;
+}
+
+.neighbor-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.neighbor-group-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.neighbor-group-badge.syn {
+  background: rgba(212, 168, 67, 0.16);
+  border: 1px solid rgba(212, 168, 67, 0.45);
+  color: var(--accent-gold-text);
+}
+
+.neighbor-group-badge.assoc {
+  background: rgba(96, 165, 250, 0.14);
+  border: 1px solid rgba(96, 165, 250, 0.38);
+  color: var(--text-primary);
+}
+
+.antonym-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  margin-left: 4px;
+  border-radius: 4px;
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--danger);
+}
+
 .neighbor-card {
   display: flex;
   justify-content: space-between;
@@ -1042,6 +1099,14 @@ button {
   background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   font-weight: 600;
+}
+
+.neighbor-card.kind-synonym {
+  border-left: 3px solid var(--accent-gold);
+}
+
+.neighbor-card.kind-association {
+  border-left: 3px solid rgba(96, 165, 250, 0.65);
 }
 
 .neighbor-pct {

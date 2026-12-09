@@ -1072,7 +1072,7 @@ export class SimilarityEngine {
       return {
         ok: false,
         code: "OUT_OF_HS_SCOPE",
-        message: `고교 표준 어휘 범위(CEFR A1–C1 · Oxford 5000 · NGSL/NAWL) 밖의 단어입니다: "${word}". 고교 필수·수능 범위 단어를 입력해 주세요!`,
+        message: `고교 표준 어휘 범위(CEFR A1–C1 · Oxford 5000 · NGSL/NAWL) 밖의 단어입니다: "${word}". 고교 표준 범위의 영어 단어를 입력해 주세요!`,
       };
     }
 
@@ -1116,6 +1116,58 @@ export class SimilarityEngine {
   }
 
   /**
+   * Classify a related word into "synonym" (substitutable / same-class near-synonym)
+   * vs "association" (contextual / scene / topic / antonym partner) using WordNet lexical
+   * syn/ant links + ConceptNet typed relations + independent semantic vs context axes.
+   * Does NOT alter similarity scores.
+   */
+  getLexicalRole(hiddenWord, candidateWord, axes = null) {
+    const h = this.sanitize(hiddenWord);
+    const w = this.sanitize(candidateWord);
+    const hIdx = this.wordToIdx.get(h);
+    const wIdx = this.wordToIdx.get(w);
+    const wn = this.wordnet;
+
+    if (wn && hIdx !== undefined && wIdx !== undefined) {
+      const antA = wn.ant && wn.ant[String(hIdx)];
+      const antB = wn.ant && wn.ant[String(wIdx)];
+      if ((antA && antA.includes(wIdx)) || (antB && antB.includes(hIdx))) {
+        return { relationKind: "association", isAntonym: true };
+      }
+
+      const synA = wn.syn && wn.syn[String(hIdx)];
+      const synB = wn.syn && wn.syn[String(wIdx)];
+      if ((synA && synA.includes(wIdx)) || (synB && synB.includes(hIdx))) {
+        return { relationKind: "synonym", isAntonym: false };
+      }
+    }
+
+    const ax = axes || {};
+    if (ax.cnRelLabel === "유의·상위 개념") {
+      return { relationKind: "synonym", isAntonym: false };
+    }
+    if (
+      ax.cnRelLabel === "부분·구성 관계" ||
+      ax.cnRelLabel === "용도·기능 관계" ||
+      ax.cnRelLabel === "장소·장면 공생" ||
+      ax.cnRelLabel === "원인·결과 관계"
+    ) {
+      return { relationKind: "association", isAntonym: false };
+    }
+
+    // Sibling-synset close synonyms (e.g. empathy-compassion, raincoat-overcoat, journey-voyage)
+    // Avoid broad same-domain leakage (e.g. raincoat-pajamas) by requiring semantic >= 95 or specific sharedConcept + >= 92
+    if (
+      (ax.semantic >= 95 && ax.semantic >= (ax.context ?? 0)) ||
+      (ax.semantic >= 92 && ax.sharedConcept && ax.semantic >= (ax.context ?? 0) + 2)
+    ) {
+      return { relationKind: "synonym", isAntonym: false };
+    }
+
+    return { relationKind: "association", isAntonym: false };
+  }
+
+  /**
    * Return top-K stem-deduplicated valid associates (common singular primary nouns when nounsOnly=true).
    */
   getTopNeighbors(hiddenWord, k = 10, excludeSet = null, { nounsOnly = true, hsScopeOnly = false } = {}) {
@@ -1144,12 +1196,16 @@ export class SimilarityEngine {
       if (seen.some((prev) => this.isRootCheat(prev, w))) continue;
 
       const score = this.calibrateCosine(cosines[idx], profile.anchorsX);
+      const axes = this.analyzeThreeAxes(h, w, score, profile);
+      const lexical = this.getLexicalRole(h, w, axes);
       results.push({
         word: w,
         score,
         rawCosine: Math.round(cosines[idx] * 10000) / 10000,
         tier: this.getHeatTier(score),
-        axes: this.analyzeThreeAxes(h, w, score, profile),
+        axes,
+        relationKind: lexical.relationKind,
+        isAntonym: lexical.isAntonym,
       });
       seen.push(w);
       if (results.length >= k) break;

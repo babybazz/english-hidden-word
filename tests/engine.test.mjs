@@ -311,3 +311,22 @@ test("v3.6 Objective High-School Scope (CEFR-J + Oxford 5000 + NGSL/NAWL) filter
   assert.ok(ded.topCandidates.every((c) => engine.isInHighSchoolScope(c.word)), "All HS-scope AI Solver candidates must be in HS scope");
 });
 
+test("v3.6.1 Review TOP-10 cleanly separates Synonyms vs Context Associations with Antonym guard", () => {
+  const docTop = engine.getTopNeighbors("doctor", 10, null, { nounsOnly: true, hsScopeOnly: true });
+  const docSyns = docTop.filter((n) => n.relationKind === "synonym").map((n) => n.word);
+  const docAssocs = docTop.filter((n) => n.relationKind === "association").map((n) => n.word);
+  assert.ok(docSyns.includes("physician"), `Expected physician in doctor synonyms, got: ${docSyns}`);
+  assert.ok(docAssocs.includes("nurse") || docAssocs.includes("medicine"), `Expected nurse/medicine in doctor associations, got: ${docAssocs}`);
+
+  const wealthTop = engine.getTopNeighbors("wealth", 10, null, { nounsOnly: true, hsScopeOnly: true });
+  const povertyItem = wealthTop.find((n) => n.word === "poverty");
+  assert.ok(povertyItem, "Expected poverty in wealth top-10");
+  assert.equal(povertyItem.relationKind, "association", "Antonym poverty must never be labeled as synonym");
+  assert.equal(povertyItem.isAntonym, true, "Expected isAntonym=true for wealth-poverty");
+
+  const volTop = engine.getTopNeighbors("volcano", 10, null, { nounsOnly: true, hsScopeOnly: true });
+  const lavaItem = volTop.find((n) => n.word === "lava");
+  assert.ok(lavaItem && lavaItem.relationKind === "association", "volcano-lava should be association");
+});
+
+
