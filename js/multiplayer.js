@@ -524,7 +524,7 @@ export class OnlineRoomManager {
       initialPieces: Number(this.roomSettings.initialPieces ?? 2),
       nounsOnly: true,
       blockProperNouns: true,
-      blockRootCheat: true,
+      blockRootCheat: false,
       hsScopeOnly: Boolean(this.roomSettings.hsScopeOnly),
       broadcastRankings: this.players.length >= 4,
     });

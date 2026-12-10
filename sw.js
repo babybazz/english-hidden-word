@@ -2,7 +2,7 @@
  * Service Worker for offline classroom resilience (caches v3.0 3-axis embeddings, WordNet graph, and app shell).
  */
 
-const CACHE_NAME = "english-hidden-word-v5.1.0";
+const CACHE_NAME = "english-hidden-word-v5.2.0";
 const CORE_ASSETS = [
   "./",
   "./index.html",

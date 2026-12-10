@@ -1087,7 +1087,7 @@ export class SimilarityEngine {
     hiddenWord,
     rawHint,
     {
-      blockRootCheat = true,
+      blockRootCheat = false,
       nounsOnly = true,
       blockProperNouns = true,
       hsScopeOnly = false,
@@ -1257,9 +1257,14 @@ export class SimilarityEngine {
   }
 
   /**
-   * Return top-K stem-deduplicated valid associates (common singular primary nouns when nounsOnly=true).
+   * Return top-K valid associates (common singular primary nouns when nounsOnly=true).
    */
-  getTopNeighbors(hiddenWord, k = 10, excludeSet = null, { nounsOnly = true, hsScopeOnly = false } = {}) {
+  getTopNeighbors(
+    hiddenWord,
+    k = 10,
+    excludeSet = null,
+    { nounsOnly = true, hsScopeOnly = false, blockRootCheat = false } = {}
+  ) {
     const profile = this.getProfile(hiddenWord, { nounsOnly, hsScopeOnly });
     const h = profile.hiddenWord;
     const cosines = profile.cosines;
@@ -1281,7 +1286,7 @@ export class SimilarityEngine {
     for (const idx of candidates) {
       const w = this.words[idx];
       if (excludeSet && excludeSet.has(w)) continue;
-      if (this.isRootCheat(h, w)) continue;
+      if (blockRootCheat && this.isRootCheat(h, w)) continue;
       if (seen.some((prev) => this.isRootCheat(prev, w))) continue;
 
       const score = this.calibrateCosine(cosines[idx], profile.anchorsX);
@@ -1311,7 +1316,7 @@ export class SimilarityEngine {
     maxScore,
     excludeSet = null,
     limit = 25,
-    { nounsOnly = true, hsScopeOnly = false } = {}
+    { nounsOnly = true, hsScopeOnly = false, blockRootCheat = false } = {}
   ) {
     const profile = this.getProfile(hiddenWord, { nounsOnly, hsScopeOnly });
     const h = profile.hiddenWord;
@@ -1326,7 +1331,7 @@ export class SimilarityEngine {
       if (cosines[i] < cut) continue;
       const w = this.words[i];
       if (excludeSet && excludeSet.has(w)) continue;
-      if (this.isRootCheat(h, w)) continue;
+      if (blockRootCheat && this.isRootCheat(h, w)) continue;
 
       const score = this.calibrateCosine(cosines[i], profile.anchorsX);
       if (score >= minScore && score <= maxScore) {

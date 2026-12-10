@@ -1980,7 +1980,7 @@ class AppController {
     if (!raw) return;
 
     const res = this.engine.evaluateHint(st.entry.word, raw, {
-      blockRootCheat: true,
+      blockRootCheat: false,
       nounsOnly: true,
       hsScopeOnly: Boolean(st.hsScopeOnly),
       allowExtendedInput: true,
@@ -2041,7 +2041,7 @@ class AppController {
   _runSoloAISolverGuess() {
     const st = this.soloDefendState;
     const result = this.aiSolver.deduce(st.hints, {
-      blockRootCheat: true,
+      blockRootCheat: false,
       nounsOnly: true,
       hsScopeOnly: Boolean(st.hsScopeOnly),
       topK: 4,
@@ -2186,7 +2186,6 @@ class AppController {
     }
 
     const sc = this.engine.scoreWords(resA.word, resB.word, { nounsOnly, hsScopeOnly });
-    const cheat = resA.word !== resB.word && this.engine.isRootCheat(resA.word, resB.word);
     const notNounWarn = nounsOnly && !this.engine.isNoun(resB.word);
     const properWarn = nounsOnly && this.engine.isProperNoun(resB.word);
     const hsWarn = hsScopeOnly && !this.engine.isInHighSchoolScope(resB.word);
@@ -2198,7 +2197,6 @@ class AppController {
       <span style="color:var(--text-secondary); margin-left:6px;">#${sc.rank.toLocaleString()}위 · ${escapeHtml(sc.pos.primaryLabel)}</span>
       ${notNounWarn ? ' · <span class="badge badge-danger" style="padding:1px 6px;">명사만 가능</span>' : ""}
       ${properWarn ? ' · <span class="badge badge-danger" style="padding:1px 6px;">고유명사 제외</span>' : ""}
-      ${cheat ? ' · <span class="badge badge-danger" style="padding:1px 6px;">어근 중복 차단</span>' : ""}
     `;
 
     const ax = sc.axes;

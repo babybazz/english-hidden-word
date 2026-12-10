@@ -124,7 +124,7 @@ export class AISolver {
     this.previousGuesses.clear();
   }
 
-  deduce(observedHints, { blockRootCheat = true, nounsOnly = true, hsScopeOnly = false, topK = 5 } = {}) {
+  deduce(observedHints, { blockRootCheat = false, nounsOnly = true, hsScopeOnly = false, topK = 5 } = {}) {
     if (!observedHints || observedHints.length === 0) {
       return { guess: null, topCandidates: [], reasoning: "힌트가 아직 없어 추리할 수 없습니다." };
     }

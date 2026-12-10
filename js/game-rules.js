@@ -27,7 +27,7 @@ export const RULE_PRESETS = Object.freeze({
     initialPieces: 2,
     nounsOnly: true,
     blockProperNouns: true,
-    blockRootCheat: true,
+    blockRootCheat: false,
     hsScopeOnly: true,
     broadcastRankings: true,
   }),
@@ -43,7 +43,7 @@ export const RULE_PRESETS = Object.freeze({
     initialPieces: 2,
     nounsOnly: true,
     blockProperNouns: true,
-    blockRootCheat: true,
+    blockRootCheat: false,
     hsScopeOnly: true,
     broadcastRankings: true,
   }),
@@ -98,7 +98,7 @@ export class ClassroomGame {
       maxHintsPerAttempt: config.maxHintsPerAttempt ?? 10,
       hintTimeSec: config.hintTimeSec ?? 180,
       guessTimeSec: config.guessTimeSec ?? 60,
-      blockRootCheat: config.blockRootCheat ?? true,
+      blockRootCheat: config.blockRootCheat ?? false,
       nounsOnly: config.nounsOnly ?? true,
       blockProperNouns: config.blockProperNouns ?? true,
       hsScopeOnly: config.hsScopeOnly ?? true,
@@ -352,6 +352,7 @@ export class ClassroomGame {
     const topPool = this.engine.getTopNeighbors(this.currentTurn.hiddenEntry.word, 16, usedSet, {
       nounsOnly: this.config.nounsOnly,
       hsScopeOnly: this.config.hsScopeOnly,
+      blockRootCheat: this.config.blockRootCheat,
     });
     const band95 = topPool.filter(
       (n) => n.score >= GAME_CONSTANTS.TRIGGER_THRESHOLD && n.score <= 99.4
@@ -509,7 +510,11 @@ export class ClassroomGame {
       this.currentTurn.hiddenEntry.word,
       10,
       null,
-      { nounsOnly: this.config.nounsOnly, hsScopeOnly: this.config.hsScopeOnly }
+      {
+        nounsOnly: this.config.nounsOnly,
+        hsScopeOnly: this.config.hsScopeOnly,
+        blockRootCheat: this.config.blockRootCheat,
+      }
     );
     this.turnHistory.push(this.currentTurn);
     this.phase = "TURN_REVIEW";

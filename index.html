@@ -630,8 +630,8 @@
                 <input id="cfg-round2-double" type="checkbox" checked />
               </label>
               <label class="toggle-row">
-                <span><strong>어근·합성어 반칙 차단</strong></span>
-                <input id="cfg-block-cheat" type="checkbox" checked />
+                <span><strong>정답 포함 단어 차단 (선택)</strong></span>
+                <input id="cfg-block-cheat" type="checkbox" />
               </label>
               <label class="toggle-row">
                 <span><strong>생활동·감옥동 순위 표시</strong></span>
@@ -1206,10 +1206,10 @@
             <div class="guide-step-num">VALIDATION · 힌트 허용 및 금지</div>
             <h3>허용 · 차단 규칙</h3>
             <p style="margin-bottom:10px;">
-              <strong>허용:</strong> 영어 일반 명사 (유의어, 관련 문맥·연상어, <strong>반의어 모두 허용</strong>, 다의어의 모든 의미 유효)
+              <strong>허용:</strong> 영어 일반 명사 (유의어, 관련 문맥·연상어, <strong>반의어</strong>, 다의어, <strong>정답에 일부가 포함된 단어 포함</strong> — 예: <code>raincoat</code>에 <code>coat</code>·<code>rain</code> 허용)
             </p>
             <p>
-              <strong>자동 차단 (횟수 차감 없음):</strong> 사전에 없는 단어·오타, 형용사·동사·부사, 고유명사(인명·지명·브랜드), 중복 단어, 정답 자체 및 어근·철자가 포함된 합성어·파생어
+              <strong>자동 차단 (횟수 차감 없음):</strong> 사전에 없는 단어·오타, 형용사·동사·부사, 고유명사(인명·지명·브랜드), 중복 단어, 정답 단어 자체(복수형 포함)
             </p>
           </div>
         </div>
