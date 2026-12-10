@@ -133,8 +133,8 @@ export class SimilarityEngine {
     this.vectors = null;
     this.invNorms = null;
 
-    // Axis 2: Contextual Co-occurrence space
-    this.ctxDims = 96;
+    // Axis 2: Contextual Co-occurrence & Human Association space
+    this.ctxDims = 128;
     this.ctxVectors = null; // Int8Array (N * ctxDims)
     this.ctxInvNorms = null; // Float32Array (N)
 
@@ -200,7 +200,7 @@ export class SimilarityEngine {
     const words = vocabData.words;
     const count = words.length;
     const semDims = Number(vocabData.semanticDims || vocabData.dims || 128);
-    const ctxDims = Number(vocabData.contextDims || 96);
+    const ctxDims = Number(vocabData.contextDims || 128);
 
     if (semInt8.length !== count * semDims) {
       throw new Error(
@@ -372,6 +372,7 @@ export class SimilarityEngine {
     let directLink = false;
     let cnRelCode = null;
     let cnRelLabel = null;
+    let haTier = 0;
 
     if (this.wordnet && idxA !== undefined && idxB !== undefined) {
       const domIdA = this.wordnet.domains[idxA] || 0;
@@ -391,6 +392,25 @@ export class SimilarityEngine {
           if (cnFlat[k] === idxB) {
             cnRelCode = cnFlat[k + 1];
             cnRelLabel = CN_RELATION_KO[cnRelCode] || "핵심 인간 연상";
+            break;
+          }
+        }
+      }
+
+      const haFlatA = this.wordnet.ha && this.wordnet.ha[String(idxA)];
+      if (haFlatA) {
+        for (let k = 0; k < haFlatA.length; k += 2) {
+          if (haFlatA[k] === idxB) {
+            haTier = Math.max(haTier, haFlatA[k + 1] || 0);
+            break;
+          }
+        }
+      }
+      const haFlatB = this.wordnet.ha && this.wordnet.ha[String(idxB)];
+      if (haFlatB) {
+        for (let k = 0; k < haFlatB.length; k += 2) {
+          if (haFlatB[k] === idxA) {
+            haTier = Math.max(haTier, haFlatB[k + 1] || 0);
             break;
           }
         }
@@ -422,6 +442,7 @@ export class SimilarityEngine {
       directLink,
       cnRelCode,
       cnRelLabel,
+      haTier,
     };
   }
 
@@ -466,15 +487,15 @@ export class SimilarityEngine {
       context = Math.round(Math.max(1, Math.min(99, calibratedScore * 0.94)));
     }
 
-    // Axis 3 (Relational Structure): ConceptNet typed links + WordNet direct links + hypernym taxonomy
+    // Axis 3 (Relational Structure): Human Free-Association + ConceptNet + WordNet taxonomy
     const s = Math.max(0, Math.min(100, calibratedScore));
     let relational;
-    if (rel.directLink && rel.cnRelLabel) {
+    if (rel.haTier >= 3 || (rel.directLink && rel.cnRelLabel)) {
       relational = Math.round(Math.min(99, Math.max(88, s * 0.52 + 48)));
-    } else if (rel.cnRelLabel) {
-      relational = Math.round(Math.min(97, Math.max(76, s * 0.55 + 42)));
-    } else if (rel.directLink) {
-      relational = Math.round(Math.min(98, Math.max(82, s * 0.55 + 45)));
+    } else if (rel.haTier === 2 || rel.cnRelLabel) {
+      relational = Math.round(Math.min(97, Math.max(78, s * 0.55 + 42)));
+    } else if (rel.haTier === 1 || rel.directLink) {
+      relational = Math.round(Math.min(96, Math.max(72, s * 0.55 + 40)));
     } else if (rel.sharedConcept) {
       relational = Math.round(Math.min(96, s * 0.52 + rel.sharedDepthScore * 44));
     } else if (rel.sameDomain) {
@@ -483,7 +504,7 @@ export class SimilarityEngine {
       relational = Math.round(Math.max(1, Math.min(78, s * 0.52)));
     }
 
-    // Generate broadcast-authentic Korean 1-sentence commentary from real 3-axis + ConceptNet relation
+    // Generate natural Korean 1-sentence commentary from 3-axis + human association
     let summary = "";
     const ctxMinusSem = context - semantic;
     const semMinusCtx = semantic - context;
@@ -491,6 +512,8 @@ export class SimilarityEngine {
     if (s >= 90) {
       if (rel.cnRelLabel) {
         summary = `[${rel.cnRelLabel}]로 직접 연결된 아주 가까운 핵심 연관어입니다.`;
+      } else if (rel.haTier >= 2) {
+        summary = "사람들이 가장 먼저 떠올리는 매우 강력한 핵심 연상어입니다.";
       } else if (rel.directLink) {
         summary = "의미와 문맥, 관계가 모두 최상위로 맞닿은 핵심 연관어입니다.";
       } else if (rel.sharedConcept) {
@@ -504,6 +527,8 @@ export class SimilarityEngine {
       if (rel.cnRelLabel) {
         const extra = ctxMinusSem >= 14 ? " 같은 장면에서도 자주 함께 쓰입니다." : "";
         summary = `[${rel.cnRelLabel}]로 이어지는 연관 단어입니다.${extra}`;
+      } else if (rel.haTier >= 1) {
+        summary = "같은 상황이나 주제에서 자연스럽게 함께 떠오르는 연상어입니다.";
       } else if (ctxMinusSem >= 16) {
         summary = "뜻 자체는 다르지만 같은 장면이나 문맥에서 자주 함께 등장하는 단어입니다.";
       } else if (semMinusCtx >= 16) {
@@ -543,7 +568,7 @@ export class SimilarityEngine {
       relational,
       sharedConcept: rel.sharedConcept,
       cnRelLabel: rel.cnRelLabel,
-      directLink: rel.directLink || Boolean(rel.cnRelLabel),
+      directLink: rel.directLink || Boolean(rel.cnRelLabel) || rel.haTier >= 2,
       domainA: rel.domainA,
       domainB: rel.domainB,
       sameDomain: rel.sameDomain,
@@ -761,10 +786,10 @@ export class SimilarityEngine {
       }
     }
 
-    // Preserve identical percentile curve when active candidate pool is High-School Scope (~4.5K) vs Full 28K (~16.6K)
-    const idxMidLow = hsScopeOnly ? Math.min(Math.floor(n * 0.045), 220) : Math.min(449, n - 1);
-    const idxMidHigh = hsScopeOnly ? Math.min(Math.floor(n * 0.015), 75) : Math.min(139, n - 1);
-    const idxHot = hsScopeOnly ? Math.min(18, n - 1) : Math.min(24, n - 1);
+    // Preserve identical percentile curve when active candidate pool is High-School Scope (~4.5K) vs Clean 12.5K Primary Nouns
+    const idxMidLow = hsScopeOnly ? Math.min(Math.floor(n * 0.045), 220) : Math.min(400, n - 1);
+    const idxMidHigh = hsScopeOnly ? Math.min(Math.floor(n * 0.015), 75) : Math.min(130, n - 1);
+    const idxHot = hsScopeOnly ? Math.min(18, n - 1) : Math.min(28, n - 1);
 
     const anchorsX = [
       atDesc(Math.floor(n * 0.90)),     // p10  -> 0.5%
@@ -813,14 +838,17 @@ export class SimilarityEngine {
     const hCtxOff = hIdx * ctxDims;
     const hCtxInv = hasCtx ? ctxInv[hIdx] : 0;
 
-    const wSem = hasCtx ? (this.calibration.semanticWeight ?? 0.72) : 1.0;
-    const wCtx = hasCtx ? (this.calibration.contextWeight ?? 0.28) : 0.0;
+    const wSem = hasCtx ? (this.calibration.semanticWeight ?? 0.54) : 1.0;
+    const wCtx = hasCtx ? (this.calibration.contextWeight ?? 0.46) : 0.0;
     const directBoost = this.calibration.wordnetDirectBoost ?? 0.042;
     const hyperBoost = this.calibration.wordnetHypernymBoost ?? 0.024;
     const domBoost = this.calibration.wordnetDomainBoost ?? 0.008;
     const cnBoosts = this.calibration.cnRelationBoosts || [0.042, 0.048, 0.046, 0.044, 0.042, 0.034];
+    const haLifts = this.calibration.haLifts || [0.0, 0.085, 0.155, 0.235];
+    const haFloors = this.calibration.haFloors || [0.0, 0.34, 0.44, 0.52];
+    const haRescueRate = this.calibration.haRescueRate ?? 0.65;
 
-    // Precompute WordNet + ConceptNet 5.7 lookups for hiddenWord (O(1) per candidate word!)
+    // Precompute WordNet + ConceptNet 5.7 + Human Free Association lookups for hiddenWord (O(1) per candidate!)
     const wn = this.wordnet;
     const hDom = wn ? (wn.domains[hIdx] || 0) : 0;
     const hDirectSet = new Set(wn && wn.links && wn.links[String(hIdx)] ? wn.links[String(hIdx)] : []);
@@ -829,6 +857,13 @@ export class SimilarityEngine {
       const flat = wn.cn[String(hIdx)];
       for (let k = 0; k < flat.length; k += 2) {
         hCnMap.set(flat[k], flat[k + 1]);
+      }
+    }
+    const hHaMap = new Map();
+    if (wn && wn.ha && wn.ha[String(hIdx)]) {
+      const flat = wn.ha[String(hIdx)];
+      for (let k = 0; k < flat.length; k += 2) {
+        hHaMap.set(flat[k], flat[k + 1]);
       }
     }
     const hChainMap = new Map();
@@ -864,14 +899,25 @@ export class SimilarityEngine {
 
       const baseBlend = wSem * cSem + wCtx * cCtx;
 
-      // Axis 3: WordNet + ConceptNet 5.7 Typed Relational Structure lift
+      // Axis 3: Empirical Human Association (USF+EAT) + ConceptNet 5.7 + WordNet Relational Lift
       let wnLift = 0;
       if (wn && i !== hIdx) {
+        const haTier = hHaMap.get(i) || 0;
+        let haLift = 0;
+        if (haTier > 0) {
+          const floor = haFloors[haTier] ?? 0.34;
+          const rescue = baseBlend < floor ? (floor - baseBlend) * haRescueRate : 0;
+          haLift = (haLifts[haTier] ?? 0.085) + rescue;
+        }
+
         const cnCode = hCnMap.get(i);
         if (cnCode !== undefined) {
           const relLift = cnBoosts[cnCode] ?? 0.04;
-          const sceneRescue = cnCode <= 4 && baseBlend < 0.30 ? (0.30 - baseBlend) * 0.68 : 0;
-          wnLift = relLift + sceneRescue + (hDirectSet.has(i) ? 0.014 : 0);
+          const sceneRescue = cnCode <= 4 && baseBlend < 0.30 ? (0.30 - baseBlend) * 0.55 : 0;
+          const cnTotal = relLift + sceneRescue + (hDirectSet.has(i) ? 0.014 : 0);
+          wnLift = Math.max(haLift, cnTotal) + (haTier > 0 ? 0.015 : 0);
+        } else if (haTier > 0) {
+          wnLift = haLift + (hDirectSet.has(i) ? 0.014 : 0);
         } else if (hDirectSet.has(i)) {
           wnLift = directBoost;
         } else if (baseBlend > 0.14) {

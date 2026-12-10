@@ -36,10 +36,10 @@ const uint8Pos = new Uint8Array(posBuf.buffer, posBuf.byteOffset, posBuf.byteLen
 
 const engine = new SimilarityEngine().loadFromBuffers(vocabJson, semInt8, uint8Pos, wnJson, ctxInt8);
 
-test("v3.5 SimilarityEngine loads 28K 3-Axis spaces + ConceptNet 5.7 graph & calibrates sharply", () => {
+test("v5.0 SimilarityEngine loads 28K 3-Axis + Human Association spaces & calibrates sharply", () => {
   assert.equal(engine.words.length, 28000);
   assert.equal(engine.semDims, 128);
-  assert.equal(engine.ctxDims, 96);
+  assert.equal(engine.ctxDims, 128);
   assert.equal(packsData.packs.length, 31);
   const totalPackWords = packsData.packs.reduce((acc, p) => acc + p.words.length, 0);
   assert.equal(totalPackWords, 2500);
@@ -55,6 +55,15 @@ test("v3.5 SimilarityEngine loads 28K 3-Axis spaces + ConceptNet 5.7 graph & cal
   assert.ok(med1.score >= 45.0 && med1.score <= 92.0, `Unexpected raincoat-storm: ${med1.score}`);
   assert.ok(low1.score <= 10.0, `Expected raincoat-piano <= 10%, got ${low1.score}`);
   assert.ok(low2.score <= 12.0, `Expected democracy-banana <= 12%, got ${low2.score}`);
+
+  // v5.0 Devil's Plan 3 broadcast & human-intuition regression checks
+  assert.ok(engine.scoreWords("company", "work").score >= 90.0, "company-work must be >= 90%");
+  assert.ok(engine.scoreWords("compass", "north").score >= 95.0, "compass-north must be >= 95%");
+  assert.ok(engine.scoreWords("raincoat", "umbrella").score >= 95.0, "raincoat-umbrella must be >= 95%");
+  assert.ok(engine.scoreWords("raincoat", "novel").score <= 12.0, "raincoat-novel must be <= 12%");
+  assert.ok(engine.scoreWords("movie", "director").score >= 90.0, "movie-director must be >= 90%");
+  assert.ok(engine.scoreWords("fire", "water").score >= 85.0, "fire-water must be >= 85%");
+  assert.ok(engine.scoreWords("school", "study").score >= 80.0, "school-study must be >= 80%");
 });
 
 test("v3.5 Nouns-Only + Proper-Noun filter blocks adj/adv/proper nouns AND accepts modern post-2006 nouns", () => {
