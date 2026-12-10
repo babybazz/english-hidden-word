@@ -1,6 +1,2127 @@
 {
-  "version": "4.1.0",
+  "version": "4.2.0",
   "packs": [
+    {
+      "id": "basic_food",
+      "name": "음식·식재료·음료",
+      "nameEn": "Food & Ingredients",
+      "difficulty": "입문",
+      "description": "과일, 채소, 고기, 음료, 간식 등 일상에서 매일 마주치는 먹거리 영단어",
+      "words": [
+        {
+          "word": "water",
+          "ko": "물",
+          "def": "A clear tasteless liquid essential for all living things."
+        },
+        {
+          "word": "milk",
+          "ko": "우유",
+          "def": "A nutritious white liquid produced by cows and other mammals."
+        },
+        {
+          "word": "juice",
+          "ko": "주스",
+          "def": "A drink extracted from fresh fruits or vegetables."
+        },
+        {
+          "word": "tea",
+          "ko": "차",
+          "def": "A hot or iced beverage brewed from dried leaves."
+        },
+        {
+          "word": "soda",
+          "ko": "탄산음료",
+          "def": "A sweet fizzy carbonated soft drink."
+        },
+        {
+          "word": "rice",
+          "ko": "쌀, 밥",
+          "def": "Small white or brown cereal grains eaten as a staple food."
+        },
+        {
+          "word": "flour",
+          "ko": "밀가루",
+          "def": "Fine powder ground from wheat or other grain for baking."
+        },
+        {
+          "word": "oil",
+          "ko": "기름, 식용유",
+          "def": "A smooth liquid fat used in cooking or fuel."
+        },
+        {
+          "word": "salt",
+          "ko": "소금",
+          "def": "A white mineral crystal used to season and preserve food."
+        },
+        {
+          "word": "sugar",
+          "ko": "설탕",
+          "def": "A sweet crystalline substance used to sweeten food and drinks."
+        },
+        {
+          "word": "cream",
+          "ko": "크림",
+          "def": "The thick rich fatty layer separated from milk."
+        },
+        {
+          "word": "yogurt",
+          "ko": "요거트",
+          "def": "A tangy creamy food made by fermenting milk."
+        },
+        {
+          "word": "honey",
+          "ko": "꿀",
+          "def": "A sweet golden syrup produced by bees from flower nectar."
+        },
+        {
+          "word": "vinegar",
+          "ko": "식초",
+          "def": "A sour acidic liquid used for dressing and pickling."
+        },
+        {
+          "word": "sauce",
+          "ko": "소스",
+          "def": "A flavorful liquid served with food to add moisture and taste."
+        },
+        {
+          "word": "mustard",
+          "ko": "머스타드",
+          "def": "A sharp yellow condiment made from mustard seeds."
+        },
+        {
+          "word": "spice",
+          "ko": "향신료",
+          "def": "An aromatic plant substance used to flavor food."
+        },
+        {
+          "word": "egg",
+          "ko": "달걀, 계란",
+          "def": "An oval shell-covered food laid by hens and used widely in cooking."
+        },
+        {
+          "word": "meat",
+          "ko": "고기",
+          "def": "Animal flesh prepared and eaten as food."
+        },
+        {
+          "word": "chicken",
+          "ko": "닭고기, 치킨",
+          "def": "A domestic bird raised for its meat and eggs."
+        },
+        {
+          "word": "beef",
+          "ko": "소고기",
+          "def": "Meat obtained from cattle."
+        },
+        {
+          "word": "pork",
+          "ko": "돼지고기",
+          "def": "Meat obtained from pigs."
+        },
+        {
+          "word": "ham",
+          "ko": "햄",
+          "def": "Cured or smoked meat from the upper leg of a pig."
+        },
+        {
+          "word": "bacon",
+          "ko": "베이컨",
+          "def": "Thin cured strips of pork fried crisp."
+        },
+        {
+          "word": "sausage",
+          "ko": "소시지",
+          "def": "Seasoned minced meat packed into a cylindrical casing."
+        },
+        {
+          "word": "steak",
+          "ko": "스테이크",
+          "def": "A thick slice of high-quality beef grilled or pan-seared."
+        },
+        {
+          "word": "fish",
+          "ko": "생선, 물고기",
+          "def": "A cold-blooded aquatic vertebrate eaten as seafood."
+        },
+        {
+          "word": "salmon",
+          "ko": "연어",
+          "def": "A pink-fleshed ocean and river fish prized for cooking."
+        },
+        {
+          "word": "tuna",
+          "ko": "참치",
+          "def": "A large fast-swimming ocean fish commonly canned or sliced."
+        },
+        {
+          "word": "shrimp",
+          "ko": "새우",
+          "def": "A small slender marine crustacean eaten worldwide."
+        },
+        {
+          "word": "crab",
+          "ko": "게",
+          "def": "A ten-legged crustacean with a broad shell and pincers."
+        },
+        {
+          "word": "pasta",
+          "ko": "파스타",
+          "def": "Italian wheat dough shaped into noodles or tubes and boiled."
+        },
+        {
+          "word": "burger",
+          "ko": "버거, 햄버거",
+          "def": "A grilled patty served inside a sliced round bun."
+        },
+        {
+          "word": "toast",
+          "ko": "토스트",
+          "def": "Sliced bread browned by heat until crisp."
+        },
+        {
+          "word": "cereal",
+          "ko": "시리얼",
+          "def": "A breakfast grain food typically eaten with cold milk."
+        },
+        {
+          "word": "pie",
+          "ko": "파이",
+          "def": "A baked dish with a pastry crust and sweet or savory filling."
+        },
+        {
+          "word": "pudding",
+          "ko": "푸딩",
+          "def": "A soft sweet creamy dessert."
+        },
+        {
+          "word": "candy",
+          "ko": "사탕",
+          "def": "A small sweet confection made mainly of sugar."
+        },
+        {
+          "word": "snack",
+          "ko": "간식, 과자",
+          "def": "A small portion of food eaten between regular meals."
+        },
+        {
+          "word": "lunch",
+          "ko": "점심 식사",
+          "def": "A meal eaten in the middle of the day."
+        },
+        {
+          "word": "meal",
+          "ko": "식사, 한 끼",
+          "def": "Food served and eaten at a regular sitting."
+        },
+        {
+          "word": "dessert",
+          "ko": "디저트, 후식",
+          "def": "A sweet course eaten at the end of a meal."
+        },
+        {
+          "word": "dish",
+          "ko": "요리, 접시",
+          "def": "A prepared food item or a shallow serving container."
+        },
+        {
+          "word": "feast",
+          "ko": "잔치, 만찬",
+          "def": "A large celebratory meal with abundant food."
+        },
+        {
+          "word": "picnic",
+          "ko": "소풍, 피크닉",
+          "def": "An outdoor outing where packed food is eaten on the grass."
+        },
+        {
+          "word": "curry",
+          "ko": "카레",
+          "def": "A rich spiced stew dish originating in South Asia."
+        },
+        {
+          "word": "food",
+          "ko": "음식",
+          "def": "Any nutritious substance eaten to sustain life."
+        },
+        {
+          "word": "drink",
+          "ko": "음료",
+          "def": "A liquid prepared for swallowing to quench thirst."
+        },
+        {
+          "word": "fruit",
+          "ko": "과일",
+          "def": "The sweet fleshy edible product of a tree or plant."
+        },
+        {
+          "word": "orange",
+          "ko": "오렌지",
+          "def": "A round juicy citrus fruit with bright orange peel."
+        },
+        {
+          "word": "grape",
+          "ko": "포도",
+          "def": "A small juicy berry growing in clusters on vines."
+        },
+        {
+          "word": "strawberry",
+          "ko": "딸기",
+          "def": "A sweet red heart-shaped berry dotted with tiny seeds."
+        },
+        {
+          "word": "peach",
+          "ko": "복숭아",
+          "def": "A soft fuzzy-skinned fruit with sweet juicy flesh and a stone."
+        },
+        {
+          "word": "pear",
+          "ko": "배",
+          "def": "A sweet bell-shaped orchard fruit with crisp juicy flesh."
+        },
+        {
+          "word": "cherry",
+          "ko": "체리, 버찌",
+          "def": "A small round glossy red stone fruit."
+        },
+        {
+          "word": "lemon",
+          "ko": "레몬",
+          "def": "A bright yellow oval citrus fruit with sharp sour juice."
+        },
+        {
+          "word": "mango",
+          "ko": "망고",
+          "def": "A sweet tropical fruit with fragrant golden flesh."
+        },
+        {
+          "word": "pineapple",
+          "ko": "파인애플",
+          "def": "A prickly tropical fruit with sweet bright yellow rings."
+        },
+        {
+          "word": "melon",
+          "ko": "멜론",
+          "def": "A large sweet juicy fruit with a thick rind."
+        },
+        {
+          "word": "coconut",
+          "ko": "코코넛",
+          "def": "A large hard-shelled tropical palm nut with white flesh and milk."
+        },
+        {
+          "word": "berry",
+          "ko": "베리, 열매",
+          "def": "A small juicy pulpy fruit without a hard stone."
+        },
+        {
+          "word": "vegetable",
+          "ko": "채소, 야채",
+          "def": "An edible plant part such as a root, stem, or leaf."
+        },
+        {
+          "word": "tomato",
+          "ko": "토마토",
+          "def": "A glossy red juicy fruit used widely in salads and sauces."
+        },
+        {
+          "word": "potato",
+          "ko": "감자",
+          "def": "A starchy underground tuber baked, boiled, or fried."
+        },
+        {
+          "word": "onion",
+          "ko": "양파",
+          "def": "A layered pungent bulb vegetable used in cooking."
+        },
+        {
+          "word": "garlic",
+          "ko": "마늘",
+          "def": "A strongly aromatic bulb divided into cloves for seasoning."
+        },
+        {
+          "word": "carrot",
+          "ko": "당근",
+          "def": "A crisp sweet orange root vegetable."
+        },
+        {
+          "word": "cabbage",
+          "ko": "양배추",
+          "def": "A dense round head of layered leafy green vegetables."
+        },
+        {
+          "word": "lettuce",
+          "ko": "상추, 양상추",
+          "def": "Crisp green salad leaves eaten raw."
+        },
+        {
+          "word": "cucumber",
+          "ko": "오이",
+          "def": "A long cool green crunchy vegetable."
+        },
+        {
+          "word": "corn",
+          "ko": "옥수수",
+          "def": "Tall cereal stalks bearing yellow kernels on a cob."
+        },
+        {
+          "word": "bean",
+          "ko": "콩",
+          "def": "An edible protein-rich seed growing inside pods."
+        },
+        {
+          "word": "pea",
+          "ko": "완두콩",
+          "def": "A small round sweet green seed from a pod."
+        },
+        {
+          "word": "mushroom",
+          "ko": "버섯",
+          "def": "An umbrella-shaped edible fungus used in cooking."
+        },
+        {
+          "word": "pumpkin",
+          "ko": "호박",
+          "def": "A large round orange squash associated with autumn."
+        },
+        {
+          "word": "peanut",
+          "ko": "땅콩",
+          "def": "A crunchy underground legume nut often roasted or ground."
+        },
+        {
+          "word": "nut",
+          "ko": "견과류",
+          "def": "A dry edible kernel enclosed in a hard shell."
+        },
+        {
+          "word": "herb",
+          "ko": "허브, 약초",
+          "def": "A fragrant leafy plant used for seasoning or tea."
+        },
+        {
+          "word": "grain",
+          "ko": "곡물",
+          "def": "Small hard harvested seeds of cereal crops."
+        },
+        {
+          "word": "wheat",
+          "ko": "밀",
+          "def": "A major cereal grain ground into flour for bread."
+        }
+      ]
+    },
+    {
+      "id": "basic_home_objects",
+      "name": "집·생활용품·패션",
+      "nameEn": "Home, Objects & Fashion",
+      "difficulty": "입문",
+      "description": "집 안 가구, 주방 도구, 학용품, 옷과 소지품 등 손에 잡히는 일상 명사",
+      "words": [
+        {
+          "word": "house",
+          "ko": "집, 주택",
+          "def": "A building constructed for people to live in."
+        },
+        {
+          "word": "home",
+          "ko": "집, 가정",
+          "def": "The place where a person lives and belongs."
+        },
+        {
+          "word": "room",
+          "ko": "방",
+          "def": "An enclosed living space inside a building."
+        },
+        {
+          "word": "wall",
+          "ko": "벽",
+          "def": "A vertical solid structure dividing or enclosing a space."
+        },
+        {
+          "word": "floor",
+          "ko": "바닥, 층",
+          "def": "The lower walking surface of a room."
+        },
+        {
+          "word": "ceiling",
+          "ko": "천장",
+          "def": "The upper interior surface overhead in a room."
+        },
+        {
+          "word": "roof",
+          "ko": "지붕",
+          "def": "The exterior covering on top of a building."
+        },
+        {
+          "word": "balcony",
+          "ko": "발코니, 베란다",
+          "def": "A railed platform projecting from an upper floor."
+        },
+        {
+          "word": "basement",
+          "ko": "지하실",
+          "def": "A floor of a building located below ground level."
+        },
+        {
+          "word": "garage",
+          "ko": "차고",
+          "def": "A sheltered building or space for parking a car."
+        },
+        {
+          "word": "yard",
+          "ko": "마당",
+          "def": "An open piece of ground next to a house."
+        },
+        {
+          "word": "fence",
+          "ko": "울타리",
+          "def": "A barrier of wood or wire enclosing an area."
+        },
+        {
+          "word": "gate",
+          "ko": "대문, 출입구",
+          "def": "A hinged barrier closing an opening in a wall or fence."
+        },
+        {
+          "word": "chimney",
+          "ko": "굴뚝",
+          "def": "A vertical flue carrying smoke out of a building."
+        },
+        {
+          "word": "bathroom",
+          "ko": "욕실, 화장실",
+          "def": "A room containing a bath or shower, sink, and toilet."
+        },
+        {
+          "word": "toilet",
+          "ko": "변기, 화장실",
+          "def": "A plumbing fixture for disposing of human waste."
+        },
+        {
+          "word": "shower",
+          "ko": "샤워기, 샤워",
+          "def": "A bath spray fixture that rains warm water from overhead."
+        },
+        {
+          "word": "shelf",
+          "ko": "선반",
+          "def": "A flat horizontal board mounted to hold books or objects."
+        },
+        {
+          "word": "drawer",
+          "ko": "서랍",
+          "def": "A sliding box compartment inside a desk or cabinet."
+        },
+        {
+          "word": "desk",
+          "ko": "책상",
+          "def": "A flat-topped table used for studying or office work."
+        },
+        {
+          "word": "chair",
+          "ko": "의자",
+          "def": "A separate seat with a back for one person."
+        },
+        {
+          "word": "bed",
+          "ko": "침대",
+          "def": "A piece of furniture with a mattress for sleeping."
+        },
+        {
+          "word": "sheet",
+          "ko": "시트, 종이 한 장",
+          "def": "A large rectangular cloth covering a bed, or a single piece of paper."
+        },
+        {
+          "word": "rug",
+          "ko": "러그, 깔개",
+          "def": "A small woven floor covering."
+        },
+        {
+          "word": "couch",
+          "ko": "소파, 카우치",
+          "def": "A long upholstered sofa for lounging."
+        },
+        {
+          "word": "bench",
+          "ko": "벤치, 긴 의자",
+          "def": "A long wooden or metal seat in a park or hall."
+        },
+        {
+          "word": "stove",
+          "ko": "가스레인지, 난로",
+          "def": "An appliance with burners used for cooking or heating."
+        },
+        {
+          "word": "oven",
+          "ko": "오븐",
+          "def": "An enclosed heated chamber for baking and roasting food."
+        },
+        {
+          "word": "fridge",
+          "ko": "냉장고",
+          "def": "A chilled kitchen appliance that keeps food fresh."
+        },
+        {
+          "word": "refrigerator",
+          "ko": "냉장고",
+          "def": "An electric cabinet designed to preserve food at low temperature."
+        },
+        {
+          "word": "microwave",
+          "ko": "전자레인지",
+          "def": "An electric oven that heats food rapidly with electromagnetic waves."
+        },
+        {
+          "word": "cup",
+          "ko": "컵, 잔",
+          "def": "A small open container with a handle for hot or cold drinks."
+        },
+        {
+          "word": "mug",
+          "ko": "머그컵",
+          "def": "A sturdy cylindrical cup used for coffee or tea."
+        },
+        {
+          "word": "plate",
+          "ko": "접시",
+          "def": "A flat round dish from which food is eaten."
+        },
+        {
+          "word": "bowl",
+          "ko": "그릇, 사발",
+          "def": "A deep round dish used for soup, rice, or cereal."
+        },
+        {
+          "word": "spoon",
+          "ko": "숟가락",
+          "def": "An eating utensil with a small shallow bowl at the end."
+        },
+        {
+          "word": "fork",
+          "ko": "포크",
+          "def": "A pronged eating utensil used to pick up food."
+        },
+        {
+          "word": "knife",
+          "ko": "칼, 나이프",
+          "def": "A sharp metal blade with a handle used for cutting."
+        },
+        {
+          "word": "pot",
+          "ko": "냄비",
+          "def": "A deep round metal vessel used for boiling or stewing."
+        },
+        {
+          "word": "pan",
+          "ko": "프라이팬",
+          "def": "A wide shallow metal vessel used for frying food."
+        },
+        {
+          "word": "kettle",
+          "ko": "주전자",
+          "def": "A lidded vessel with a spout used to boil water."
+        },
+        {
+          "word": "bottle",
+          "ko": "병",
+          "def": "A narrow-necked glass or plastic container for liquids."
+        },
+        {
+          "word": "jar",
+          "ko": "유리병, 단지",
+          "def": "A wide-mouthed glass container with a lid."
+        },
+        {
+          "word": "basket",
+          "ko": "바구니",
+          "def": "A woven container used to carry or store goods."
+        },
+        {
+          "word": "bucket",
+          "ko": "양동이",
+          "def": "A cylindrical open container with an arched handle."
+        },
+        {
+          "word": "vacuum",
+          "ko": "청소기, 진공",
+          "def": "A machine that cleans floors by suction, or an airless space."
+        },
+        {
+          "word": "trash",
+          "ko": "쓰레기",
+          "def": "Discarded waste items thrown away."
+        },
+        {
+          "word": "garbage",
+          "ko": "쓰레기",
+          "def": "Household waste and leftover scraps."
+        },
+        {
+          "word": "tissue",
+          "ko": "휴지, 티슈",
+          "def": "Soft disposable paper used for wiping."
+        },
+        {
+          "word": "toothbrush",
+          "ko": "칫솔",
+          "def": "A small bristled brush used to clean teeth."
+        },
+        {
+          "word": "toothpaste",
+          "ko": "치약",
+          "def": "A minty paste brushed onto teeth for cleaning."
+        },
+        {
+          "word": "shampoo",
+          "ko": "샴푸",
+          "def": "A liquid soap used for washing hair."
+        },
+        {
+          "word": "comb",
+          "ko": "빗",
+          "def": "A toothed strip used for tidying and styling hair."
+        },
+        {
+          "word": "brush",
+          "ko": "솔, 브러시",
+          "def": "A tool with bristles used for painting, cleaning, or grooming."
+        },
+        {
+          "word": "sponge",
+          "ko": "스펀지",
+          "def": "A porous absorbent pad used for washing dishes or bathing."
+        },
+        {
+          "word": "scissors",
+          "ko": "가위",
+          "def": "A handheld cutting tool with two pivoted blades."
+        },
+        {
+          "word": "tape",
+          "ko": "테이프",
+          "def": "A sticky strip used for fastening or recording."
+        },
+        {
+          "word": "rope",
+          "ko": "밧줄, 로프",
+          "def": "A thick strong cord made of twisted fibers."
+        },
+        {
+          "word": "string",
+          "ko": "끈, 실",
+          "def": "A thin twisted cord used for tying or on musical instruments."
+        },
+        {
+          "word": "wire",
+          "ko": "철사, 전선",
+          "def": "A thin flexible strand of metal conducting electricity."
+        },
+        {
+          "word": "needle",
+          "ko": "바늘",
+          "def": "A slender pointed metal tool used for sewing or injections."
+        },
+        {
+          "word": "thread",
+          "ko": "실",
+          "def": "A fine spun strand of cotton or silk used in sewing."
+        },
+        {
+          "word": "hammer",
+          "ko": "망치",
+          "def": "A heavy-headed tool used to drive nails."
+        },
+        {
+          "word": "ladder",
+          "ko": "사다리",
+          "def": "A climbing frame with rungs between two vertical rails."
+        },
+        {
+          "word": "box",
+          "ko": "상자",
+          "def": "A rigid square or rectangular storage container."
+        },
+        {
+          "word": "bag",
+          "ko": "가방, 봉지",
+          "def": "A flexible container with handles for carrying things."
+        },
+        {
+          "word": "clothes",
+          "ko": "옷, 의류",
+          "def": "Garments worn to cover and warm the body."
+        },
+        {
+          "word": "shirt",
+          "ko": "셔츠, 윗옷",
+          "def": "A sleeved garment worn on the upper body."
+        },
+        {
+          "word": "pants",
+          "ko": "바지",
+          "def": "An outer garment covering the legs from waist to ankle."
+        },
+        {
+          "word": "jeans",
+          "ko": "청바지",
+          "def": "Durable casual trousers made of denim."
+        },
+        {
+          "word": "skirt",
+          "ko": "치마",
+          "def": "A garment hanging downward from the waist."
+        },
+        {
+          "word": "dress",
+          "ko": "원피스, 드레스",
+          "def": "A one-piece garment with a bodice and skirt."
+        },
+        {
+          "word": "coat",
+          "ko": "코트, 외투",
+          "def": "A warm outer garment worn over other clothes."
+        },
+        {
+          "word": "suit",
+          "ko": "정장",
+          "def": "A matching set of jacket and trousers or skirt."
+        },
+        {
+          "word": "cap",
+          "ko": "모자, 캡",
+          "def": "A soft brimmed hat worn casually."
+        },
+        {
+          "word": "belt",
+          "ko": "벨트, 허리띠",
+          "def": "A leather or fabric strap worn around the waist."
+        },
+        {
+          "word": "ribbon",
+          "ko": "리본",
+          "def": "A narrow decorative strip of fabric tied in a bow."
+        },
+        {
+          "word": "button",
+          "ko": "단추, 버튼",
+          "def": "A small fastener on clothing or a push switch."
+        },
+        {
+          "word": "pocket",
+          "ko": "주머니",
+          "def": "A small sewn pouch inside clothing for carrying items."
+        },
+        {
+          "word": "glasses",
+          "ko": "안경",
+          "def": "A pair of corrective lenses set in a frame worn over the eyes."
+        },
+        {
+          "word": "necklace",
+          "ko": "목걸이",
+          "def": "A decorative chain or strand worn around the neck."
+        },
+        {
+          "word": "bracelet",
+          "ko": "팔찌",
+          "def": "An ornamental band worn around the wrist."
+        },
+        {
+          "word": "earring",
+          "ko": "귀걸이",
+          "def": "A piece of jewelry worn on the earlobe."
+        },
+        {
+          "word": "crown",
+          "ko": "왕관",
+          "def": "A jeweled headpiece worn by a monarch."
+        },
+        {
+          "word": "perfume",
+          "ko": "향수",
+          "def": "A fragrant liquid applied to the skin for a pleasant scent."
+        },
+        {
+          "word": "purse",
+          "ko": "지갑, 핸드백",
+          "def": "A small pouch or handbag for money and personal items."
+        },
+        {
+          "word": "book",
+          "ko": "책",
+          "def": "A bound volume of printed or written pages."
+        },
+        {
+          "word": "page",
+          "ko": "페이지, 쪽",
+          "def": "One side of a leaf in a book or notebook."
+        },
+        {
+          "word": "pen",
+          "ko": "펜, 볼펜",
+          "def": "An instrument using ink for writing or drawing."
+        },
+        {
+          "word": "pencil",
+          "ko": "연필",
+          "def": "A wooden writing stick with a graphite core."
+        },
+        {
+          "word": "ruler",
+          "ko": "자",
+          "def": "A straight marked strip used to measure length or draw lines."
+        },
+        {
+          "word": "folder",
+          "ko": "폴더, 서류철",
+          "def": "A folded cover or digital container organizing files."
+        },
+        {
+          "word": "envelope",
+          "ko": "봉투",
+          "def": "A flat folded paper cover used to seal a letter."
+        },
+        {
+          "word": "stamp",
+          "ko": "우표, 도장",
+          "def": "A small adhesive postage label or inked seal."
+        },
+        {
+          "word": "map",
+          "ko": "지도",
+          "def": "A drawn representation of land, roads, and borders."
+        },
+        {
+          "word": "globe",
+          "ko": "지구본",
+          "def": "A spherical model of Earth mounted on a stand."
+        },
+        {
+          "word": "flag",
+          "ko": "깃발, 국기",
+          "def": "A cloth banner displaying the emblem of a nation or group."
+        },
+        {
+          "word": "coin",
+          "ko": "동전",
+          "def": "A flat stamped piece of metal used as currency."
+        },
+        {
+          "word": "money",
+          "ko": "돈, 화폐",
+          "def": "A medium of exchange used to buy goods and services."
+        },
+        {
+          "word": "cash",
+          "ko": "현금",
+          "def": "Physical banknotes and coins ready for payment."
+        },
+        {
+          "word": "card",
+          "ko": "카드",
+          "def": "A stiff rectangular piece of paper or plastic for payment or greetings."
+        },
+        {
+          "word": "phone",
+          "ko": "전화기, 휴대폰",
+          "def": "A communication device used to talk or send messages."
+        },
+        {
+          "word": "computer",
+          "ko": "컴퓨터",
+          "def": "An electronic machine that processes data and runs programs."
+        },
+        {
+          "word": "laptop",
+          "ko": "노트북 컴퓨터",
+          "def": "A portable folding personal computer."
+        },
+        {
+          "word": "tablet",
+          "ko": "태블릿",
+          "def": "A flat touchscreen mobile computer."
+        },
+        {
+          "word": "screen",
+          "ko": "화면, 스크린",
+          "def": "A flat display surface showing images and text."
+        },
+        {
+          "word": "speaker",
+          "ko": "스피커, 연설자",
+          "def": "A device that plays sound aloud, or a person giving a speech."
+        },
+        {
+          "word": "microphone",
+          "ko": "마이크",
+          "def": "A device that converts voice sound into an electrical signal."
+        },
+        {
+          "word": "television",
+          "ko": "텔레비전, TV",
+          "def": "An electronic screen receiving broadcast video programs."
+        },
+        {
+          "word": "radio",
+          "ko": "라디오",
+          "def": "A device that receives audio broadcasts over airwaves."
+        },
+        {
+          "word": "cable",
+          "ko": "케이블, 전선",
+          "def": "A thick insulated bundle of wires carrying power or data."
+        },
+        {
+          "word": "toy",
+          "ko": "장난감",
+          "def": "An object made for children to play with."
+        },
+        {
+          "word": "doll",
+          "ko": "인형",
+          "def": "A small model figure of a human used as a toy."
+        },
+        {
+          "word": "kite",
+          "ko": "연",
+          "def": "A light framed sheet flown high in the wind on a string."
+        },
+        {
+          "word": "ball",
+          "ko": "공",
+          "def": "A round sphere kicked, thrown, or hit in sports."
+        },
+        {
+          "word": "paper",
+          "ko": "종이",
+          "def": "Thin flat sheets made from wood pulp for writing and printing."
+        },
+        {
+          "word": "boot",
+          "ko": "부츠, 장화",
+          "def": "A sturdy piece of footwear covering the foot and ankle."
+        },
+        {
+          "word": "sock",
+          "ko": "양말",
+          "def": "A soft knitted covering worn on the foot inside a shoe."
+        }
+      ]
+    },
+    {
+      "id": "basic_people_body",
+      "name": "가족·사람·신체·건강",
+      "nameEn": "People, Body & Health",
+      "difficulty": "입문",
+      "description": "가족, 친구, 친숙한 직업, 몸의 부위와 건강 관련 기초 명사",
+      "words": [
+        {
+          "word": "family",
+          "ko": "가족",
+          "def": "A group of parents and children living together as a unit."
+        },
+        {
+          "word": "mother",
+          "ko": "어머니",
+          "def": "A female parent."
+        },
+        {
+          "word": "father",
+          "ko": "아버지",
+          "def": "A male parent."
+        },
+        {
+          "word": "mom",
+          "ko": "엄마",
+          "def": "An affectionate everyday word for mother."
+        },
+        {
+          "word": "dad",
+          "ko": "아빠",
+          "def": "An affectionate everyday word for father."
+        },
+        {
+          "word": "parent",
+          "ko": "부모",
+          "def": "A mother or father raising a child."
+        },
+        {
+          "word": "sister",
+          "ko": "언니, 누나, 여동생",
+          "def": "A female sibling sharing the same parents."
+        },
+        {
+          "word": "brother",
+          "ko": "형, 오빠, 남동생",
+          "def": "A male sibling sharing the same parents."
+        },
+        {
+          "word": "son",
+          "ko": "아들",
+          "def": "A male child of parents."
+        },
+        {
+          "word": "daughter",
+          "ko": "딸",
+          "def": "A female child of parents."
+        },
+        {
+          "word": "baby",
+          "ko": "아기",
+          "def": "A very young infant child."
+        },
+        {
+          "word": "child",
+          "ko": "어린이, 아이",
+          "def": "A young human being between infancy and youth."
+        },
+        {
+          "word": "kid",
+          "ko": "아이",
+          "def": "An informal word for a child or young person."
+        },
+        {
+          "word": "teenager",
+          "ko": "십 대, 청소년",
+          "def": "A young person aged thirteen to nineteen."
+        },
+        {
+          "word": "adult",
+          "ko": "성인, 어른",
+          "def": "A fully grown and mature person."
+        },
+        {
+          "word": "grandfather",
+          "ko": "할아버지",
+          "def": "The father of one's mother or father."
+        },
+        {
+          "word": "grandmother",
+          "ko": "할머니",
+          "def": "The mother of one's mother or father."
+        },
+        {
+          "word": "uncle",
+          "ko": "삼촌, 아저씨",
+          "def": "The brother of one's mother or father."
+        },
+        {
+          "word": "aunt",
+          "ko": "이모, 고모",
+          "def": "The sister of one's mother or father."
+        },
+        {
+          "word": "cousin",
+          "ko": "사촌",
+          "def": "A child of one's uncle or aunt."
+        },
+        {
+          "word": "husband",
+          "ko": "남편",
+          "def": "A married man in relation to his spouse."
+        },
+        {
+          "word": "wife",
+          "ko": "아내",
+          "def": "A married woman in relation to her spouse."
+        },
+        {
+          "word": "bride",
+          "ko": "신부",
+          "def": "A woman on her wedding day."
+        },
+        {
+          "word": "couple",
+          "ko": "커플, 부부",
+          "def": "Two people paired together romantically or in marriage."
+        },
+        {
+          "word": "twin",
+          "ko": "쌍둥이",
+          "def": "One of two children born at the same birth."
+        },
+        {
+          "word": "friend",
+          "ko": "친구",
+          "def": "A person with whom one shares affection and mutual trust."
+        },
+        {
+          "word": "guest",
+          "ko": "손님",
+          "def": "A person invited to visit a home, event, or hotel."
+        },
+        {
+          "word": "host",
+          "ko": "주인, 진행자",
+          "def": "A person who receives guests or presents a show."
+        },
+        {
+          "word": "stranger",
+          "ko": "낯선 사람",
+          "def": "Someone whom one does not know."
+        },
+        {
+          "word": "crowd",
+          "ko": "군중, 인파",
+          "def": "A large densely packed gathering of people."
+        },
+        {
+          "word": "audience",
+          "ko": "관객, 청중",
+          "def": "The assembled listeners or viewers at a performance."
+        },
+        {
+          "word": "person",
+          "ko": "사람, 개인",
+          "def": "An individual human being."
+        },
+        {
+          "word": "teacher",
+          "ko": "선생님, 교사",
+          "def": "A person who educates and guides students."
+        },
+        {
+          "word": "student",
+          "ko": "학생",
+          "def": "A person studying at a school or university."
+        },
+        {
+          "word": "doctor",
+          "ko": "의사",
+          "def": "A qualified medical practitioner who treats illness."
+        },
+        {
+          "word": "nurse",
+          "ko": "간호사",
+          "def": "A healthcare professional trained to care for patients."
+        },
+        {
+          "word": "dentist",
+          "ko": "치과의사",
+          "def": "A medical specialist who treats teeth and gums."
+        },
+        {
+          "word": "patient",
+          "ko": "환자",
+          "def": "A person receiving medical care or treatment."
+        },
+        {
+          "word": "police",
+          "ko": "경찰",
+          "def": "The civil force maintaining public order and law."
+        },
+        {
+          "word": "driver",
+          "ko": "운전기사",
+          "def": "A person who operates a car, bus, or truck."
+        },
+        {
+          "word": "passenger",
+          "ko": "승객",
+          "def": "A traveler riding inside a vehicle."
+        },
+        {
+          "word": "tourist",
+          "ko": "관광객",
+          "def": "A person traveling for pleasure and sightseeing."
+        },
+        {
+          "word": "customer",
+          "ko": "고객, 손님",
+          "def": "A person who buys goods or services from a shop."
+        },
+        {
+          "word": "waiter",
+          "ko": "웨이터, 종업원",
+          "def": "A person who serves food and drinks at tables."
+        },
+        {
+          "word": "farmer",
+          "ko": "농부",
+          "def": "A person who grows crops or raises livestock."
+        },
+        {
+          "word": "baker",
+          "ko": "제빵사",
+          "def": "A person who bakes bread and pastries."
+        },
+        {
+          "word": "singer",
+          "ko": "가수",
+          "def": "A performer who sings songs professionally."
+        },
+        {
+          "word": "dancer",
+          "ko": "무용수, 댄서",
+          "def": "A performer who dances to music."
+        },
+        {
+          "word": "writer",
+          "ko": "작가",
+          "def": "A person who creates books, stories, or articles."
+        },
+        {
+          "word": "poet",
+          "ko": "시인",
+          "def": "A writer who composes poetry."
+        },
+        {
+          "word": "athlete",
+          "ko": "운동선수",
+          "def": "A person trained in physical sports and competitions."
+        },
+        {
+          "word": "winner",
+          "ko": "우승자, 승자",
+          "def": "A person or team that achieves victory."
+        },
+        {
+          "word": "leader",
+          "ko": "지도자, 리더",
+          "def": "A person who guides or directs a group."
+        },
+        {
+          "word": "boss",
+          "ko": "상사, 사장",
+          "def": "A person in charge of workers in an organization."
+        },
+        {
+          "word": "king",
+          "ko": "왕",
+          "def": "A male sovereign ruler of a kingdom."
+        },
+        {
+          "word": "queen",
+          "ko": "여왕, 왕비",
+          "def": "A female sovereign ruler or the wife of a king."
+        },
+        {
+          "word": "prince",
+          "ko": "왕자",
+          "def": "The son of a king or queen."
+        },
+        {
+          "word": "princess",
+          "ko": "공주",
+          "def": "The daughter of a king or queen."
+        },
+        {
+          "word": "hero",
+          "ko": "영웅",
+          "def": "A person admired for bravery and noble achievements."
+        },
+        {
+          "word": "pirate",
+          "ko": "해적",
+          "def": "A sea robber who attacks ships for treasure."
+        },
+        {
+          "word": "wizard",
+          "ko": "마법사",
+          "def": "A legendary sorcerer skilled in magical spells."
+        },
+        {
+          "word": "ghost",
+          "ko": "유령, 귀신",
+          "def": "The spectral spirit of a dead person in folklore."
+        },
+        {
+          "word": "angel",
+          "ko": "천사",
+          "def": "A winged spiritual messenger of goodness."
+        },
+        {
+          "word": "monster",
+          "ko": "괴물",
+          "def": "A large frightening imaginary creature."
+        },
+        {
+          "word": "body",
+          "ko": "몸, 신체",
+          "def": "The physical structure of a human or animal."
+        },
+        {
+          "word": "head",
+          "ko": "머리",
+          "def": "The upper part of the body containing the brain and face."
+        },
+        {
+          "word": "face",
+          "ko": "얼굴",
+          "def": "The front part of the head from forehead to chin."
+        },
+        {
+          "word": "eye",
+          "ko": "눈",
+          "def": "The sensory organ used for sight."
+        },
+        {
+          "word": "ear",
+          "ko": "귀",
+          "def": "The sensory organ used for hearing."
+        },
+        {
+          "word": "nose",
+          "ko": "코",
+          "def": "The facial feature used for smelling and breathing."
+        },
+        {
+          "word": "mouth",
+          "ko": "입",
+          "def": "The opening in the face used for eating and speaking."
+        },
+        {
+          "word": "lip",
+          "ko": "입술",
+          "def": "Either of the two fleshy edges framing the mouth."
+        },
+        {
+          "word": "tooth",
+          "ko": "치아, 이",
+          "def": "A hard white enamel structure in the jaw for chewing."
+        },
+        {
+          "word": "tongue",
+          "ko": "혀",
+          "def": "The muscular organ in the mouth used for tasting and speech."
+        },
+        {
+          "word": "neck",
+          "ko": "목",
+          "def": "The part of the body connecting the head to the shoulders."
+        },
+        {
+          "word": "shoulder",
+          "ko": "어깨",
+          "def": "The upper joint connecting the arm to the torso."
+        },
+        {
+          "word": "arm",
+          "ko": "팔",
+          "def": "An upper limb extending from shoulder to hand."
+        },
+        {
+          "word": "elbow",
+          "ko": "팔꿈치",
+          "def": "The bending middle joint of the arm."
+        },
+        {
+          "word": "wrist",
+          "ko": "손목",
+          "def": "The flexible joint connecting the hand and forearm."
+        },
+        {
+          "word": "hand",
+          "ko": "손",
+          "def": "The end of the arm used for grasping and holding."
+        },
+        {
+          "word": "finger",
+          "ko": "손가락",
+          "def": "One of the slender jointed digits of the hand."
+        },
+        {
+          "word": "thumb",
+          "ko": "엄지손가락",
+          "def": "The short thick inner digit of the hand."
+        },
+        {
+          "word": "chest",
+          "ko": "가슴",
+          "def": "The front upper torso enclosing the heart and lungs."
+        },
+        {
+          "word": "stomach",
+          "ko": "위, 배",
+          "def": "The internal organ that digests food."
+        },
+        {
+          "word": "knee",
+          "ko": "무릎",
+          "def": "The hinge joint in the middle of the leg."
+        },
+        {
+          "word": "ankle",
+          "ko": "발목",
+          "def": "The joint connecting the foot to the lower leg."
+        },
+        {
+          "word": "foot",
+          "ko": "발",
+          "def": "The lower extremity of the leg used for standing and walking."
+        },
+        {
+          "word": "skin",
+          "ko": "피부",
+          "def": "The protective outer layer covering the body."
+        },
+        {
+          "word": "bone",
+          "ko": "뼈",
+          "def": "The rigid calcified tissue forming the skeleton."
+        },
+        {
+          "word": "muscle",
+          "ko": "근육",
+          "def": "Fibrous tissue that contracts to produce body movement."
+        },
+        {
+          "word": "heart",
+          "ko": "심장, 마음",
+          "def": "The muscular organ that pumps blood through the body."
+        },
+        {
+          "word": "lung",
+          "ko": "폐, 허파",
+          "def": "Either of the pair of organs used for breathing."
+        },
+        {
+          "word": "brain",
+          "ko": "뇌",
+          "def": "The central nervous organ responsible for thought and memory."
+        },
+        {
+          "word": "blood",
+          "ko": "피, 혈액",
+          "def": "The red liquid circulating oxygen and nutrients in the body."
+        },
+        {
+          "word": "hair",
+          "ko": "머리카락, 털",
+          "def": "Fine threadlike strands growing from the scalp and skin."
+        },
+        {
+          "word": "beard",
+          "ko": "수염",
+          "def": "Hair growing on a man's chin and cheeks."
+        },
+        {
+          "word": "smile",
+          "ko": "미소",
+          "def": "A happy curved expression of the mouth."
+        },
+        {
+          "word": "voice",
+          "ko": "목소리",
+          "def": "The sound produced by a person speaking or singing."
+        },
+        {
+          "word": "breath",
+          "ko": "숨, 호흡",
+          "def": "Air drawn into and expelled from the lungs."
+        },
+        {
+          "word": "sleep",
+          "ko": "수면, 잠",
+          "def": "A natural nightly state of bodily rest."
+        },
+        {
+          "word": "fever",
+          "ko": "열, 발열",
+          "def": "An abnormally high body temperature during illness."
+        },
+        {
+          "word": "headache",
+          "ko": "두통",
+          "def": "A continuous pain felt inside the head."
+        },
+        {
+          "word": "pain",
+          "ko": "고통, 통증",
+          "def": "Physical suffering or discomfort from injury or illness."
+        },
+        {
+          "word": "injury",
+          "ko": "부상, 상처",
+          "def": "Physical damage or harm to the body."
+        },
+        {
+          "word": "wound",
+          "ko": "상처",
+          "def": "An opening or cut in the skin caused by impact."
+        },
+        {
+          "word": "bandage",
+          "ko": "붕대, 반창고",
+          "def": "A strip of cloth wrapped around a wound for protection."
+        },
+        {
+          "word": "medicine",
+          "ko": "약, 의학",
+          "def": "A substance taken to treat or prevent illness."
+        },
+        {
+          "word": "pill",
+          "ko": "알약",
+          "def": "A small solid tablet of medicine swallowed with water."
+        },
+        {
+          "word": "clinic",
+          "ko": "의원, 진료소",
+          "def": "A medical facility providing outpatient care."
+        },
+        {
+          "word": "ambulance",
+          "ko": "구급차",
+          "def": "An emergency vehicle equipped to transport sick or injured people."
+        },
+        {
+          "word": "leg",
+          "ko": "다리",
+          "def": "One of the lower limbs supporting the body for standing and walking."
+        }
+      ]
+    },
+    {
+      "id": "basic_world_nature",
+      "name": "동물·자연·장소·교통",
+      "nameEn": "Animals, World & Places",
+      "difficulty": "입문",
+      "description": "친숙한 동물, 자연 물질, 도시 장소와 탈것까지 폭넓은 기초 명사",
+      "words": [
+        {
+          "word": "dog",
+          "ko": "개",
+          "def": "A loyal domesticated canine kept as a pet."
+        },
+        {
+          "word": "cat",
+          "ko": "고양이",
+          "def": "A small agile domesticated feline pet."
+        },
+        {
+          "word": "pet",
+          "ko": "반려동물",
+          "def": "A tamed animal kept at home for companionship."
+        },
+        {
+          "word": "bird",
+          "ko": "새",
+          "def": "A feathered winged creature capable of flight."
+        },
+        {
+          "word": "goose",
+          "ko": "거위",
+          "def": "A large long-necked waterbird larger than a duck."
+        },
+        {
+          "word": "swan",
+          "ko": "백조",
+          "def": "A graceful large white waterbird with a curved neck."
+        },
+        {
+          "word": "pigeon",
+          "ko": "비둘기",
+          "def": "A stout gray city bird familiar in parks and plazas."
+        },
+        {
+          "word": "crow",
+          "ko": "까마귀",
+          "def": "An intelligent glossy black bird with a harsh call."
+        },
+        {
+          "word": "parrot",
+          "ko": "앵무새",
+          "def": "A brightly colored tropical bird able to mimic speech."
+        },
+        {
+          "word": "cow",
+          "ko": "소, 젖소",
+          "def": "A large domesticated farm animal raised for milk."
+        },
+        {
+          "word": "bull",
+          "ko": "황소",
+          "def": "An adult male bovine animal."
+        },
+        {
+          "word": "pig",
+          "ko": "돼지",
+          "def": "A stout pink farm animal with a flat snout."
+        },
+        {
+          "word": "sheep",
+          "ko": "양",
+          "def": "A woolly farm animal raised for fleece and meat."
+        },
+        {
+          "word": "goat",
+          "ko": "염소",
+          "def": "A nimble horned mammal raised for milk and grazing."
+        },
+        {
+          "word": "donkey",
+          "ko": "당나귀",
+          "def": "A sturdy long-eared relative of the horse."
+        },
+        {
+          "word": "camel",
+          "ko": "낙타",
+          "def": "A large desert mammal with humps on its back."
+        },
+        {
+          "word": "monkey",
+          "ko": "원숭이",
+          "def": "An agile long-tailed primate that climbs trees."
+        },
+        {
+          "word": "gorilla",
+          "ko": "고릴라",
+          "def": "The largest and strongest great ape of African forests."
+        },
+        {
+          "word": "kangaroo",
+          "ko": "캥거루",
+          "def": "A leaping Australian marsupial carrying young in a pouch."
+        },
+        {
+          "word": "zebra",
+          "ko": "얼룩말",
+          "def": "An African wild horse marked with black-and-white stripes."
+        },
+        {
+          "word": "crocodile",
+          "ko": "악어",
+          "def": "A large armored river reptile with powerful jaws."
+        },
+        {
+          "word": "snake",
+          "ko": "뱀",
+          "def": "A long legless scaly reptile that slithers."
+        },
+        {
+          "word": "ant",
+          "ko": "개미",
+          "def": "A tiny hardworking social insect living in colonies."
+        },
+        {
+          "word": "mosquito",
+          "ko": "모기",
+          "def": "A tiny buzzing flying insect that bites for blood."
+        },
+        {
+          "word": "worm",
+          "ko": "지렁이, 벌레",
+          "def": "A soft-bodied slender creature burrowing in soil."
+        },
+        {
+          "word": "snail",
+          "ko": "달팽이",
+          "def": "A slow soft-bodied mollusk carrying a spiral shell."
+        },
+        {
+          "word": "dinosaur",
+          "ko": "공룡",
+          "def": "A giant prehistoric reptile extinct millions of years ago."
+        },
+        {
+          "word": "sky",
+          "ko": "하늘",
+          "def": "The vast expanse of atmosphere seen overhead."
+        },
+        {
+          "word": "air",
+          "ko": "공기",
+          "def": "The invisible mixture of gases we breathe."
+        },
+        {
+          "word": "sea",
+          "ko": "바다",
+          "def": "A large body of salty water smaller than an ocean."
+        },
+        {
+          "word": "earth",
+          "ko": "지구, 흙",
+          "def": "Our home planet, or the soil covering the ground."
+        },
+        {
+          "word": "ground",
+          "ko": "땅, 지면",
+          "def": "The solid surface of the earth beneath our feet."
+        },
+        {
+          "word": "soil",
+          "ko": "흙, 토양",
+          "def": "The rich upper earth layer in which plants grow."
+        },
+        {
+          "word": "mud",
+          "ko": "진흙",
+          "def": "Soft sticky wet earth."
+        },
+        {
+          "word": "sand",
+          "ko": "모래",
+          "def": "Loose tiny rock grains found on beaches and deserts."
+        },
+        {
+          "word": "stone",
+          "ko": "돌",
+          "def": "A small hard piece of natural rock."
+        },
+        {
+          "word": "hill",
+          "ko": "언덕",
+          "def": "A rounded natural elevation smaller than a mountain."
+        },
+        {
+          "word": "field",
+          "ko": "들판, 분야",
+          "def": "A wide open stretch of grassland, or a domain of study."
+        },
+        {
+          "word": "pond",
+          "ko": "연못",
+          "def": "A small body of still fresh water."
+        },
+        {
+          "word": "stream",
+          "ko": "개울, 시내",
+          "def": "A small narrow flowing river."
+        },
+        {
+          "word": "jungle",
+          "ko": "정글, 밀림",
+          "def": "Dense tangled tropical rainforest."
+        },
+        {
+          "word": "wood",
+          "ko": "나무, 목재, 숲",
+          "def": "The hard fibrous material of trees."
+        },
+        {
+          "word": "bush",
+          "ko": "덤불, 관목",
+          "def": "A low woody plant with many leafy branches."
+        },
+        {
+          "word": "pine",
+          "ko": "소나무",
+          "def": "An evergreen conifer tree bearing needles and cones."
+        },
+        {
+          "word": "oak",
+          "ko": "참나무, 떡갈나무",
+          "def": "A sturdy broad-leaved tree producing acorns."
+        },
+        {
+          "word": "fire",
+          "ko": "불",
+          "def": "Hot glowing flames produced by combustion."
+        },
+        {
+          "word": "flame",
+          "ko": "불꽃",
+          "def": "A bright visible tongue of burning gas."
+        },
+        {
+          "word": "smoke",
+          "ko": "연기",
+          "def": "A gray cloud of particles rising from something burning."
+        },
+        {
+          "word": "ash",
+          "ko": "재",
+          "def": "Soft powdery gray residue left after burning."
+        },
+        {
+          "word": "ice",
+          "ko": "얼음",
+          "def": "Water frozen into a cold clear solid."
+        },
+        {
+          "word": "frost",
+          "ko": "서리",
+          "def": "A thin white coating of tiny ice crystals on cold mornings."
+        },
+        {
+          "word": "mist",
+          "ko": "안개, 물안개",
+          "def": "A light veil of tiny water droplets hanging in the air."
+        },
+        {
+          "word": "flood",
+          "ko": "홍수",
+          "def": "An overflow of water submerging dry land."
+        },
+        {
+          "word": "drought",
+          "ko": "가뭄",
+          "def": "A prolonged period with abnormally little rainfall."
+        },
+        {
+          "word": "tide",
+          "ko": "조수, 밀물과 썰물",
+          "def": "The regular rise and fall of ocean water levels."
+        },
+        {
+          "word": "comet",
+          "ko": "혜성",
+          "def": "An icy solar-system object glowing with a bright tail."
+        },
+        {
+          "word": "universe",
+          "ko": "우주",
+          "def": "All existing space, stars, galaxies, and matter."
+        },
+        {
+          "word": "gold",
+          "ko": "금",
+          "def": "A precious gleaming yellow metal."
+        },
+        {
+          "word": "silver",
+          "ko": "은",
+          "def": "A shiny grayish-white precious metal."
+        },
+        {
+          "word": "copper",
+          "ko": "구리",
+          "def": "A reddish-brown metal used widely for electrical wiring."
+        },
+        {
+          "word": "metal",
+          "ko": "금속",
+          "def": "A hard shiny element that conducts heat and electricity."
+        },
+        {
+          "word": "plastic",
+          "ko": "플라스틱",
+          "def": "A lightweight synthetic material molded into everyday items."
+        },
+        {
+          "word": "rubber",
+          "ko": "고무",
+          "def": "An elastic waterproof material used for tires and erasers."
+        },
+        {
+          "word": "cotton",
+          "ko": "면, 목화",
+          "def": "Soft white fibers spun into breathable cloth."
+        },
+        {
+          "word": "silk",
+          "ko": "비단, 실크",
+          "def": "A smooth lustrous natural fabric woven by silkworms."
+        },
+        {
+          "word": "wool",
+          "ko": "양모, 울",
+          "def": "Warm soft fleece sheared from sheep."
+        },
+        {
+          "word": "leather",
+          "ko": "가죽",
+          "def": "Durable tanned animal hide used for shoes and bags."
+        },
+        {
+          "word": "brick",
+          "ko": "벽돌",
+          "def": "A rectangular block of baked clay used in building."
+        },
+        {
+          "word": "concrete",
+          "ko": "콘크리트",
+          "def": "A strong gray building material hardened from cement and gravel."
+        },
+        {
+          "word": "fuel",
+          "ko": "연료",
+          "def": "A substance burned to produce heat or engine power."
+        },
+        {
+          "word": "gas",
+          "ko": "가스, 기체",
+          "def": "An air-like fluid substance or automotive fuel."
+        },
+        {
+          "word": "coal",
+          "ko": "석탄",
+          "def": "A black combustible rock mined for energy."
+        },
+        {
+          "word": "school",
+          "ko": "학교",
+          "def": "An institution where students learn from teachers."
+        },
+        {
+          "word": "classroom",
+          "ko": "교실",
+          "def": "A room inside a school where lessons take place."
+        },
+        {
+          "word": "campus",
+          "ko": "캠퍼스, 교정",
+          "def": "The grounds and buildings of a university or school."
+        },
+        {
+          "word": "university",
+          "ko": "대학교",
+          "def": "A higher education institution granting academic degrees."
+        },
+        {
+          "word": "college",
+          "ko": "대학, 단과대",
+          "def": "An institution of higher learning."
+        },
+        {
+          "word": "office",
+          "ko": "사무실",
+          "def": "A workplace room for desk and business work."
+        },
+        {
+          "word": "factory",
+          "ko": "공장",
+          "def": "An industrial building where goods are manufactured."
+        },
+        {
+          "word": "store",
+          "ko": "가게, 상점",
+          "def": "A retail shop selling goods to customers."
+        },
+        {
+          "word": "shop",
+          "ko": "상점, 가게",
+          "def": "A small store where merchandise is bought."
+        },
+        {
+          "word": "supermarket",
+          "ko": "슈퍼마켓, 마트",
+          "def": "A large self-service grocery store."
+        },
+        {
+          "word": "gallery",
+          "ko": "갤러리, 미술관",
+          "def": "A room or building displaying works of art."
+        },
+        {
+          "word": "circus",
+          "ko": "서커스",
+          "def": "A traveling show featuring acrobats and clowns."
+        },
+        {
+          "word": "pool",
+          "ko": "수영장, 웅덩이",
+          "def": "An artificial basin filled with water for swimming."
+        },
+        {
+          "word": "arena",
+          "ko": "경기장, 아레나",
+          "def": "A large enclosed venue for sports or concerts."
+        },
+        {
+          "word": "corner",
+          "ko": "모퉁이, 코너",
+          "def": "The point where two walls or streets meet."
+        },
+        {
+          "word": "tower",
+          "ko": "탑, 타워",
+          "def": "A tall narrow building standing high above its surroundings."
+        },
+        {
+          "word": "tunnel",
+          "ko": "터널",
+          "def": "An underground passage dug through a hill or under water."
+        },
+        {
+          "word": "highway",
+          "ko": "고속도로",
+          "def": "A major multi-lane road for fast long-distance traffic."
+        },
+        {
+          "word": "sidewalk",
+          "ko": "인도, 보도",
+          "def": "A paved walking path along the side of a street."
+        },
+        {
+          "word": "farm",
+          "ko": "농장",
+          "def": "An area of land devoted to growing crops and raising animals."
+        },
+        {
+          "word": "cabin",
+          "ko": "오두막, 선실",
+          "def": "A small rustic wooden house in the woods or a ship room."
+        },
+        {
+          "word": "tent",
+          "ko": "텐트",
+          "def": "A portable cloth shelter pitched for camping."
+        },
+        {
+          "word": "camp",
+          "ko": "캠프, 야영지",
+          "def": "An outdoor site with tents or cabins for temporary stays."
+        },
+        {
+          "word": "prison",
+          "ko": "감옥, 교도소",
+          "def": "A secure facility where convicted criminals are held."
+        },
+        {
+          "word": "jail",
+          "ko": "구치소, 감옥",
+          "def": "A local detention building for holding suspects or offenders."
+        },
+        {
+          "word": "car",
+          "ko": "자동차",
+          "def": "A four-wheeled motor vehicle driven on roads."
+        },
+        {
+          "word": "truck",
+          "ko": "트럭, 화물차",
+          "def": "A large heavy vehicle built to carry cargo."
+        },
+        {
+          "word": "van",
+          "ko": "승합차, 밴",
+          "def": "A boxy medium vehicle carrying passengers or deliveries."
+        },
+        {
+          "word": "bike",
+          "ko": "자전거",
+          "def": "An everyday short word for bicycle."
+        },
+        {
+          "word": "motorcycle",
+          "ko": "오토바이",
+          "def": "A fast two-wheeled motor vehicle."
+        },
+        {
+          "word": "boat",
+          "ko": "보트, 작은 배",
+          "def": "A small vessel propelled across water by oars, sails, or a motor."
+        },
+        {
+          "word": "helicopter",
+          "ko": "헬리콥터",
+          "def": "An aircraft lifted vertically by overhead spinning rotors."
+        },
+        {
+          "word": "wheel",
+          "ko": "바퀴",
+          "def": "A circular frame turning on an axle to roll vehicles."
+        },
+        {
+          "word": "tire",
+          "ko": "타이어",
+          "def": "A rubber ring fitted around a vehicle wheel."
+        },
+        {
+          "word": "engine",
+          "ko": "엔진",
+          "def": "A machine converting fuel into mechanical motion."
+        },
+        {
+          "word": "anchor",
+          "ko": "닻, 앵커",
+          "def": "A heavy iron hook dropped to hold a ship in place."
+        }
+      ]
+    },
     {
       "id": "easy_life",
       "name": "일상·음식·여행 기본 명사",
@@ -571,6 +2692,725 @@
           "word": "kitten",
           "ko": "아기 고양이",
           "def": "A young cat."
+        }
+      ]
+    },
+    {
+      "id": "everyday_concepts",
+      "name": "일상 개념·시간·사회·학교",
+      "nameEn": "Everyday Concepts & Society",
+      "difficulty": "기본",
+      "description": "시간, 감정, 학교생활, 뉴스, 경제 등 고교생이 매일 접하는 쉬운 개념 명사",
+      "words": [
+        {
+          "word": "time",
+          "ko": "시간",
+          "def": "The ongoing sequence of past, present, and future."
+        },
+        {
+          "word": "minute",
+          "ko": "분",
+          "def": "A unit of time equal to sixty seconds."
+        },
+        {
+          "word": "hour",
+          "ko": "시간(60분)",
+          "def": "A unit of time equal to sixty minutes."
+        },
+        {
+          "word": "day",
+          "ko": "하루, 낮",
+          "def": "A twenty-four-hour period from midnight to midnight."
+        },
+        {
+          "word": "night",
+          "ko": "밤",
+          "def": "The dark hours between sunset and sunrise."
+        },
+        {
+          "word": "morning",
+          "ko": "아침",
+          "def": "The early part of the day from sunrise to noon."
+        },
+        {
+          "word": "afternoon",
+          "ko": "오후",
+          "def": "The time of day between noon and evening."
+        },
+        {
+          "word": "evening",
+          "ko": "저녁",
+          "def": "The period at the end of the day as night falls."
+        },
+        {
+          "word": "midnight",
+          "ko": "자정",
+          "def": "Twelve o'clock at night."
+        },
+        {
+          "word": "dawn",
+          "ko": "새벽, 동틀 녘",
+          "def": "The first light in the sky before sunrise."
+        },
+        {
+          "word": "week",
+          "ko": "주, 일주일",
+          "def": "A period of seven consecutive days."
+        },
+        {
+          "word": "weekend",
+          "ko": "주말",
+          "def": "Saturday and Sunday, the weekly days of rest."
+        },
+        {
+          "word": "month",
+          "ko": "달, 개월",
+          "def": "One of the twelve divisions of a calendar year."
+        },
+        {
+          "word": "year",
+          "ko": "년, 해",
+          "def": "The twelve-month cycle of Earth orbiting the sun."
+        },
+        {
+          "word": "century",
+          "ko": "세기(100년)",
+          "def": "A period of one hundred years."
+        },
+        {
+          "word": "moment",
+          "ko": "순간",
+          "def": "A very brief instant of time."
+        },
+        {
+          "word": "schedule",
+          "ko": "일정, 스케줄",
+          "def": "A planned timetable of tasks or events."
+        },
+        {
+          "word": "deadline",
+          "ko": "마감 기한",
+          "def": "The final time by which a task must be finished."
+        },
+        {
+          "word": "appointment",
+          "ko": "약속, 예약",
+          "def": "A scheduled arrangement to meet someone."
+        },
+        {
+          "word": "event",
+          "ko": "행사, 사건",
+          "def": "An organized occasion or significant happening."
+        },
+        {
+          "word": "meeting",
+          "ko": "회의, 모임",
+          "def": "An assembly of people gathered for discussion."
+        },
+        {
+          "word": "parade",
+          "ko": "퍼레이드, 행진",
+          "def": "A festive public procession marching down a street."
+        },
+        {
+          "word": "contest",
+          "ko": "대회, 경연",
+          "def": "A competition to determine the best participant."
+        },
+        {
+          "word": "tournament",
+          "ko": "토너먼트, 선수권",
+          "def": "A series of elimination matches deciding a champion."
+        },
+        {
+          "word": "race",
+          "ko": "경주, 달리기",
+          "def": "A speed competition between runners or vehicles."
+        },
+        {
+          "word": "trip",
+          "ko": "여행",
+          "def": "A short journey taken for pleasure or business."
+        },
+        {
+          "word": "tour",
+          "ko": "투어, 견학",
+          "def": "A guided journey visiting several places of interest."
+        },
+        {
+          "word": "flight",
+          "ko": "비행, 항공편",
+          "def": "A journey through the air on an airplane."
+        },
+        {
+          "word": "class",
+          "ko": "수업, 반",
+          "def": "A group of students taught together, or a lesson session."
+        },
+        {
+          "word": "lesson",
+          "ko": "수업, 교훈",
+          "def": "A period of instruction or a valuable truth learned."
+        },
+        {
+          "word": "lecture",
+          "ko": "강의",
+          "def": "An educational talk delivered to an audience or class."
+        },
+        {
+          "word": "course",
+          "ko": "강좌, 코스",
+          "def": "A series of lessons on a particular subject."
+        },
+        {
+          "word": "subject",
+          "ko": "과목, 주제",
+          "def": "A branch of knowledge studied in school."
+        },
+        {
+          "word": "exam",
+          "ko": "시험",
+          "def": "A formal test evaluating a student's knowledge."
+        },
+        {
+          "word": "test",
+          "ko": "테스트, 시험",
+          "def": "A short procedure or quiz measuring ability."
+        },
+        {
+          "word": "quiz",
+          "ko": "퀴즈",
+          "def": "A brief informal test of knowledge."
+        },
+        {
+          "word": "grade",
+          "ko": "성적, 학년",
+          "def": "A mark evaluating schoolwork, or a year level in school."
+        },
+        {
+          "word": "score",
+          "ko": "점수",
+          "def": "The number of points earned in a game or test."
+        },
+        {
+          "word": "report",
+          "ko": "보고서, 리포트",
+          "def": "A structured written or spoken account of findings."
+        },
+        {
+          "word": "essay",
+          "ko": "에세이, 수필",
+          "def": "A short piece of writing on a specific topic."
+        },
+        {
+          "word": "speech",
+          "ko": "연설, 말",
+          "def": "A formal talk spoken to an audience."
+        },
+        {
+          "word": "debate",
+          "ko": "토론",
+          "def": "A structured discussion presenting opposing arguments."
+        },
+        {
+          "word": "question",
+          "ko": "질문, 문제",
+          "def": "A sentence worded to ask for information."
+        },
+        {
+          "word": "answer",
+          "ko": "대답, 정답",
+          "def": "A reply or correct solution to a question."
+        },
+        {
+          "word": "solution",
+          "ko": "해결책, 해답",
+          "def": "A means of solving a difficult problem."
+        },
+        {
+          "word": "problem",
+          "ko": "문제",
+          "def": "A matter or situation needing a solution."
+        },
+        {
+          "word": "advice",
+          "ko": "조언, 충고",
+          "def": "Helpful guidance offered about what to do."
+        },
+        {
+          "word": "rule",
+          "ko": "규칙",
+          "def": "An accepted principle governing conduct or play."
+        },
+        {
+          "word": "law",
+          "ko": "법, 법률",
+          "def": "The system of official rules enforced by a nation."
+        },
+        {
+          "word": "warning",
+          "ko": "경고",
+          "def": "A notice alerting people to possible danger."
+        },
+        {
+          "word": "news",
+          "ko": "뉴스, 소식",
+          "def": "Newly received reports of current events."
+        },
+        {
+          "word": "newspaper",
+          "ko": "신문",
+          "def": "A printed daily publication containing news and articles."
+        },
+        {
+          "word": "magazine",
+          "ko": "잡지",
+          "def": "A periodic glossy publication with articles and photos."
+        },
+        {
+          "word": "article",
+          "ko": "기사, 글",
+          "def": "A written piece published in a newspaper or journal."
+        },
+        {
+          "word": "rumor",
+          "ko": "소문",
+          "def": "Unverified information spreading from person to person."
+        },
+        {
+          "word": "joke",
+          "ko": "농담",
+          "def": "Something said or done to provoke laughter."
+        },
+        {
+          "word": "clue",
+          "ko": "단서, 실마리",
+          "def": "A piece of evidence helping solve a mystery."
+        },
+        {
+          "word": "message",
+          "ko": "메시지, 전언",
+          "def": "A written or spoken communication sent to someone."
+        },
+        {
+          "word": "email",
+          "ko": "이메일",
+          "def": "Electronic mail sent across the internet."
+        },
+        {
+          "word": "website",
+          "ko": "웹사이트",
+          "def": "A collection of connected pages hosted on the web."
+        },
+        {
+          "word": "software",
+          "ko": "소프트웨어",
+          "def": "Computer programs and operating instructions."
+        },
+        {
+          "word": "game",
+          "ko": "게임, 경기",
+          "def": "A structured activity played for fun or competition."
+        },
+        {
+          "word": "sport",
+          "ko": "스포츠, 운동",
+          "def": "An athletic activity governed by rules and skill."
+        },
+        {
+          "word": "prize",
+          "ko": "상, 상품",
+          "def": "An award given to the winner of a competition."
+        },
+        {
+          "word": "reward",
+          "ko": "보상",
+          "def": "Something given in recognition of effort or service."
+        },
+        {
+          "word": "award",
+          "ko": "상, 수상",
+          "def": "An official honor presented for achievement."
+        },
+        {
+          "word": "love",
+          "ko": "사랑",
+          "def": "A deep feeling of warm affection and devotion."
+        },
+        {
+          "word": "joy",
+          "ko": "기쁨",
+          "def": "A feeling of great pleasure and delight."
+        },
+        {
+          "word": "relief",
+          "ko": "안도감",
+          "def": "A comforting sense of reassurance after distress ends."
+        },
+        {
+          "word": "surprise",
+          "ko": "놀람",
+          "def": "A sudden feeling caused by something unexpected."
+        },
+        {
+          "word": "guilt",
+          "ko": "죄책감",
+          "def": "Remorse felt for having done something wrong."
+        },
+        {
+          "word": "gratitude",
+          "ko": "감사",
+          "def": "Warm thankfulness and appreciation."
+        },
+        {
+          "word": "mood",
+          "ko": "기분, 분위기",
+          "def": "A temporary state of mind or emotional atmosphere."
+        },
+        {
+          "word": "emotion",
+          "ko": "감정",
+          "def": "A strong feeling such as joy, anger, or sadness."
+        },
+        {
+          "word": "feeling",
+          "ko": "느낌, 감정",
+          "def": "An emotional state or physical sensation."
+        },
+        {
+          "word": "humor",
+          "ko": "유머",
+          "def": "The quality of being amusing or comic."
+        },
+        {
+          "word": "laughter",
+          "ko": "웃음",
+          "def": "The joyful sound of laughing."
+        },
+        {
+          "word": "luck",
+          "ko": "운, 행운",
+          "def": "Good or bad fortune brought by chance."
+        },
+        {
+          "word": "fate",
+          "ko": "운명",
+          "def": "Events believed to be beyond human control."
+        },
+        {
+          "word": "miracle",
+          "ko": "기적",
+          "def": "An extraordinary welcome event defying ordinary explanation."
+        },
+        {
+          "word": "life",
+          "ko": "삶, 생명",
+          "def": "The existence of a living being from birth to death."
+        },
+        {
+          "word": "death",
+          "ko": "죽음",
+          "def": "The permanent end of life."
+        },
+        {
+          "word": "birth",
+          "ko": "탄생, 출생",
+          "def": "The emergence of a baby into the world."
+        },
+        {
+          "word": "growth",
+          "ko": "성장",
+          "def": "The process of increasing in size, maturity, or value."
+        },
+        {
+          "word": "age",
+          "ko": "나이, 시대",
+          "def": "The length of time a person has lived, or a historical era."
+        },
+        {
+          "word": "youth",
+          "ko": "청춘, 젊음",
+          "def": "The period between childhood and full adulthood."
+        },
+        {
+          "word": "childhood",
+          "ko": "어린 시절",
+          "def": "The early years of being a child."
+        },
+        {
+          "word": "job",
+          "ko": "직업, 일자리",
+          "def": "A paid position of regular employment."
+        },
+        {
+          "word": "work",
+          "ko": "일, 작업",
+          "def": "Mental or physical effort done to achieve a result."
+        },
+        {
+          "word": "career",
+          "ko": "경력, 진로",
+          "def": "An occupation undertaken over a significant period of life."
+        },
+        {
+          "word": "salary",
+          "ko": "월급, 연봉",
+          "def": "A fixed regular payment earned by an employee."
+        },
+        {
+          "word": "profit",
+          "ko": "이익, 수익",
+          "def": "Financial gain after subtracting expenses."
+        },
+        {
+          "word": "loss",
+          "ko": "손실, 상실",
+          "def": "The state of losing money, a match, or something valued."
+        },
+        {
+          "word": "budget",
+          "ko": "예산",
+          "def": "A planned estimate of income and spending."
+        },
+        {
+          "word": "income",
+          "ko": "소득, 수입",
+          "def": "Money received regularly from work or investments."
+        },
+        {
+          "word": "debt",
+          "ko": "빚, 부채",
+          "def": "Money owed to another person or bank."
+        },
+        {
+          "word": "tax",
+          "ko": "세금",
+          "def": "A mandatory financial charge collected by a government."
+        },
+        {
+          "word": "price",
+          "ko": "가격",
+          "def": "The amount of money required to buy something."
+        },
+        {
+          "word": "cost",
+          "ko": "비용",
+          "def": "The money or effort spent to obtain something."
+        },
+        {
+          "word": "rent",
+          "ko": "임대료, 월세",
+          "def": "Regular payment made to live in or use property."
+        },
+        {
+          "word": "loan",
+          "ko": "대출",
+          "def": "Borrowed money expected to be repaid with interest."
+        },
+        {
+          "word": "insurance",
+          "ko": "보험",
+          "def": "Financial protection against loss, illness, or accidents."
+        },
+        {
+          "word": "contract",
+          "ko": "계약서, 계약",
+          "def": "A legally binding written agreement between parties."
+        },
+        {
+          "word": "agreement",
+          "ko": "합의, 동의",
+          "def": "Harmony of opinion or a negotiated arrangement."
+        },
+        {
+          "word": "company",
+          "ko": "회사, 기업",
+          "def": "A commercial business organization."
+        },
+        {
+          "word": "business",
+          "ko": "사업, 비즈니스",
+          "def": "Commercial trade or an enterprise selling goods or services."
+        },
+        {
+          "word": "brand",
+          "ko": "브랜드, 상표",
+          "def": "A distinctive name and identity for a product line."
+        },
+        {
+          "word": "product",
+          "ko": "제품, 상품",
+          "def": "An item manufactured or refined for sale."
+        },
+        {
+          "word": "service",
+          "ko": "서비스",
+          "def": "Helpful work or assistance provided to customers."
+        },
+        {
+          "word": "quality",
+          "ko": "품질",
+          "def": "The standard of excellence of something."
+        },
+        {
+          "word": "skill",
+          "ko": "기술, 숙련도",
+          "def": "The ability to do a task well through practice."
+        },
+        {
+          "word": "talent",
+          "ko": "재능",
+          "def": "Natural aptitude or creative gift."
+        },
+        {
+          "word": "ability",
+          "ko": "능력",
+          "def": "The mental or physical capacity to do something."
+        },
+        {
+          "word": "experience",
+          "ko": "경험",
+          "def": "Practical knowledge gained by living through events."
+        },
+        {
+          "word": "practice",
+          "ko": "연습, 실천",
+          "def": "Repeated exercise to improve a skill."
+        },
+        {
+          "word": "progress",
+          "ko": "진전, 발전",
+          "def": "Forward movement toward a better state or goal."
+        },
+        {
+          "word": "risk",
+          "ko": "위험, 리스크",
+          "def": "Exposure to potential harm or financial loss."
+        },
+        {
+          "word": "benefit",
+          "ko": "혜택, 이점",
+          "def": "An advantage or profit gained from something."
+        },
+        {
+          "word": "advantage",
+          "ko": "이점, 강점",
+          "def": "A favorable condition giving a greater chance of success."
+        },
+        {
+          "word": "crime",
+          "ko": "범죄",
+          "def": "An unlawful act punishable by the state."
+        },
+        {
+          "word": "punishment",
+          "ko": "처벌",
+          "def": "A penalty imposed for breaking a law or rule."
+        },
+        {
+          "word": "duty",
+          "ko": "의무",
+          "def": "A moral or legal responsibility."
+        },
+        {
+          "word": "country",
+          "ko": "나라, 시골",
+          "def": "A sovereign nation, or rural land outside cities."
+        },
+        {
+          "word": "nation",
+          "ko": "국가, 민족",
+          "def": "A large body of people united under one government."
+        },
+        {
+          "word": "border",
+          "ko": "국경, 경계",
+          "def": "A dividing line separating two countries or regions."
+        },
+        {
+          "word": "government",
+          "ko": "정부",
+          "def": "The governing body that directs a state or community."
+        },
+        {
+          "word": "election",
+          "ko": "선거",
+          "def": "A formal vote to choose public officials."
+        },
+        {
+          "word": "vote",
+          "ko": "투표",
+          "def": "A formal choice expressed in an election."
+        },
+        {
+          "word": "war",
+          "ko": "전쟁",
+          "def": "An armed conflict between nations or groups."
+        },
+        {
+          "word": "weapon",
+          "ko": "무기",
+          "def": "An instrument designed for fighting or defense."
+        },
+        {
+          "word": "sword",
+          "ko": "검, 칼",
+          "def": "A long metal blade weapon with a hilt."
+        },
+        {
+          "word": "shield",
+          "ko": "방패",
+          "def": "A broad protective plate held to block blows."
+        },
+        {
+          "word": "gun",
+          "ko": "총",
+          "def": "A firearm discharging bullets through a barrel."
+        },
+        {
+          "word": "arrow",
+          "ko": "화살",
+          "def": "A pointed shaft shot from a bow."
+        },
+        {
+          "word": "army",
+          "ko": "군대, 육군",
+          "def": "An organized military force equipped for land warfare."
+        },
+        {
+          "word": "disaster",
+          "ko": "재난, 재해",
+          "def": "A sudden catastrophe causing widespread damage."
+        },
+        {
+          "word": "crisis",
+          "ko": "위기",
+          "def": "A time of intense difficulty or decisive danger."
+        },
+        {
+          "word": "climate",
+          "ko": "기후",
+          "def": "The long-term pattern of weather in a region."
+        },
+        {
+          "word": "environment",
+          "ko": "환경",
+          "def": "The natural world surrounding living organisms."
+        },
+        {
+          "word": "pollution",
+          "ko": "오염, 공해",
+          "def": "Harmful contamination of air, water, or land."
+        },
+        {
+          "word": "resource",
+          "ko": "자원",
+          "def": "A supply of materials, energy, or assets used for support."
+        },
+        {
+          "word": "world",
+          "ko": "세계, 세상",
+          "def": "The earth together with all its countries and peoples."
         }
       ]
     },

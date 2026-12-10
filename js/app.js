@@ -78,8 +78,13 @@ class AppController {
     this.setupTeamCount = 4;
     this.setupTeamNames = DEFAULT_TEAM_NAMES.slice(0, 6);
     this.selectedPackIds = new Set([
+      "basic_food",
+      "basic_home_objects",
+      "basic_people_body",
+      "basic_world_nature",
       "easy_life",
       "nature_animals",
+      "everyday_concepts",
       "culture_hobby",
       "modern_daily",
       "mid_abstract_context",

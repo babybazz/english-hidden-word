@@ -90,7 +90,19 @@ export class OnlineRoomManager {
     this.connections = new Map(); // playerId -> DataConnection
     this.players = []; // [{ id, name, isHost, isBot, connected, teamId }]
     this.roomSettings = {
-      packIds: ["easy_life", "nature_animals", "culture_hobby", "modern_daily", "mid_abstract_context", "polysemy"],
+      packIds: [
+        "basic_food",
+        "basic_home_objects",
+        "basic_people_body",
+        "basic_world_nature",
+        "easy_life",
+        "nature_animals",
+        "everyday_concepts",
+        "culture_hobby",
+        "modern_daily",
+        "mid_abstract_context",
+        "polysemy",
+      ],
       totalRounds: 2,
       maxHintsPerAttempt: 6,
       hintTimeSec: 150,

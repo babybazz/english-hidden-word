@@ -351,7 +351,19 @@ export class OnlineRoomUI {
     return {
       packIds: selectedPacks.length
         ? selectedPacks
-        : ["easy_life", "nature_animals", "culture_hobby", "modern_daily", "mid_abstract_context", "polysemy"],
+        : [
+            "basic_food",
+            "basic_home_objects",
+            "basic_people_body",
+            "basic_world_nature",
+            "easy_life",
+            "nature_animals",
+            "everyday_concepts",
+            "culture_hobby",
+            "modern_daily",
+            "mid_abstract_context",
+            "polysemy",
+          ],
       totalRounds: Number(document.getElementById("online-cfg-rounds")?.value || 2),
       maxHintsPerAttempt: Number(document.getElementById("online-cfg-hints")?.value || 6),
       hintTimeSec: Number(document.getElementById("online-cfg-hint-sec")?.value || 150),
@@ -365,8 +377,13 @@ export class OnlineRoomUI {
     if (!list) return;
     const defaultSelected = new Set(
       this.room.roomSettings.packIds || [
+        "basic_food",
+        "basic_home_objects",
+        "basic_people_body",
+        "basic_world_nature",
         "easy_life",
         "nature_animals",
+        "everyday_concepts",
         "culture_hobby",
         "modern_daily",
         "mid_abstract_context",
