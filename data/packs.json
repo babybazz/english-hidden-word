@@ -5,7 +5,7 @@
       "id": "hs_basic",
       "name": "고교 필수 명사",
       "nameEn": "High School Essentials",
-      "difficulty": "기본 (CEFR A2–B1)",
+      "difficulty": "기본",
       "description": "고등학교 영어 수업에서 누구나 바로 연상하고 즐길 수 있는 핵심 구체 명사 35개",
       "words": [
         {
@@ -214,7 +214,7 @@
       "id": "everyday_school",
       "name": "학교·생활·감성 명사",
       "nameEn": "School & Everyday Life",
-      "difficulty": "기본 (CEFR A2–B1)",
+      "difficulty": "기본",
       "description": "고등학생 일상에 가장 친숙한 학교·생활·도시 구체 명사 35개",
       "words": [
         {
@@ -423,7 +423,7 @@
       "id": "csat_abstract",
       "name": "수능 빈출 추상·학술 명사",
       "nameEn": "CSAT Abstract & Academic",
-      "difficulty": "중상 (CEFR B2–C1)",
+      "difficulty": "중상",
       "description": "수능·모의고사 독해 지문에 자주 등장하는 핵심 추상·학술 명사 35개",
       "words": [
         {
@@ -632,7 +632,7 @@
       "id": "csat_exam_core",
       "name": "고3 수능·평가원 킬러 명사",
       "nameEn": "CSAT Grade-3 Core",
-      "difficulty": "상급 (CEFR C1)",
+      "difficulty": "상급",
       "description": "고3 평가원·수능 1등급을 가르는 고난도 비문학·사회·과학 핵심 명사 40개",
       "words": [
         {
@@ -866,7 +866,7 @@
       "id": "science_culture",
       "name": "과학·기술·문화 테마팩",
       "nameEn": "Science, Tech & Culture",
-      "difficulty": "중급 (CEFR B1–B2)",
+      "difficulty": "중급",
       "description": "과학, IT, 예술, 스포츠 등 통합 교과 주제의 명사 35개",
       "words": [
         {
@@ -1075,7 +1075,7 @@
       "id": "polysemy",
       "name": "고난도 다의어 챌린지",
       "nameEn": "Polysemy Mind-Game",
-      "difficulty": "고난도 (심리전 특화)",
+      "difficulty": "고난도",
       "description": "데블스 플랜식 낚시 전략에 최적화! 여러 뜻을 가진 영어 다의어 명사 30개",
       "words": [
         {
@@ -1234,7 +1234,7 @@
       "id": "career_society",
       "name": "직업·인물·사회 팩",
       "nameEn": "Careers & People",
-      "difficulty": "기본~중급 (CEFR B1)",
+      "difficulty": "기본–중급",
       "description": "다양한 직업, 역할, 사회적 인물을 영어로 연상하는 어휘 30개",
       "words": [
         {
@@ -1418,7 +1418,7 @@
       "id": "modern_daily",
       "name": "현대·디지털·트렌드 명사",
       "nameEn": "Modern Digital & Lifestyle Nouns",
-      "difficulty": "기본~중급 (CEFR B1)",
+      "difficulty": "기본–중급",
       "description": "스마트폰·카페·음식·학교 생활 등 고등학생이 매일 접하는 현대 영어 명사 30개",
       "words": [
         {

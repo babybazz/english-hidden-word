@@ -158,7 +158,7 @@ export class SimilarityEngine {
     wordnetUrl = "./data/wordnet.json",
     ctxUrl = "./data/vec_context.bin"
   ) {
-    if (onProgress) onProgress(12, "3축 영어 의미·문맥 벡터 & WordNet 그래프 다운로드 중...");
+    if (onProgress) onProgress(12, "영어 단어 사전 불러오는 중...");
     const [vocabRes, semRes, ctxRes, posRes, wnRes] = await Promise.all([
       fetch(vocabUrl),
       fetch(semUrl),
@@ -172,7 +172,7 @@ export class SimilarityEngine {
     if (!posRes.ok) throw new Error(`Failed to load ${posUrl}: HTTP ${posRes.status}`);
     if (!wnRes.ok) throw new Error(`Failed to load ${wordnetUrl}: HTTP ${wnRes.status}`);
 
-    if (onProgress) onProgress(64, "의미적 거리(128d) · 문맥적 공생(96d) · WordNet 관계 그래프 파싱 중...");
+    if (onProgress) onProgress(64, "유사도 데이터 준비 중...");
     const [vocabData, semBuf, ctxBuf, posBuf, wnData] = await Promise.all([
       vocabRes.json(),
       semRes.arrayBuffer(),
@@ -181,7 +181,7 @@ export class SimilarityEngine {
       wnRes.json(),
     ]);
 
-    if (onProgress) onProgress(88, "3축 하이브리드 유사도 엔진 초기화 중...");
+    if (onProgress) onProgress(88, "게임 준비 중...");
     this.loadFromBuffers(
       vocabData,
       new Int8Array(semBuf),
@@ -490,52 +490,51 @@ export class SimilarityEngine {
 
     if (s >= 90) {
       if (rel.cnRelLabel) {
-        summary = `의미·문맥·관계 3축이 최상위이며, 지식 그래프상 [${rel.cnRelLabel}] 축으로 직접 연결된 핵심 연관어입니다.`;
+        summary = `[${rel.cnRelLabel}]로 직접 연결된 아주 가까운 핵심 연관어입니다.`;
       } else if (rel.directLink) {
-        summary = "의미적 거리·문맥적 공생·관계적 구조가 모두 최상위이며, 사전 계층에서 직접 연결된 핵심 연관어입니다.";
+        summary = "의미와 문맥, 관계가 모두 최상위로 맞닿은 핵심 연관어입니다.";
       } else if (rel.sharedConcept) {
-        summary = `의미적 거리·문맥적 공생·관계적 구조가 모두 매우 가깝습니다. (공통 상위 개념: ${rel.sharedConcept})`;
+        summary = `의미와 문맥이 모두 매우 가깝고 '${rel.sharedConcept}' 계통을 공유합니다.`;
       } else if (rel.sameDomain && rel.domainA) {
-        summary = `의미·문맥·관계 3축이 모두 매우 가깝고, 같은 '${rel.domainA}' 범주에 속합니다.`;
+        summary = `같은 '${rel.domainA}' 영역에서 의미와 문맥이 아주 가깝게 연결됩니다.`;
       } else {
-        summary = "사전적 의미와 문맥적 공생이 모두 극도로 가까운 핵심 연관어입니다.";
+        summary = "의미와 문맥이 모두 극도로 가까운 핵심 연관어입니다.";
       }
     } else if (s >= 42) {
       if (rel.cnRelLabel) {
-        const extra = ctxMinusSem >= 14 ? " 문맥적 공생도 매우 강합니다." : "";
-        summary = `지식 그래프상 [${rel.cnRelLabel}] 축으로 연결된 단어입니다.${extra}`;
+        const extra = ctxMinusSem >= 14 ? " 같은 장면에서도 자주 함께 쓰입니다." : "";
+        summary = `[${rel.cnRelLabel}]로 이어지는 연관 단어입니다.${extra}`;
       } else if (ctxMinusSem >= 16) {
-        const domNote = !rel.sameDomain && rel.domainA && rel.domainB ? ` (${rel.domainA} ↔ ${rel.domainB})` : "";
-        summary = `사전적 의미(의미적 거리)는 다소 다르지만, 같은 장면·맥락에서 자주 함께 등장하는 '문맥적 공생'이 강합니다.${domNote}`;
+        summary = "뜻 자체는 다르지만 같은 장면이나 문맥에서 자주 함께 등장하는 단어입니다.";
       } else if (semMinusCtx >= 16) {
         summary = rel.sharedConcept
-          ? `일상 문맥은 다소 다르지만, 같은 '${rel.sharedConcept}' 계통으로 사전적 의미와 개념적 특징이 겹칩니다.`
-          : "일상 문맥보다 단어의 사전적 정의와 개념적 특징(의미적 거리)이 더 가깝게 연결됩니다.";
+          ? `일상 장면은 다소 다르지만 '${rel.sharedConcept}' 계통으로 의미가 겹칩니다.`
+          : "일상 문맥보다 사전적 의미와 개념이 더 가깝게 연결됩니다.";
       } else if (rel.directLink) {
-        summary = "WordNet 관계 구조(유의·부분/전체·대립)로 직접 연결되어 있으며 문맥적 연관성도 뚜렷합니다.";
+        summary = "유의·구성·대립 등 직접적인 관계로 이어지며 문맥 연관성도 뚜렷합니다.";
       } else if (rel.sharedConcept) {
-        summary = `같은 '${rel.sharedConcept}' 상위 계통에 속하며 의미와 문맥이 고르게 가깝습니다.`;
+        summary = `같은 '${rel.sharedConcept}' 계통에 속하며 의미와 문맥이 고르게 가깝습니다.`;
       } else if (!rel.sameDomain && rel.domainA && rel.domainB) {
-        summary = `분류 계통(${rel.domainA} ↔ ${rel.domainB})은 다르지만, 같은 주제·장면에서 자주 함께 쓰입니다.`;
+        summary = "분류는 다르지만 같은 주제나 장면에서 자주 함께 쓰입니다.";
       } else if (rel.sameDomain && rel.domainA) {
-        summary = `같은 '${rel.domainA}' 영역에 속하며 주제적 거리가 꽤 가깝습니다.`;
+        summary = `같은 '${rel.domainA}' 영역에 속하며 주제적 거리가 가깝습니다.`;
       } else {
-        summary = "의미적 거리와 문맥적 공생이 고르게 연결된 같은 주제군 단어입니다.";
+        summary = "의미와 문맥이 고르게 연결된 같은 주제군 단어입니다.";
       }
     } else if (s >= 18) {
       if (rel.cnRelLabel) {
-        summary = `사전 의미는 다르지만 [${rel.cnRelLabel}] 축으로 간접 연결된 연상어입니다.`;
+        summary = `뜻은 다르지만 [${rel.cnRelLabel}]로 간접 연결된 연상어입니다.`;
       } else if (ctxMinusSem >= 18) {
-        summary = "뜻 자체는 다르지만, 특정 상황이나 표현 속에서 간접적인 문맥 연결이 존재합니다.";
+        summary = "뜻 자체는 다르지만 특정 상황 속에서 간접적으로 함께 쓰입니다.";
       } else if (rel.sharedConcept) {
-        summary = `넓은 상위 계통(${rel.sharedConcept})은 공유하지만 세부 쓰임과 문맥 거리가 멉니다.`;
+        summary = `넓은 '${rel.sharedConcept}' 계통은 같지만 세부 쓰임은 거리가 멉니다.`;
       } else if (rel.sameDomain && rel.domainA) {
-        summary = `같은 '${rel.domainA}' 범주이지만 직접적인 연상 관계는 약한 편입니다.`;
+        summary = `같은 '${rel.domainA}' 범주이지만 직접적인 연상은 약한 편입니다.`;
       } else {
-        summary = "직접적 의미는 다르며, 약한 간접 연상만 존재합니다.";
+        summary = "직접적 의미는 다르며 약한 간접 연상만 존재합니다.";
       }
     } else {
-      summary = "의미적 거리, 문맥적 공생, 관계적 구조 모두 거의 무관한 영역입니다.";
+      summary = "의미, 문맥, 관계 모두 거의 관련이 없는 단어입니다.";
     }
 
     return {
@@ -1009,6 +1008,35 @@ export class SimilarityEngine {
    *   - Compound / stem anti-cheat
    *   - True 3-Axis Broadcast Analysis
    */
+  validateGuessWord(rawGuess, { nounsOnly = false } = {}) {
+    const clean = this.sanitize(rawGuess);
+    if (!clean) {
+      return {
+        ok: false,
+        code: "INVALID_INPUT",
+        message: "영어 단어를 입력해 주세요.",
+        suggestions: [],
+      };
+    }
+
+    const resolved = this.resolveWord(rawGuess, { preferSingular: true, nounsOnly, hsScopeOnly: false });
+    if (!resolved.found) {
+      return {
+        ok: false,
+        code: "NOT_IN_VOCAB",
+        message: `"${rawGuess}"은(는) 사전에 없는 단어입니다. 철자를 확인해 주세요.`,
+        suggestions: resolved.suggestions,
+      };
+    }
+
+    return {
+      ok: true,
+      word: resolved.word,
+      original: resolved.original,
+      normalizedByLemma: resolved.normalizedByLemma,
+    };
+  }
+
   evaluateHint(
     hiddenWord,
     rawHint,
@@ -1017,15 +1045,30 @@ export class SimilarityEngine {
       nounsOnly = true,
       blockProperNouns = true,
       hsScopeOnly = false,
+      allowExtendedInput = false,
       usedHints = [],
     } = {}
   ) {
-    const resolved = this.resolveWord(rawHint, { preferSingular: true, nounsOnly, hsScopeOnly });
+    const cleanInput = this.sanitize(rawHint);
+    if (!cleanInput) {
+      return {
+        ok: false,
+        code: "INVALID_INPUT",
+        message: "영어 단어를 입력해 주세요.",
+        suggestions: [],
+      };
+    }
+
+    const resolved = this.resolveWord(rawHint, {
+      preferSingular: true,
+      nounsOnly,
+      hsScopeOnly: hsScopeOnly && !allowExtendedInput,
+    });
     if (!resolved.found) {
       return {
         ok: false,
         code: "NOT_IN_VOCAB",
-        message: `"${rawHint}"은(는) 영단어 사전에 없습니다. 철자를 확인해 주세요.`,
+        message: `"${rawHint}"은(는) 사전에 없는 단어입니다. 철자를 확인해 주세요.`,
         suggestions: resolved.suggestions,
       };
     }
@@ -1037,7 +1080,7 @@ export class SimilarityEngine {
       return {
         ok: false,
         code: "EXACT_HIDDEN_WORD",
-        message: "히든 워드 자체는 힌트로 제출할 수 없습니다!",
+        message: "정답 단어 자체는 힌트로 입력할 수 없습니다.",
       };
     }
 
@@ -1055,7 +1098,7 @@ export class SimilarityEngine {
       return {
         ok: false,
         code: "NOT_A_NOUN",
-        message: `명사 전용 룰: "${word}"은(는) ${posInfo.primaryLabel}입니다. 영어 명사 힌트를 입력해 주세요!`,
+        message: `"${word}"은(는) ${posInfo.primaryLabel}입니다. 영어 명사만 입력할 수 있습니다.`,
         posInfo,
       };
     }
@@ -1064,15 +1107,15 @@ export class SimilarityEngine {
       return {
         ok: false,
         code: "PROPER_NOUN",
-        message: `고유명사 제외 룰: "${word}"은(는) 고유명사입니다. 일반 영어 명사를 입력해 주세요!`,
+        message: `"${word}"은(는) 고유명사입니다. 일반 영어 명사를 입력해 주세요.`,
       };
     }
 
-    if (hsScopeOnly && !this.isInHighSchoolScope(word)) {
+    if (hsScopeOnly && !allowExtendedInput && !this.isInHighSchoolScope(word)) {
       return {
         ok: false,
         code: "OUT_OF_HS_SCOPE",
-        message: `고교 표준 어휘 범위(CEFR A1–C1 · Oxford 5000 · NGSL/NAWL) 밖의 단어입니다: "${word}". 고교 표준 범위의 영어 단어를 입력해 주세요!`,
+        message: `고교 어휘 범위를 벗어난 단어입니다: "${word}".`,
       };
     }
 
@@ -1080,7 +1123,7 @@ export class SimilarityEngine {
       return {
         ok: false,
         code: "ROOT_CHEAT",
-        message: `꼼수 차단: "${word}"은(는) 정답 단어의 어근·합성어·변형어를 직접 포함합니다.`,
+        message: `"${word}"은(는) 정답 단어와 철자나 어근이 직접 겹쳐 사용할 수 없습니다.`,
       };
     }
 

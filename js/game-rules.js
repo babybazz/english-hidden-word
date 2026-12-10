@@ -17,7 +17,7 @@ export const GAME_CONSTANTS = Object.freeze({
 export const RULE_PRESETS = Object.freeze({
   classroom: Object.freeze({
     id: "classroom",
-    label: "고등학교 50분 영어수업 (추천)",
+    label: "50분 영어수업",
     teamCount: 4,
     totalRounds: 2,
     round2Double: true,
@@ -33,7 +33,7 @@ export const RULE_PRESETS = Object.freeze({
   }),
   broadcast: Object.freeze({
     id: "broadcast",
-    label: "데블스 플랜 방송 원작 룰 (6명 · 10힌트 · 15분/5분)",
+    label: "데블스 플랜 원작 규칙",
     teamCount: 6,
     totalRounds: 2,
     round2Double: true,
@@ -261,6 +261,7 @@ export class ClassroomGame {
       nounsOnly: this.config.nounsOnly,
       blockProperNouns: this.config.blockProperNouns,
       hsScopeOnly: this.config.hsScopeOnly,
+      allowExtendedInput: true,
       usedHints,
     });
 

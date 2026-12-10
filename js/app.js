@@ -14,6 +14,7 @@ import {
   shuffleArray,
 } from "./game-rules.js";
 import { generateQRSvg } from "./qr-svg.js";
+import { OnlineRoomUI } from "./online-ui.js";
 import { renderSemanticRadarSVG } from "./radar-map.js";
 import { SimilarityEngine } from "./similarity-engine.js";
 import { SoundFX } from "./sound-fx.js";
@@ -29,22 +30,22 @@ import {
 const THEME_STORAGE_KEY = "ehw_theme_mode";
 const MATCH_STORAGE_KEY = "ehw_saved_match_v3";
 const DEFAULT_TEAM_NAMES = [
-  "1모둠 (Alpha)",
-  "2모둠 (Beta)",
-  "3모둠 (Gamma)",
-  "4모둠 (Delta)",
-  "5모둠 (Omega)",
-  "6모둠 (Nova)",
+  "1모둠",
+  "2모둠",
+  "3모둠",
+  "4모둠",
+  "5모둠",
+  "6모둠",
 ];
 const SOLO_GUESS_POINTS = [6, 3, 1];
 const SOLO_DEFEND_MAX_HINTS = 5;
 
 const TIER_LABELS = {
-  freezing: "무관한 영역 (Freezing)",
-  cool: "먼 연관성 (Cool)",
-  warm: "같은 주제군 (Warm)",
-  hot: "핵심 근접! (Hot)",
-  critical: "95%+ 임계 도달! (TRIGGER)",
+  freezing: "관계없음",
+  cool: "먼 연관",
+  warm: "같은 주제",
+  hot: "아주 가까움",
+  critical: "95% 이상 도달",
 };
 
 function escapeHtml(str) {
@@ -160,8 +161,7 @@ class AppController {
         this.getAllPacks().flatMap((p) => p.words.map((w) => w.word))
       );
 
-      document.getElementById("summary-vocab").textContent =
-        `${this.engine.words.length.toLocaleString()} 단수 표제어 · 3축 AI`;
+      document.getElementById("summary-vocab").textContent = "고교 어휘 우선";
       this._renderSetupUI();
       this._renderSavedMatchBanner();
       this._renderSoloPackSelect();
@@ -169,6 +169,9 @@ class AppController {
       this._renderSoloDefendEnvelope();
       this._renderStudioUI();
       this._runSandbox();
+
+      this.onlineUI = new OnlineRoomUI(this);
+      this.onlineUI.init();
 
       document.getElementById("loading-overlay").classList.add("hidden");
     } catch (err) {
@@ -382,6 +385,10 @@ class AppController {
       const avail = this.game.getAvailableWordsForDefender();
       const chosen = avail[Math.floor(Math.random() * avail.length)];
       this._onSelectHiddenWord(chosen.word);
+    });
+
+    document.getElementById("btn-toggle-classroom-qr")?.addEventListener("click", () => {
+      document.getElementById("classroom-qr-section")?.classList.toggle("hidden");
     });
 
     document.getElementById("hint-form").addEventListener("submit", (e) => {
@@ -653,7 +660,7 @@ class AppController {
           : pack.words.length;
       const countText =
         hsScopeOnly && !pack.isCustom
-          ? `고교 표준 ${hsCount}/${pack.words.length}단어`
+          ? `${hsCount}단어`
           : `${pack.words.length}단어`;
 
       const label = document.createElement("label");
@@ -705,10 +712,9 @@ class AppController {
     document.getElementById("summary-available").textContent = `${uniqueCount}개`;
 
     if (this.engine?.ready) {
-      const hsNouns = this.engine.getHighSchoolNounCount();
       document.getElementById("summary-vocab").textContent = hsScopeOnly
-        ? `고교 표준 ${hsNouns.toLocaleString()} 명사 (CEFR A1–C1)`
-        : `${this.engine.words.length.toLocaleString()} 단수 표제어 · 3축 AI`;
+        ? "고교 어휘 우선"
+        : "전체 어휘 확장";
     }
 
     const errBox = document.getElementById("setup-error");
@@ -778,11 +784,11 @@ class AppController {
       : "대기 중";
 
     const posBadge = document.getElementById("match-pos-badge");
-    posBadge.textContent = g.config.nounsOnly ? "명사 전용 (WordNet)" : "전 품사 허용";
+    posBadge.textContent = g.config.nounsOnly ? "명사 전용" : "전 품사 허용";
 
     const scopeBadge = document.getElementById("match-scope-badge");
     if (scopeBadge) {
-      scopeBadge.textContent = g.config.hsScopeOnly ? "고교 표준 (CEFR A1–C1)" : "전체 28K 확장";
+      scopeBadge.textContent = g.config.hsScopeOnly ? "고교 어휘" : "전체 어휘";
       scopeBadge.className = g.config.hsScopeOnly ? "badge badge-gold" : "badge";
     }
 
@@ -854,8 +860,9 @@ class AppController {
     document.getElementById("privacy-shield").classList.remove("hidden");
     document.getElementById("envelope-picker").classList.add("hidden");
 
-    document.getElementById("shield-heading").textContent = `${defender.name}의 비밀 단어 봉투 (ROUND ${this.game.round})`;
-    document.getElementById("picker-title").textContent = `${defender.name} — 히든 워드 1개를 선택하세요`;
+    document.getElementById("shield-heading").textContent = `${defender.name}의 비밀 단어 봉투`;
+    document.getElementById("picker-title").textContent = `${defender.name} · 히든 워드를 선택하세요`;
+    document.getElementById("classroom-qr-section")?.classList.add("hidden");
 
     // Render offline pure-JS QR code encoding defender's remaining words!
     const qrContainer = document.getElementById("secret-qr-container");
@@ -916,7 +923,7 @@ class AppController {
     barEl.style.width = "0%";
     barEl.className = "gauge-bar-fill bg-freezing";
     document.getElementById("gauge-tier-label").textContent =
-      "영어 힌트 명사를 입력하면 AI 유사도와 3축 분석이 공개됩니다.";
+      "영어 힌트 명사를 입력하면 유사도가 공개됩니다.";
     document.getElementById("gauge-rank-label").textContent = "";
     document.getElementById("gauge-axes").classList.add("hidden");
   }
@@ -934,7 +941,7 @@ class AppController {
     document.getElementById("axis-context-bar").style.width = `${axes.context}%`;
     document.getElementById("axis-relational-val").textContent = `${axes.relational}%`;
     document.getElementById("axis-relational-bar").style.width = `${axes.relational}%`;
-    document.getElementById("axis-summary").innerHTML = `<strong>AI 3축 해설:</strong> ${escapeHtml(axes.summary)}`;
+    document.getElementById("axis-summary").textContent = axes.summary || "";
   }
 
   _animateGauge(word, targetScore, rank, tier, axes = null, autoRevealed = false) {
@@ -946,12 +953,9 @@ class AppController {
     const tierEl = document.getElementById("gauge-tier-label");
     const rankEl = document.getElementById("gauge-rank-label");
 
-    wordEl.textContent = autoRevealed ? `${word} (1위 자동 공개)` : word;
+    wordEl.textContent = autoRevealed ? `${word} · 1위 자동 공개` : word;
     tierEl.textContent = TIER_LABELS[tier] || "";
-    const scopeLabel = this.game?.config?.nounsOnly
-      ? "일반 명사 중"
-      : `${this.engine.words.length.toLocaleString()}단어 중`;
-    rankEl.textContent = rank ? `${scopeLabel} #${rank.toLocaleString()}위` : "";
+    rankEl.textContent = rank ? `#${rank.toLocaleString()}위` : "";
     this._renderAxesPanel(axes);
 
     const durationMs = 520;
@@ -1020,15 +1024,15 @@ class AppController {
     const rem = Math.max(0, maxH - turn.attemptHintCount);
     const ended = Boolean(turn.attemptEndedReason);
 
-    document.getElementById("hint-phase-title").textContent = `${turn.attempt}차 힌트 제시 (${turn.defenderName})`;
+    document.getElementById("hint-phase-title").textContent = `${turn.attempt}차 힌트 제시 · ${turn.defenderName}`;
     document.getElementById("hint-quota-desc").textContent = ended
-      ? "이번 차수 힌트 제시가 완료되었습니다. 정답 추리 단계로 이동하세요!"
-      : `남은 힌트: ${rem} / ${maxH}개 · 95.0% 이상 도달 시 즉시 종료`;
+      ? "이번 차수 힌트 제시가 끝났습니다. 정답 추리 단계로 이동하세요."
+      : `남은 힌트 ${rem} / ${maxH}개 · 95.0% 이상 도달 시 즉시 종료`;
 
     const inputEl = document.getElementById("hint-input");
     inputEl.placeholder = this.game.config.nounsOnly
-      ? "일반 영어 명사 힌트 입력 (예: storm, winter, jacket...)"
-      : "영어 힌트 단어 입력 (전 품사 허용)";
+      ? "영어 명사 힌트 입력"
+      : "영어 힌트 단어 입력";
     inputEl.disabled = ended;
     document.getElementById("btn-submit-hint").disabled = ended;
     document.getElementById("btn-proceed-guess").classList.toggle("hidden", !ended);
@@ -1078,7 +1082,7 @@ class AppController {
           "success"
         );
       } else if (hint.normalizedByLemma) {
-        this._setHintFeedback(`"${hint.original}" → 단수 표제어 "${hint.word}"(으)로 정규화되어 채점되었습니다.`, "info");
+        this._setHintFeedback(`"${hint.original}"을(를) "${hint.word}"로 채점했습니다.`, "info");
       }
     }
 
@@ -1135,7 +1139,8 @@ class AppController {
   _renderGuessStageState() {
     const turn = this.game.currentTurn;
     const guessers = this.game.getGuessingTeams();
-    document.getElementById("guess-phase-title").textContent = `${turn.attempt}차 정답 추리 (${turn.defenderName} 수비)`;
+    document.getElementById("guess-phase-title").textContent = `${turn.attempt}차 정답 추리 · ${turn.defenderName} 수비`;
+    document.getElementById("guess-feedback")?.classList.add("hidden");
 
     const container = document.getElementById("guess-team-list");
     container.innerHTML = "";
@@ -1181,8 +1186,52 @@ class AppController {
   }
 
   _onResolveGuesses() {
-    const cards = document.querySelectorAll("#guess-team-list .guess-team-card");
-    const submissions = [...cards].map((card) => ({
+    const cards = [...document.querySelectorAll("#guess-team-list .guess-team-card")];
+    const fb = document.getElementById("guess-feedback");
+    if (fb) fb.classList.add("hidden");
+
+    // Validate all non-empty guesses against the English dictionary before scoring
+    for (const card of cards) {
+      const team = this.game.teams.find((t) => t.id === card.dataset.teamId);
+      const teamLabel = team ? team.name : "모둠";
+      const primaryInp = card.querySelector(".guess-primary");
+      const extraInp = card.querySelector(".guess-extra");
+      const usePiece = card.querySelector(".piece-cb").checked;
+
+      const checks = [{ inp: primaryInp, val: primaryInp.value.trim(), label: "정답 1" }];
+      if (usePiece && extraInp.value.trim()) {
+        checks.push({ inp: extraInp, val: extraInp.value.trim(), label: "추가 정답 2" });
+      }
+
+      for (const chk of checks) {
+        if (!chk.val) continue;
+        const v = this.engine.validateGuessWord(chk.val);
+        if (!v.ok) {
+          if (fb) {
+            fb.className = "feedback-banner feedback-error";
+            let html = `<div><strong>${escapeHtml(teamLabel)} ${chk.label}</strong>: ${escapeHtml(v.message)}</div>`;
+            if (v.suggestions?.length) {
+              html += `<div class="suggestion-chips">혹시 이 단어인가요? ${v.suggestions
+                .map((s) => `<button type="button" class="chip-btn" data-fix-guess="${escapeHtml(s)}">${escapeHtml(s)}</button>`)
+                .join("")}</div>`;
+            }
+            fb.innerHTML = html;
+            fb.classList.remove("hidden");
+            fb.querySelectorAll("[data-fix-guess]").forEach((btn) => {
+              btn.addEventListener("click", () => {
+                chk.inp.value = btn.dataset.fixGuess;
+                chk.inp.focus();
+                fb.classList.add("hidden");
+              });
+            });
+          }
+          chk.inp.focus();
+          return;
+        }
+      }
+    }
+
+    const submissions = cards.map((card) => ({
       teamId: card.dataset.teamId,
       primaryGuess: card.querySelector(".guess-primary").value.trim(),
       extraGuess: card.querySelector(".guess-extra").value.trim(),
@@ -1548,27 +1597,43 @@ class AppController {
     if (!guess) return;
 
     const fb = document.getElementById("solo-guess-feedback");
+    const check = this.engine.validateGuessWord(guess);
+    if (!check.ok) {
+      fb.className = "feedback-banner feedback-error";
+      let html = `<div>${escapeHtml(check.message)}</div>`;
+      if (check.suggestions?.length) {
+        html += `<div class="suggestion-chips">혹시 이 단어인가요? ${check.suggestions
+          .map((s) => `<button type="button" class="chip-btn" data-solo-suggest="${escapeHtml(s)}">${escapeHtml(s)}</button>`)
+          .join("")}</div>`;
+      }
+      fb.innerHTML = html;
+      fb.classList.remove("hidden");
+      fb.querySelectorAll("[data-solo-suggest]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          input.value = btn.dataset.soloSuggest;
+          input.focus();
+        });
+      });
+      return;
+    }
+
     if (this.engine.isCorrectGuess(st.entry.word, guess)) {
       const pts = SOLO_GUESS_POINTS[st.attempt - 1] || 1;
       this._updateSoloScore(pts);
       this.sound.playCorrect();
       st.finished = true;
       fb.className = "feedback-banner feedback-success";
-      fb.textContent = `정답입니다! "${st.entry.word}" (${st.entry.ko || ""}) — +${pts}점 획득!`;
+      fb.textContent = `정답입니다! "${st.entry.word}" · ${st.entry.ko || ""} (+${pts}점)`;
       fb.classList.remove("hidden");
       this._showSoloGuessReview();
       return;
     }
 
-    const resolved = this.engine.resolveWord(guess, { preferSingular: true });
-    let closenessNote = "";
-    if (resolved.found) {
-      const sc = this.engine.scoreWords(st.entry.word, resolved.word, {
-        nounsOnly: true,
-        hsScopeOnly: Boolean(st.hsScopeOnly),
-      });
-      closenessNote = ` (내 답 "${resolved.word}"의 실제 유사도: ${sc.score.toFixed(1)}%)`;
-    }
+    const sc = this.engine.scoreWords(st.entry.word, check.word, {
+      nounsOnly: true,
+      hsScopeOnly: Boolean(st.hsScopeOnly),
+    });
+    const closenessNote = ` · "${check.word}" 유사도 ${sc.score.toFixed(1)}%`;
 
     if (st.attempt < 3) {
       st.attempt += 1;
@@ -1576,14 +1641,14 @@ class AppController {
       st.hints.push(...more);
       input.value = "";
       fb.className = "feedback-banner feedback-error";
-      fb.textContent = `아쉽습니다! 오답입니다.${closenessNote} AI가 ${st.attempt}차 추가 명사 힌트를 공개했습니다.`;
+      fb.textContent = `오답입니다${closenessNote}. AI가 ${st.attempt}차 추가 힌트를 공개했습니다.`;
       fb.classList.remove("hidden");
       this._renderSoloGuessUI();
       input.focus();
     } else {
       st.finished = true;
       fb.className = "feedback-banner feedback-error";
-      fb.textContent = `3차 시도 종료! 정답은 "${st.entry.word}" (${st.entry.ko || ""})였습니다.${closenessNote}`;
+      fb.textContent = `3차 종료! 정답은 "${st.entry.word}" · ${st.entry.ko || ""}였습니다${closenessNote}.`;
       fb.classList.remove("hidden");
       this._showSoloGuessReview();
     }
@@ -1710,6 +1775,7 @@ class AppController {
       blockRootCheat: true,
       nounsOnly: true,
       hsScopeOnly: Boolean(st.hsScopeOnly),
+      allowExtendedInput: true,
       usedHints: st.hints.map((h) => h.word),
     });
 
@@ -1903,32 +1969,31 @@ class AppController {
 
     out.className = `feedback-banner ${sc.score >= 95 ? "feedback-success" : "feedback-info"}`;
     out.innerHTML = `
-      <strong>${escapeHtml(resA.word)} ↔ ${escapeHtml(resB.word)}</strong> :
-      <strong style="font-family:var(--font-mono); font-size:1.15rem;">${sc.score.toFixed(1)}%</strong>
-      (품사: ${escapeHtml(sc.pos.primaryLabel)} · 3축 융합 ${sc.rawCosine} · #${sc.rank.toLocaleString()}위)
-      ${notNounWarn ? ' · <span class="badge badge-danger" style="padding:1px 6px;">명사 전용 모드 차단</span>' : ""}
+      <strong>${escapeHtml(resA.word)} ↔ ${escapeHtml(resB.word)}</strong>
+      <strong style="font-family:var(--font-mono); font-size:1.15rem; margin-left:6px;">${sc.score.toFixed(1)}%</strong>
+      <span style="color:var(--text-secondary); margin-left:6px;">#${sc.rank.toLocaleString()}위 · ${escapeHtml(sc.pos.primaryLabel)}</span>
+      ${notNounWarn ? ' · <span class="badge badge-danger" style="padding:1px 6px;">명사만 가능</span>' : ""}
       ${properWarn ? ' · <span class="badge badge-danger" style="padding:1px 6px;">고유명사 제외</span>' : ""}
-      ${hsWarn ? ' · <span class="badge badge-danger" style="padding:1px 6px;">고교 표준 범위 밖</span>' : ""}
-      ${cheat ? ' · <span class="badge badge-danger" style="padding:1px 6px;">어근 꼼수 차단 대상</span>' : ""}
+      ${cheat ? ' · <span class="badge badge-danger" style="padding:1px 6px;">어근 중복 차단</span>' : ""}
     `;
 
     const ax = sc.axes;
     axesEl.innerHTML = `
       <div class="axes-bars" style="margin-bottom:6px;">
         <div class="axis-card">
-          <div class="axis-head"><span>의미적 거리</span><strong>${ax.semantic}%</strong></div>
+          <div class="axis-head"><span>의미</span><strong>${ax.semantic}%</strong></div>
           <div class="axis-track"><div class="axis-fill" style="width:${ax.semantic}%"></div></div>
         </div>
         <div class="axis-card">
-          <div class="axis-head"><span>문맥적 공생</span><strong>${ax.context}%</strong></div>
+          <div class="axis-head"><span>문맥</span><strong>${ax.context}%</strong></div>
           <div class="axis-track"><div class="axis-fill" style="width:${ax.context}%"></div></div>
         </div>
         <div class="axis-card">
-          <div class="axis-head"><span>관계적 구조</span><strong>${ax.relational}%</strong></div>
+          <div class="axis-head"><span>관계</span><strong>${ax.relational}%</strong></div>
           <div class="axis-track"><div class="axis-fill" style="width:${ax.relational}%"></div></div>
         </div>
       </div>
-      <div class="axes-summary"><strong>v3.6 독립 3축 분석:</strong> ${escapeHtml(ax.summary)}</div>
+      <div class="axes-summary">${escapeHtml(ax.summary)}</div>
     `;
   }
 
@@ -2003,7 +2068,8 @@ class AppController {
     this._renderSetupPacks();
     this._updateSetupSummary();
     this._renderSoloPackSelect();
-    this.showToast(`"${pack.name}" (${pack.words.length}단어) 저장 완료! 모둠전 설정에서 바로 선택되었습니다.`);
+    this.onlineUI?.refreshPackList();
+    this.showToast(`"${pack.name}" 단어장을 저장했습니다.`);
   }
 
   async _onStudioShareUrl() {
@@ -2089,7 +2155,8 @@ class AppController {
         this._renderSetupPacks();
         this._updateSetupSummary();
         this._renderSoloPackSelect();
-        this.showToast("커스텀 단어장을 삭제했습니다.");
+        this.onlineUI?.refreshPackList();
+        this.showToast("단어장을 삭제했습니다.");
       });
       container.appendChild(row);
     }

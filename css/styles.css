@@ -1673,3 +1673,178 @@ button {
     color: #000000 !important;
   }
 }
+
+
+/* ==========================================================================
+   Online Room Multiplayer UI (Phone & Classroom TV)
+   ========================================================================== */
+.online-entry-wrap {
+  max-width: 820px;
+  margin: 0 auto;
+}
+
+.online-hero-panel {
+  padding: 28px;
+}
+
+.online-hero-head {
+  margin-bottom: 20px;
+}
+
+.online-nick-box {
+  margin-bottom: 18px;
+}
+
+.online-action-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.online-action-card {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.online-action-card h3 {
+  margin: 0 0 6px;
+  font-size: 1.12rem;
+}
+
+.online-action-card p {
+  margin: 0 0 14px;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.online-join-form {
+  display: grid;
+  gap: 10px;
+}
+
+.online-code-input {
+  font-family: var(--font-mono);
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.online-code-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  border: 1px solid var(--accent-gold);
+}
+
+.online-code-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.online-code-display {
+  font-family: var(--font-mono);
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--accent-gold-text);
+}
+
+.online-share-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.online-qr-collapse {
+  margin-top: 14px;
+  padding: 16px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.online-player-list {
+  display: grid;
+  gap: 8px;
+}
+
+.online-player-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.online-player-row.is-me {
+  border-color: var(--accent-gold);
+  background: var(--accent-gold-soft);
+}
+
+.online-secret-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-md);
+  background: var(--accent-gold-soft);
+  border: 1px solid var(--accent-gold);
+}
+
+.online-guess-status-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.online-guess-pill {
+  padding: 5px 10px;
+  border-radius: 99px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.online-guess-pill.done {
+  border-color: var(--success);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+@media (max-width: 720px) {
+  .online-action-grid {
+    grid-template-columns: 1fr;
+  }
+  .online-hero-panel {
+    padding: 18px;
+  }
+  .online-code-display {
+    font-size: 1.6rem;
+  }
+}

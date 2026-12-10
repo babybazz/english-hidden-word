@@ -329,4 +329,36 @@ test("v3.6.1 Review TOP-10 cleanly separates Synonyms vs Context Associations wi
   assert.ok(lavaItem && lavaItem.relationKind === "association", "volcano-lava should be association");
 });
 
+test("v4.0 Polysemy secondary senses & missing-word guess validation work reliably", () => {
+  const jamTraffic = engine.scoreWords("jam", "traffic", { nounsOnly: true, hsScopeOnly: true });
+  assert.ok(jamTraffic.score >= 60.0, `Expected jam-traffic >= 60%, got ${jamTraffic.score}`);
+
+  const scaleChord = engine.scoreWords("scale", "chord", { nounsOnly: true, hsScopeOnly: true });
+  assert.ok(scaleChord.score >= 60.0, `Expected scale-chord >= 60%, got ${scaleChord.score}`);
+
+  const draftWind = engine.scoreWords("draft", "wind", { nounsOnly: true, hsScopeOnly: true });
+  assert.ok(draftWind.score >= 60.0, `Expected draft-wind >= 60%, got ${draftWind.score}`);
+
+  const badGuess = engine.validateGuessWord("notarealwordxyz");
+  assert.equal(badGuess.ok, false);
+  assert.equal(badGuess.code, "NOT_IN_VOCAB");
+
+  const emptyGuess = engine.validateGuessWord("한글입력");
+  assert.equal(emptyGuess.ok, false);
+  assert.equal(emptyGuess.code, "INVALID_INPUT");
+
+  const okGuess = engine.validateGuessWord("umbrellas");
+  assert.equal(okGuess.ok, true);
+  assert.equal(okGuess.word, "umbrella");
+
+  // Extended student hint input allowed in classroom while HS scope stays enforced when allowExtendedInput is false
+  const vampireAllowed = engine.evaluateHint("bat", "vampire", {
+    nounsOnly: true,
+    hsScopeOnly: true,
+    allowExtendedInput: true,
+  });
+  assert.equal(vampireAllowed.ok, true);
+  assert.ok(vampireAllowed.score >= 85.0);
+});
+
 
