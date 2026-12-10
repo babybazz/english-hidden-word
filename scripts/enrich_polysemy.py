@@ -220,6 +220,35 @@ POLYSEMY_SENSE_LINKS: List[Tuple[str, str, int, bool]] = [
     # mercury (수은 / 수성)
     ("mercury", "thermometer", 3, True),
     ("mercury", "liquid", 1, True),
+
+    # change (변화 / 잔돈)
+    ("change", "coin", 0, True),
+    ("change", "cash", 0, True),
+    ("change", "money", 0, True),
+    ("change", "wallet", 3, True),
+    ("change", "pocket", 3, False),
+
+    # date (날짜 / 데이트)
+    ("date", "romance", 0, True),
+    ("date", "couple", 3, True),
+    ("date", "dinner", 3, True),
+    ("date", "lover", 3, True),
+    ("date", "movie", 3, False),
+
+    # sign (표지판 / 징후 / 서명)
+    ("sign", "traffic", 3, True),
+    ("sign", "road", 3, True),
+    ("sign", "street", 3, True),
+    ("sign", "crosswalk", 3, True),
+    ("sign", "board", 0, True),
+
+    # story (이야기 / 층)
+    ("story", "floor", 0, True),
+    ("story", "building", 1, True),
+    ("story", "elevator", 3, True),
+    ("story", "staircase", 3, True),
+    ("story", "tower", 1, True),
+    ("story", "apartment", 1, False),
 ]
 
 

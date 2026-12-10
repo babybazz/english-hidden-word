@@ -349,7 +349,9 @@ export class OnlineRoomUI {
       selectedPacks.push(cb.value);
     });
     return {
-      packIds: selectedPacks.length ? selectedPacks : ["hs_basic", "csat_abstract", "polysemy"],
+      packIds: selectedPacks.length
+        ? selectedPacks
+        : ["easy_life", "nature_animals", "culture_hobby", "modern_daily", "mid_abstract_context", "polysemy"],
       totalRounds: Number(document.getElementById("online-cfg-rounds")?.value || 2),
       maxHintsPerAttempt: Number(document.getElementById("online-cfg-hints")?.value || 6),
       hintTimeSec: Number(document.getElementById("online-cfg-hint-sec")?.value || 150),
@@ -361,7 +363,16 @@ export class OnlineRoomUI {
   _renderHostPackList() {
     const list = document.getElementById("online-pack-list");
     if (!list) return;
-    const defaultSelected = new Set(this.room.roomSettings.packIds || ["hs_basic", "csat_abstract", "polysemy"]);
+    const defaultSelected = new Set(
+      this.room.roomSettings.packIds || [
+        "easy_life",
+        "nature_animals",
+        "culture_hobby",
+        "modern_daily",
+        "mid_abstract_context",
+        "polysemy",
+      ]
+    );
     list.innerHTML = "";
     for (const pack of this.app.getAllPacks()) {
       const label = document.createElement("label");

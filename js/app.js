@@ -77,7 +77,14 @@ class AppController {
     this.activePresetId = "classroom";
     this.setupTeamCount = 4;
     this.setupTeamNames = DEFAULT_TEAM_NAMES.slice(0, 6);
-    this.selectedPackIds = new Set(["hs_basic", "everyday_school", "modern_daily", "csat_abstract"]);
+    this.selectedPackIds = new Set([
+      "easy_life",
+      "nature_animals",
+      "culture_hobby",
+      "modern_daily",
+      "mid_abstract_context",
+      "polysemy",
+    ]);
     this.game = null;
     this.hintSortMode = "score"; // "score" | "order"
 
