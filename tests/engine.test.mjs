@@ -40,9 +40,9 @@ test("v3.5 SimilarityEngine loads 28K 3-Axis spaces + ConceptNet 5.7 graph & cal
   assert.equal(engine.words.length, 28000);
   assert.equal(engine.semDims, 128);
   assert.equal(engine.ctxDims, 96);
-  assert.equal(packsData.packs.length, 17);
+  assert.equal(packsData.packs.length, 20);
   const totalPackWords = packsData.packs.reduce((acc, p) => acc + p.words.length, 0);
-  assert.equal(totalPackWords, 1084);
+  assert.equal(totalPackWords, 1350);
 
   const high1 = engine.scoreWords("volcano", "lava");
   const high2 = engine.scoreWords("raincoat", "overcoat");

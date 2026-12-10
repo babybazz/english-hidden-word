@@ -85,9 +85,12 @@ class AppController {
       "easy_life",
       "nature_animals",
       "everyday_concepts",
+      "everyday_extra_fun",
       "culture_hobby",
       "modern_daily",
       "mid_abstract_context",
+      "hs_daily_society",
+      "hs_thinking_expression",
       "polysemy",
     ]);
     this.game = null;
