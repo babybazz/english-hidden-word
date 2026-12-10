@@ -686,7 +686,7 @@ export class OnlineRoomManager {
     if (msg.type === "NEXT_TURN") {
       if (!isHost || g.phase !== "TURN_REVIEW") return;
       this._clearTimers();
-      g.advanceToNextTurn();
+      g.advanceTurn();
       this.pendingGuesses.clear();
       this._broadcastState({ event: "TURN_ADVANCED" });
       this._maybeRunBotTurn();
