@@ -376,9 +376,9 @@ export class OnlineRoomUI {
             "polysemy",
           ],
       totalRounds: Number(document.getElementById("online-cfg-rounds")?.value || 2),
-      maxHintsPerAttempt: Number(document.getElementById("online-cfg-hints")?.value || 6),
-      hintTimeSec: Number(document.getElementById("online-cfg-hint-sec")?.value || 150),
-      guessTimeSec: Number(document.getElementById("online-cfg-guess-sec")?.value || 45),
+      maxHintsPerAttempt: Number(document.getElementById("online-cfg-hints")?.value || 10),
+      hintTimeSec: Number(document.getElementById("online-cfg-hint-sec")?.value || 180),
+      guessTimeSec: Number(document.getElementById("online-cfg-guess-sec")?.value || 60),
       hsScopeOnly: Boolean(document.getElementById("online-cfg-hs-scope")?.checked ?? true),
     };
   }
@@ -497,7 +497,7 @@ export class OnlineRoomUI {
     const listEl = document.getElementById("online-player-list");
     listEl.innerHTML = "";
     if (state.players.length === 0) {
-      listEl.innerHTML = `<p style="color:var(--text-muted); margin:8px 0;">참가자를 기다리고 있습니다. 학생들에게 방 코드 <strong>${escapeHtml(state.roomCode)}</strong>를 알려주세요.</p>`;
+      listEl.innerHTML = `<p style="color:var(--text-muted); margin:8px 0;">참가자를 기다리고 있습니다. 방 코드 <strong>${escapeHtml(state.roomCode)}</strong>를 공유해 주세요.</p>`;
     } else {
       for (const p of state.players) {
         const row = document.createElement("div");
@@ -534,7 +534,7 @@ export class OnlineRoomUI {
           <div class="summary-stat"><span>라운드</span><strong>${state.settings.totalRounds}라운드</strong></div>
           <div class="summary-stat"><span>차수당 최대 힌트</span><strong>${state.settings.maxHintsPerAttempt}개</strong></div>
           <div class="summary-stat"><span>힌트 / 추리 시간</span><strong>${formatTime(state.settings.hintTimeSec)} / ${formatTime(state.settings.guessTimeSec)}</strong></div>
-          <div class="summary-stat"><span>어휘 모드</span><strong>${state.settings.hsScopeOnly ? "고교 어휘 우선" : "전체 확장"}</strong></div>
+          <div class="summary-stat"><span>어휘 범위</span><strong>${state.settings.hsScopeOnly ? "핵심 어휘 우선" : "전체 확장"}</strong></div>
         `;
       }
     }
@@ -589,6 +589,21 @@ export class OnlineRoomUI {
     // Sound effects on key events
     if (state.event === "TURN_GUESSED") this.app.sound.playCorrect();
     else if (state.event === "TURN_DEFENDED_SWEEP" || state.event === "DEFENDED_CONTINUE") this.app.sound.playDefenseWin();
+
+    // 1차 / 2차 / 3차 visual stepper
+    const onlineStepper = document.getElementById("online-attempt-stepper");
+    if (onlineStepper) {
+      const showStepper = (state.phase === "HINT_PHASE" || state.phase === "GUESS_PHASE") && Boolean(gm.turn);
+      onlineStepper.classList.toggle("hidden", !showStepper);
+      if (showStepper) {
+        this.app.renderAttemptStepper(onlineStepper, {
+          currentAttempt: gm.turn.attempt,
+          multiplier: gm.turn.multiplier || gm.multiplier || 1,
+          attemptResults: gm.turn.attemptResults || [],
+          phase: state.phase,
+        });
+      }
+    }
 
     ["online-stage-envelope", "online-stage-active", "online-stage-review", "online-stage-gameover"].forEach((id) => {
       document.getElementById(id)?.classList.add("hidden");
@@ -679,34 +694,19 @@ export class OnlineRoomUI {
       document.getElementById("online-gauge-axes")?.classList.add("hidden");
     }
 
-    // Hints board (sorted by score)
-    document.getElementById("online-hint-count").textContent = `총 ${hints.length}개`;
+    // Hints board (completely separated by 1차 / 2차 / 3차)
+    document.getElementById("online-hint-count").textContent = `총 ${hints.length}개 · 현재 ${turn?.attempt || 1}차`;
     const rowsEl = document.getElementById("online-hint-rows");
-    if (hints.length === 0) {
-      rowsEl.innerHTML = `<p style="color:var(--text-muted); text-align:center; padding:36px 12px;">아직 공개된 힌트가 없습니다.</p>`;
-    } else {
-      const sorted = [...hints].sort((a, b) => b.score - a.score || a.indexInTurn - b.indexInTurn);
-      rowsEl.innerHTML = sorted
-        .map(
-          (h) => `
-          <div class="hint-row tier-${h.tier}">
-            <span class="hint-attempt-pill">${h.attempt}차 #${h.indexInTurn}</span>
-            <div class="hint-word-col">
-              <div class="hint-word-text">
-                <span>${escapeHtml(h.word)}</span>
-                ${h.autoRevealed ? '<span class="badge badge-danger" style="padding:1px 6px; font-size:0.7rem;">1위 자동공개</span>' : ""}
-                ${h.triggeredThreshold && !h.autoRevealed ? '<span class="badge badge-danger" style="padding:1px 6px; font-size:0.7rem;">95%+</span>' : ""}
-              </div>
-              <div class="hint-mini-bar">
-                <div class="hint-mini-fill bg-${h.tier}" style="width:${Math.min(100, h.score)}%;"></div>
-              </div>
-            </div>
-            <div class="hint-score-col color-${h.tier}">${h.score.toFixed(1)}%</div>
-          </div>
-        `
-        )
-        .join("");
-    }
+    this.app.renderSeparatedHintBoard(rowsEl, {
+      hints,
+      currentAttempt: turn?.attempt || 1,
+      attemptResults: turn?.attemptResults || [],
+      maxHints: gm.maxHintsPerAttempt || 10,
+      sortMode: "score",
+      multiplier: turn?.multiplier || gm.multiplier || 1,
+      endedReason: turn?.attemptEndedReason || null,
+      mode: "match",
+    });
 
     // Phase-specific control panels
     const hintArea = document.getElementById("online-hint-area");
@@ -769,7 +769,7 @@ export class OnlineRoomUI {
         if (gm.isMyDefense) {
           document.getElementById("online-guess-desc").textContent = "다른 참가자들이 정답을 추리하고 있습니다.";
         } else if (state.isSpectator) {
-          document.getElementById("online-guess-desc").textContent = "학생들이 각자 폰에서 정답을 제출하고 있습니다.";
+          document.getElementById("online-guess-desc").textContent = "참가자들이 각자 기기에서 정답을 제출하고 있습니다.";
         } else if (gm.mySubmittedGuess) {
           document.getElementById("online-guess-desc").textContent = `내 제출 답안: "${gm.mySubmittedGuess.primaryGuess}"${
             gm.mySubmittedGuess.extraGuess ? ` / "${gm.mySubmittedGuess.extraGuess}"` : ""
@@ -801,7 +801,7 @@ export class OnlineRoomUI {
     const tierEl = document.getElementById("online-gauge-tier-label");
     const rankEl = document.getElementById("online-gauge-rank-label");
 
-    wordEl.textContent = hint.autoRevealed ? `${hint.word} · 1위 자동 공개` : hint.word;
+    wordEl.textContent = hint.autoRevealed ? `${hint.word} · 95–99% 랜덤 공개` : hint.word;
     tierEl.textContent = TIER_LABELS[hint.tier] || "";
     rankEl.textContent = hint.rank ? `#${hint.rank.toLocaleString()}위` : "";
 

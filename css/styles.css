@@ -1848,3 +1848,218 @@ button {
     font-size: 1.6rem;
   }
 }
+
+/* ==========================================================================
+   v5.1 Components: 1차 / 2차 / 3차 Complete Visual Separation + Rulebook Table
+   ========================================================================== */
+
+.attempt-stepper {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.attempt-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 11px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.attempt-step.is-active {
+  border-color: var(--accent-gold);
+  background: var(--accent-gold-soft);
+  box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.25);
+}
+
+.attempt-step.is-done {
+  border-color: var(--success);
+  background: var(--success-soft);
+}
+
+.attempt-step.is-pending {
+  opacity: 0.56;
+  border-style: dashed;
+}
+
+.attempt-step-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.attempt-step-label {
+  font-weight: 700;
+  font-size: 0.94rem;
+  color: var(--text-primary);
+}
+
+.attempt-step.is-active .attempt-step-label {
+  color: var(--accent-gold-text);
+}
+
+.attempt-step-pts {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+}
+
+.attempt-step.is-active .attempt-step-pts {
+  background: var(--accent-gold);
+  color: #111318;
+}
+
+.attempt-step.is-done .attempt-step-pts {
+  background: var(--success);
+  color: #0d1014;
+}
+
+.attempt-step-sub {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.attempt-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.attempt-section {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-elevated);
+  overflow: hidden;
+}
+
+.attempt-section.is-active {
+  border-color: var(--accent-gold);
+  box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.22);
+}
+
+.attempt-section.is-done {
+  border-color: rgba(46, 204, 113, 0.45);
+}
+
+.attempt-section.is-locked {
+  border-style: dashed;
+  opacity: 0.52;
+  background: transparent;
+}
+
+.attempt-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 9px 13px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.attempt-section.is-active .attempt-section-head {
+  background: var(--accent-gold-soft);
+  border-bottom-color: rgba(212, 175, 55, 0.35);
+}
+
+.attempt-section.is-locked .attempt-section-head {
+  border-bottom: none;
+  background: transparent;
+}
+
+.attempt-section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.attempt-section-meta {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.attempt-section-body {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.attempt-empty-msg {
+  margin: 0;
+  padding: 12px 6px;
+  text-align: center;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.attempt-guess-recap {
+  margin-top: 2px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.attempt-guess-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.attempt-guess-chip {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.76rem;
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+}
+
+.rulebook-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  margin-top: 10px;
+}
+
+.rulebook-table th,
+.rulebook-table td {
+  padding: 9px 12px;
+  border: 1px solid var(--border-subtle);
+  text-align: left;
+}
+
+.rulebook-table th {
+  background: var(--bg-elevated);
+  color: var(--accent-gold-text);
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .attempt-stepper {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}

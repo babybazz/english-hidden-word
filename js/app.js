@@ -30,15 +30,15 @@ import {
 const THEME_STORAGE_KEY = "ehw_theme_mode";
 const MATCH_STORAGE_KEY = "ehw_saved_match_v3";
 const DEFAULT_TEAM_NAMES = [
-  "1모둠",
-  "2모둠",
-  "3모둠",
-  "4모둠",
-  "5모둠",
-  "6모둠",
+  "Player 1",
+  "Player 2",
+  "Player 3",
+  "Player 4",
+  "Player 5",
+  "Player 6",
 ];
 const SOLO_GUESS_POINTS = [6, 3, 1];
-const SOLO_DEFEND_MAX_HINTS = 5;
+const SOLO_DEFEND_MAX_HINTS = 10;
 
 const TIER_LABELS = {
   freezing: "관계없음",
@@ -434,7 +434,7 @@ class AppController {
         this._animateGauge(auto.word, auto.score, auto.rank, auto.tier, auto.axes, true);
         this.sound.playThresholdAlert();
         this._setHintFeedback(
-          `시간 초과 / 미달 패널티! 가장 가까운 일반 명사 "${auto.word}" (${auto.score.toFixed(1)}%)가 자동 공개되었습니다.`,
+          `시간 초과 · 95% 미달! 95–99% 구간 명사 "${auto.word}" (${auto.score.toFixed(1)}%)가 랜덤 자동 공개되었습니다.`,
           "info"
         );
       }
@@ -501,7 +501,7 @@ class AppController {
       const md = this.game.exportVocabularyMarkdown();
       try {
         await navigator.clipboard.writeText(md);
-        this.showToast("어휘 복습표 마크다운이 클립보드에 복사되었습니다!");
+        this.showToast("라운드 결과 리포트가 클립보드에 복사되었습니다!");
       } catch {
         this.showToast("복사에 실패했습니다. 인쇄 버튼을 이용해 주세요.");
       }
@@ -635,7 +635,7 @@ class AppController {
       document.getElementById("classroom-setup").classList.add("hidden");
       document.getElementById("classroom-match").classList.remove("hidden");
       this._renderMatchStage();
-      this.showToast("저장된 수업 게임을 복구했습니다!");
+      this.showToast("저장된 게임을 복구했습니다!");
     } catch (err) {
       this._clearMatchSnapshot();
       this._renderSavedMatchBanner();
@@ -660,8 +660,8 @@ class AppController {
       const inp = document.createElement("input");
       inp.type = "text";
       inp.className = "input";
-      inp.value = this.setupTeamNames[i] || `Team ${i + 1}`;
-      inp.placeholder = `모둠 ${i + 1} 이름`;
+      inp.value = this.setupTeamNames[i] || `Player ${i + 1}`;
+      inp.placeholder = `플레이어 ${i + 1} 이름`;
       inp.dataset.teamIdx = String(i);
       inp.addEventListener("input", () => {
         this.setupTeamNames[i] = inp.value;
@@ -730,13 +730,13 @@ class AppController {
     const uniqueCount = new Set(pool.map((w) => w.word.toLowerCase())).size;
     const hsScopeOnly = Boolean(document.getElementById("cfg-hs-scope")?.checked);
 
-    document.getElementById("summary-teams").textContent = `${this.setupTeamCount}모둠`;
+    document.getElementById("summary-teams").textContent = `${this.setupTeamCount}인`;
     document.getElementById("summary-needed").textContent = `${needed}개`;
     document.getElementById("summary-available").textContent = `${uniqueCount}개`;
 
     if (this.engine?.ready) {
       document.getElementById("summary-vocab").textContent = hsScopeOnly
-        ? "고교 어휘 우선"
+        ? "핵심 어휘 우선"
         : "전체 어휘 확장";
     }
 
@@ -744,7 +744,7 @@ class AppController {
     const startBtn = document.getElementById("btn-start-classroom");
 
     if (uniqueCount < needed) {
-      errBox.textContent = `선택한 단어팩에 고유 단어가 ${uniqueCount}개뿐입니다. ${this.setupTeamCount}모둠에는 최소 ${needed}개가 필요하므로 단어팩을 더 선택해 주세요.`;
+      errBox.textContent = `선택한 단어팩에 고유 단어가 ${uniqueCount}개뿐입니다. ${this.setupTeamCount}인 진행에는 최소 ${needed}개가 필요하므로 단어팩을 더 선택해 주세요.`;
       errBox.classList.remove("hidden");
       startBtn.disabled = true;
     } else {
@@ -811,7 +811,7 @@ class AppController {
 
     const scopeBadge = document.getElementById("match-scope-badge");
     if (scopeBadge) {
-      scopeBadge.textContent = g.config.hsScopeOnly ? "고교 어휘" : "전체 어휘";
+      scopeBadge.textContent = g.config.hsScopeOnly ? "핵심 어휘" : "전체 어휘";
       scopeBadge.className = g.config.hsScopeOnly ? "badge badge-gold" : "badge";
     }
 
@@ -819,12 +819,26 @@ class AppController {
       ENVELOPE_SELECT: "봉투 선택",
       HINT_PHASE: "힌트 제시",
       GUESS_PHASE: "정답 추리",
-      TURN_REVIEW: "정답 공개 & 복습",
+      TURN_REVIEW: "정답 공개",
       GAME_OVER: "최종 결과",
     };
     document.getElementById("match-phase-badge").textContent = phaseNames[g.phase] || g.phase;
 
     this._renderScoreboardRibbon();
+
+    const stepperEl = document.getElementById("match-attempt-stepper");
+    if (stepperEl) {
+      const showStepper = (g.phase === "HINT_PHASE" || g.phase === "GUESS_PHASE") && Boolean(g.currentTurn);
+      stepperEl.classList.toggle("hidden", !showStepper);
+      if (showStepper) {
+        this.renderAttemptStepper(stepperEl, {
+          currentAttempt: g.currentTurn.attempt,
+          multiplier: g.currentTurn.multiplier || 1,
+          attemptResults: g.currentTurn.attemptResults || [],
+          phase: g.phase,
+        });
+      }
+    }
 
     ["stage-envelope", "stage-active", "stage-review", "stage-gameover"].forEach((id) => {
       document.getElementById(id).classList.add("hidden");
@@ -976,7 +990,7 @@ class AppController {
     const tierEl = document.getElementById("gauge-tier-label");
     const rankEl = document.getElementById("gauge-rank-label");
 
-    wordEl.textContent = autoRevealed ? `${word} · 1위 자동 공개` : word;
+    wordEl.textContent = autoRevealed ? `${word} · 95–99% 랜덤 공개` : word;
     tierEl.textContent = TIER_LABELS[tier] || "";
     rankEl.textContent = rank ? `#${rank.toLocaleString()}위` : "";
     this._renderAxesPanel(axes);
@@ -1086,13 +1100,13 @@ class AppController {
       this._animateGauge(
         res.autoReveal.word,
         res.autoReveal.score,
-        1,
+        res.autoReveal.rank || 1,
         res.autoReveal.tier,
         res.autoReveal.axes,
         true
       );
       this._setHintFeedback(
-        `"${hint.word}" (${hint.score.toFixed(1)}%)까지 95% 미달! 1위 연관 명사 "${res.autoReveal.word}" (${res.autoReveal.score.toFixed(1)}%)가 자동 공개되었습니다.`,
+        `"${hint.word}" (${hint.score.toFixed(1)}%)까지 95% 미달! 95–99% 구간 명사 "${res.autoReveal.word}" (${res.autoReveal.score.toFixed(1)}%)가 랜덤 자동 공개되었습니다.`,
         "info"
       );
       this._stopTimer();
@@ -1115,48 +1129,212 @@ class AppController {
     if (!res.hintPhaseComplete) input.focus();
   }
 
-  _renderHintBoard() {
-    const container = document.getElementById("hint-rows");
-    const hints = this.game?.currentTurn?.hints || [];
-    document.getElementById("hint-board-count").textContent = `총 ${hints.length}개 힌트`;
+  /**
+   * Shared 1차 / 2차 / 3차 visual stepper bar (used in Screen Match, Online Room, and Solo Mode).
+   */
+  renderAttemptStepper(
+    container,
+    { currentAttempt = 1, multiplier = 1, attemptResults = [], phase = "HINT_PHASE", mode = "match", finished = false } = {}
+  ) {
+    if (!container) return;
+    const basePts = mode === "solo-guess" ? SOLO_GUESS_POINTS : GAME_CONSTANTS.DEFENSE_ATTEMPT_POINTS;
+    const resultsByAttempt = new Map((attemptResults || []).map((r) => [r.attempt, r]));
 
-    if (hints.length === 0) {
-      container.innerHTML = `
-        <p style="color:var(--text-muted); text-align:center; padding:36px 12px;">
-          아직 제출된 힌트가 없습니다.<br />첫 번째 영어 힌트를 입력해 보세요!
-        </p>
-      `;
-      return;
-    }
+    container.innerHTML = [1, 2, 3]
+      .map((num) => {
+        const pts = (basePts[num - 1] || 1) * (mode === "solo-guess" ? 1 : multiplier);
+        const rec = resultsByAttempt.get(num);
+        const isPast = num < currentAttempt || Boolean(rec);
+        const isCurrent = num === currentAttempt && !finished;
+        let cls = "is-pending";
+        let status = num === 1 ? "대기" : `${num - 1}차 전원 오답 시`;
+        if (isPast) {
+          cls = "is-done";
+          if (mode === "solo-guess") {
+            status = rec?.hit ? "정답 적중 ✓" : `오답 (${rec?.guess || "-"})`;
+          } else {
+            status = rec?.winners?.length ? "정답 적중" : `방어 성공 +${rec?.defenderAwarded ?? pts}점 ✓`;
+          }
+        } else if (isCurrent) {
+          cls = "is-active";
+          if (mode === "solo-guess") {
+            status = "추리 진행 중";
+          } else if (mode === "solo-defend") {
+            status = "수비 진행 중";
+          } else {
+            status = phase === "GUESS_PHASE" ? "정답 추리 중" : "힌트 제시 중";
+          }
+        } else if (finished && num === currentAttempt) {
+          cls = "is-done";
+          status = "종료";
+        }
+        const ptsLabel = mode === "solo-guess" ? `적중 +${pts}점` : `방어 +${pts}점`;
+        return `
+          <div class="attempt-step ${cls}">
+            <div class="attempt-step-top">
+              <span class="attempt-step-label">${num}차 시도</span>
+              <span class="attempt-step-pts">${ptsLabel}</span>
+            </div>
+            <div class="attempt-step-sub">${escapeHtml(status)}</div>
+          </div>
+        `;
+      })
+      .join("");
+  }
 
-    const sorted = [...hints];
-    if (this.hintSortMode === "score") {
-      sorted.sort((a, b) => b.score - a.score || a.indexInTurn - b.indexInTurn);
-    } else {
-      sorted.sort((a, b) => a.indexInTurn - b.indexInTurn);
-    }
+  /**
+   * Shared completely separated 1차 / 2차 / 3차 Hint Board renderer.
+   */
+  renderSeparatedHintBoard(
+    container,
+    {
+      hints = [],
+      currentAttempt = 1,
+      attemptResults = [],
+      maxHints = 10,
+      sortMode = "score",
+      multiplier = 1,
+      endedReason = null,
+      mode = "match",
+    } = {}
+  ) {
+    if (!container) return;
+    const resultsByAttempt = new Map((attemptResults || []).map((r) => [r.attempt, r]));
 
-    container.innerHTML = sorted
-      .map(
-        (h) => `
-          <div class="hint-row tier-${h.tier}">
-            <span class="hint-attempt-pill">${h.attempt}차 #${h.indexInTurn}</span>
-            <div class="hint-word-col">
-              <div class="hint-word-text">
-                <span>${escapeHtml(h.word)}</span>
-                ${h.autoRevealed ? '<span class="badge badge-danger" style="padding:1px 6px; font-size:0.7rem;">1위 자동공개</span>' : ""}
-                ${h.triggeredThreshold && !h.autoRevealed ? '<span class="badge badge-danger" style="padding:1px 6px; font-size:0.7rem;">95%+</span>' : ""}
-                ${h.axes?.cnRelLabel || h.axes?.sharedConcept ? `<span style="font-size:0.74rem; color:var(--text-muted); font-weight:500;">· ${escapeHtml(h.axes.cnRelLabel || h.axes.sharedConcept)}</span>` : ""}
-              </div>
-              <div class="hint-mini-bar">
-                <div class="hint-mini-fill bg-${h.tier}" style="width:${Math.min(100, h.score)}%;"></div>
+    container.innerHTML = [1, 2, 3]
+      .map((num) => {
+        const aHints = hints.filter((h) => (h.attempt || 1) === num);
+        const rec = resultsByAttempt.get(num);
+        const isLocked = num > currentAttempt && aHints.length === 0 && !rec;
+        const isDone = num < currentAttempt || Boolean(rec);
+        const isActive = num === currentAttempt && !rec;
+
+        const basePts = mode === "solo-guess" ? SOLO_GUESS_POINTS[num - 1] : (GAME_CONSTANTS.DEFENSE_ATTEMPT_POINTS[num - 1] || 3) * multiplier;
+        const ptsTag = mode === "solo-guess" ? `+${basePts}점` : `방어 +${basePts}점`;
+
+        if (isLocked) {
+          return `
+            <div class="attempt-section is-locked">
+              <div class="attempt-section-head">
+                <div class="attempt-section-title">
+                  <span class="badge">${num}차 시도</span>
+                  <span style="font-size:0.82rem; color:var(--text-muted); font-weight:500;">${num - 1}차 전원 오답 시 열립니다</span>
+                </div>
+                <span class="attempt-section-meta">${ptsTag}</span>
               </div>
             </div>
-            <div class="hint-score-col color-${h.tier}">${h.score.toFixed(1)}%</div>
+          `;
+        }
+
+        const sorted = [...aHints];
+        if (sortMode === "score") {
+          sorted.sort((a, b) => b.score - a.score || (a.indexInTurn || 0) - (b.indexInTurn || 0));
+        } else {
+          sorted.sort((a, b) => (a.indexInTurn || 0) - (b.indexInTurn || 0));
+        }
+
+        const manualCount = aHints.filter((h) => !h.autoRevealed).length;
+        let statusBadge = `<span class="badge badge-gold">진행 중</span>`;
+        if (isDone) {
+          statusBadge = rec?.winners?.length || rec?.hit
+            ? `<span class="badge badge-danger">정답 적중</span>`
+            : `<span class="badge badge-success">방어 성공</span>`;
+        } else if (isActive && endedReason) {
+          statusBadge =
+            endedReason === "THRESHOLD_95"
+              ? `<span class="badge badge-danger">95%+ 종료</span>`
+              : `<span class="badge badge-danger">95–99% 랜덤 공개</span>`;
+        }
+
+        const rowsHtml = sorted.length
+          ? sorted
+              .map(
+                (h, idx) => `
+                  <div class="hint-row tier-${h.tier}">
+                    <span class="hint-attempt-pill">#${h.indexInTurn || idx + 1}</span>
+                    <div class="hint-word-col">
+                      <div class="hint-word-text">
+                        <span>${escapeHtml(h.word)}</span>
+                        ${h.autoRevealed ? '<span class="badge badge-danger" style="padding:1px 6px; font-size:0.7rem;">95–99% 랜덤 공개</span>' : ""}
+                        ${h.triggeredThreshold && !h.autoRevealed ? '<span class="badge badge-danger" style="padding:1px 6px; font-size:0.7rem;">95%+</span>' : ""}
+                        ${h.axes?.cnRelLabel || h.axes?.sharedConcept ? `<span style="font-size:0.74rem; color:var(--text-muted); font-weight:500;">· ${escapeHtml(h.axes.cnRelLabel || h.axes.sharedConcept)}</span>` : ""}
+                      </div>
+                      <div class="hint-mini-bar">
+                        <div class="hint-mini-fill bg-${h.tier}" style="width:${Math.min(100, h.score)}%;"></div>
+                      </div>
+                    </div>
+                    <div class="hint-score-col color-${h.tier}">${h.score.toFixed(1)}%</div>
+                  </div>
+                `
+              )
+              .join("")
+          : `<p class="attempt-empty-msg">아직 ${num}차 힌트가 없습니다.</p>`;
+
+        let recapHtml = "";
+        if (rec) {
+          if (mode === "solo-guess" || mode === "solo-defend") {
+            const label = mode === "solo-guess" ? "내 오답" : "AI 오답";
+            recapHtml = `
+              <div class="attempt-guess-recap">
+                <div><strong>${num}차 추리 결과</strong> · ${escapeHtml(rec.summary || "")}</div>
+                ${rec.guess ? `<div class="attempt-guess-chips"><span class="attempt-guess-chip">${label}: ${escapeHtml(rec.guess)}</span></div>` : ""}
+              </div>
+            `;
+          } else if (Array.isArray(rec.submissions) && rec.submissions.length > 0) {
+            const chips = rec.submissions
+              .map((s) => {
+                const ans = s.extraGuess ? `${s.primaryGuess || "-"} / ${s.extraGuess}` : s.primaryGuess || "-";
+                return `<span class="attempt-guess-chip">${escapeHtml(s.teamName)}: ${escapeHtml(ans)}${s.isCorrect ? " ✓" : ""}</span>`;
+              })
+              .join("");
+            const outcomeLine = rec.winners?.length
+              ? `정답 적중 (${rec.winners.map((w) => escapeHtml(w.teamName)).join(", ")})`
+              : `전원 오답 → 출제자 +${rec.defenderAwarded}점`;
+            recapHtml = `
+              <div class="attempt-guess-recap">
+                <div><strong>${num}차 추리 결과</strong> · ${outcomeLine}</div>
+                <div class="attempt-guess-chips">${chips}</div>
+              </div>
+            `;
+          }
+        }
+
+        const countMeta = maxHints > 0 ? `${manualCount} / ${maxHints}개` : `${aHints.length}개`;
+        return `
+          <div class="attempt-section ${isActive ? "is-active" : "is-done"}">
+            <div class="attempt-section-head">
+              <div class="attempt-section-title">
+                <span>${num}차 시도</span>
+                ${statusBadge}
+              </div>
+              <span class="attempt-section-meta">${countMeta} · ${ptsTag}</span>
+            </div>
+            <div class="attempt-section-body">
+              ${rowsHtml}
+              ${recapHtml}
+            </div>
           </div>
-        `
-      )
+        `;
+      })
       .join("");
+  }
+
+  _renderHintBoard() {
+    const container = document.getElementById("hint-rows");
+    const turn = this.game?.currentTurn;
+    const hints = turn?.hints || [];
+    document.getElementById("hint-board-count").textContent = `총 ${hints.length}개 힌트 · 현재 ${turn?.attempt || 1}차`;
+
+    this.renderSeparatedHintBoard(container, {
+      hints,
+      currentAttempt: turn?.attempt || 1,
+      attemptResults: turn?.attemptResults || [],
+      maxHints: this.game?.config?.maxHintsPerAttempt || 10,
+      sortMode: this.hintSortMode,
+      multiplier: turn?.multiplier || 1,
+      endedReason: turn?.attemptEndedReason || null,
+      mode: "match",
+    });
   }
 
   _renderGuessStageState() {
@@ -1216,7 +1394,7 @@ class AppController {
     // Validate all non-empty guesses against the English dictionary before scoring
     for (const card of cards) {
       const team = this.game.teams.find((t) => t.id === card.dataset.teamId);
-      const teamLabel = team ? team.name : "모둠";
+      const teamLabel = team ? team.name : "플레이어";
       const primaryInp = card.querySelector(".guess-primary");
       const extraInp = card.querySelector(".guess-extra");
       const usePiece = card.querySelector(".piece-cb").checked;
@@ -1297,7 +1475,7 @@ class AppController {
       badge.textContent = "정답 적중!";
     } else {
       badge.className = "badge badge-gold";
-      badge.textContent = "출제 모둠 완벽 수비!";
+      badge.textContent = "출제자 3차 완벽 방어!";
     }
 
     document.getElementById("review-word").textContent = entry.word;
@@ -1347,8 +1525,8 @@ class AppController {
       this.game.turnIndex + 1 >= this.game.teams.length &&
       this.game.round >= this.game.config.totalRounds;
     document.getElementById("btn-next-turn").textContent = isLastTurn
-      ? "최종 결과 및 어휘 복습표 보기 →"
-      : "다음 모둠 차례로 →";
+      ? "최종 순위 및 결과 보기 →"
+      : "다음 차례로 →";
   }
 
   _renderCategorizedNeighbors(container, neighbors, onCardClick) {
@@ -1485,9 +1663,9 @@ class AppController {
           if (this.game && this.game.phase === "HINT_PHASE" && !this.game.currentTurn.attemptEndedReason) {
             const auto = this.game.triggerTimeoutAutoReveal();
             if (auto) {
-              this._animateGauge(auto.word, auto.score, 1, auto.tier, auto.axes, true);
+              this._animateGauge(auto.word, auto.score, auto.rank || 1, auto.tier, auto.axes, true);
               this._setHintFeedback(
-                `제한시간 종료! 유사도 1위 명사 "${auto.word}" (${auto.score.toFixed(1)}%)가 자동 공개되었습니다.`,
+                `제한시간 종료! 95–99% 구간 명사 "${auto.word}" (${auto.score.toFixed(1)}%)가 랜덤 자동 공개되었습니다.`,
                 "info"
               );
               this._renderHintStageState();
@@ -1575,6 +1753,7 @@ class AppController {
       hsScopeOnly,
       attempt: 1,
       hints: [...attempt1Hints],
+      attemptResults: [],
       finished: false,
     };
 
@@ -1594,21 +1773,20 @@ class AppController {
     document.getElementById("solo-guess-attempt-badge").textContent = `${st.attempt}차 추리 (+${pts}점)`;
     document.getElementById("solo-guess-pack-badge").textContent = st.packName;
 
-    const sorted = [...st.hints].sort((a, b) => b.score - a.score);
-    document.getElementById("solo-ai-hints").innerHTML = sorted
-      .map(
-        (h) => `
-          <div class="hint-row tier-${h.tier}">
-            <span class="hint-attempt-pill">${h.attempt}차</span>
-            <div class="hint-word-col">
-              <div class="hint-word-text">${escapeHtml(h.word)}</div>
-              <div class="hint-mini-bar"><div class="hint-mini-fill bg-${h.tier}" style="width:${Math.min(100, h.score)}%;"></div></div>
-            </div>
-            <div class="hint-score-col color-${h.tier}">${h.score.toFixed(1)}%</div>
-          </div>
-        `
-      )
-      .join("");
+    this.renderAttemptStepper(document.getElementById("solo-guess-stepper"), {
+      currentAttempt: st.attempt,
+      attemptResults: st.attemptResults || [],
+      mode: "solo-guess",
+      finished: st.finished,
+    });
+    this.renderSeparatedHintBoard(document.getElementById("solo-ai-hints"), {
+      hints: st.hints,
+      currentAttempt: st.attempt,
+      attemptResults: st.attemptResults || [],
+      maxHints: 0,
+      sortMode: "score",
+      mode: "solo-guess",
+    });
   }
 
   _onSoloGuessSubmit() {
@@ -1644,10 +1822,12 @@ class AppController {
       const pts = SOLO_GUESS_POINTS[st.attempt - 1] || 1;
       this._updateSoloScore(pts);
       this.sound.playCorrect();
+      st.attemptResults.push({ attempt: st.attempt, guess: check.word, hit: true, summary: `정답 적중 (+${pts}점)` });
       st.finished = true;
       fb.className = "feedback-banner feedback-success";
       fb.textContent = `정답입니다! "${st.entry.word}" · ${st.entry.ko || ""} (+${pts}점)`;
       fb.classList.remove("hidden");
+      this._renderSoloGuessUI();
       this._showSoloGuessReview();
       return;
     }
@@ -1657,6 +1837,12 @@ class AppController {
       hsScopeOnly: Boolean(st.hsScopeOnly),
     });
     const closenessNote = ` · "${check.word}" 유사도 ${sc.score.toFixed(1)}%`;
+    st.attemptResults.push({
+      attempt: st.attempt,
+      guess: check.word,
+      hit: false,
+      summary: `오답 (유사도 ${sc.score.toFixed(1)}%)`,
+    });
 
     if (st.attempt < 3) {
       st.attempt += 1;
@@ -1673,6 +1859,7 @@ class AppController {
       fb.className = "feedback-banner feedback-error";
       fb.textContent = `3차 종료! 정답은 "${st.entry.word}" · ${st.entry.ko || ""}였습니다${closenessNote}.`;
       fb.classList.remove("hidden");
+      this._renderSoloGuessUI();
       this._showSoloGuessReview();
     }
   }
@@ -1742,6 +1929,7 @@ class AppController {
       hsScopeOnly: this._isSoloHsScope(),
       attempt: 1,
       hints: [],
+      attemptResults: [],
       attemptHintCount: 0,
       finished: false,
     };
@@ -1765,25 +1953,22 @@ class AppController {
     document.getElementById("solo-defend-attempt-badge").textContent = `${st.attempt}차 수비 (남은 힌트 ${rem})`;
     document.getElementById("solo-defend-status").textContent = st.finished
       ? "수비 게임이 종료되었습니다. '다른 단어로'를 눌러 새 라운드를 시작하세요."
-      : `명사 힌트 ${rem}개 안에 95.0% 이상을 채우거나 ${SOLO_DEFEND_MAX_HINTS}개를 채우면 AI 솔버가 추리를 실행합니다.`;
+      : `명사 힌트 ${rem}개 안에 95.0% 이상을 채우거나 ${SOLO_DEFEND_MAX_HINTS}개를 소진하면 95–99% 단어가 랜덤 공개된 뒤 AI가 추리합니다.`;
 
-    const sorted = [...st.hints].sort((a, b) => b.score - a.score);
-    document.getElementById("solo-defend-hints").innerHTML = sorted.length
-      ? sorted
-          .map(
-            (h) => `
-              <div class="hint-row tier-${h.tier}">
-                <span class="hint-attempt-pill">${h.attempt}차</span>
-                <div class="hint-word-col">
-                  <div class="hint-word-text">${escapeHtml(h.word)} ${h.autoRevealed ? '<span class="badge badge-danger" style="padding:1px 6px; font-size:0.7rem;">1위 공개</span>' : ""}</div>
-                  <div class="hint-mini-bar"><div class="hint-mini-fill bg-${h.tier}" style="width:${Math.min(100, h.score)}%;"></div></div>
-                </div>
-                <div class="hint-score-col color-${h.tier}">${h.score.toFixed(1)}%</div>
-              </div>
-            `
-          )
-          .join("")
-      : `<p style="color:var(--text-muted); text-align:center; padding:30px 10px;">첫 명사 힌트를 제출해 AI를 흔들어 보세요!</p>`;
+    this.renderAttemptStepper(document.getElementById("solo-defend-stepper"), {
+      currentAttempt: st.attempt,
+      attemptResults: st.attemptResults || [],
+      mode: "solo-defend",
+      finished: st.finished,
+    });
+    this.renderSeparatedHintBoard(document.getElementById("solo-defend-hints"), {
+      hints: st.hints,
+      currentAttempt: st.attempt,
+      attemptResults: st.attemptResults || [],
+      maxHints: SOLO_DEFEND_MAX_HINTS,
+      sortMode: "score",
+      mode: "solo-defend",
+    });
   }
 
   _onSoloDefendSubmit() {
@@ -1828,16 +2013,19 @@ class AppController {
       triggerAI = true;
     } else if (st.attemptHintCount >= SOLO_DEFEND_MAX_HINTS) {
       const usedSet = new Set(st.hints.map((h) => h.word));
-      const top1 = this.engine.getTopNeighbors(st.entry.word, 1, usedSet, {
+      const topPool = this.engine.getTopNeighbors(st.entry.word, 16, usedSet, {
         nounsOnly: true,
         hsScopeOnly: Boolean(st.hsScopeOnly),
-      })[0];
-      if (top1) {
+      });
+      const band95 = topPool.filter((n) => n.score >= 95.0 && n.score <= 99.4);
+      const pool = band95.length > 0 ? band95 : topPool.slice(0, 1);
+      const picked = pool[Math.floor(Math.random() * pool.length)] || topPool[0];
+      if (picked) {
         st.hints.push({
           attempt: st.attempt,
-          word: top1.word,
-          score: top1.score,
-          tier: top1.tier,
+          word: picked.word,
+          score: picked.score,
+          tier: picked.tier,
           autoRevealed: true,
         });
       }
@@ -1868,6 +2056,12 @@ class AppController {
       .join(" ");
 
     if (aiHit) {
+      st.attemptResults.push({
+        attempt: st.attempt,
+        guess: result.guess,
+        hit: true,
+        summary: "AI 정답 적중",
+      });
       st.finished = true;
       document.getElementById("solo-defend-input").disabled = true;
       document.getElementById("btn-solo-defend-submit").disabled = true;
@@ -1883,6 +2077,13 @@ class AppController {
       const earned = GAME_CONSTANTS.DEFENSE_ATTEMPT_POINTS[st.attempt - 1] || 3;
       this._updateSoloScore(earned);
       this.sound.playDefenseWin();
+      st.attemptResults.push({
+        attempt: st.attempt,
+        guess: result.guess || "-",
+        hit: false,
+        defenderAwarded: earned,
+        summary: `수비 성공 (+${earned}점)`,
+      });
 
       if (st.attempt < 3) {
         const curAttempt = st.attempt;

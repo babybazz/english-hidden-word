@@ -17,23 +17,23 @@ export const GAME_CONSTANTS = Object.freeze({
 export const RULE_PRESETS = Object.freeze({
   classroom: Object.freeze({
     id: "classroom",
-    label: "50분 영어수업",
+    label: "데블스 플랜 표준",
     teamCount: 4,
     totalRounds: 2,
     round2Double: true,
-    maxHintsPerAttempt: 6,
-    hintTimeSec: 150,
-    guessTimeSec: 75,
+    maxHintsPerAttempt: 10,
+    hintTimeSec: 180,
+    guessTimeSec: 60,
     initialPieces: 2,
     nounsOnly: true,
     blockProperNouns: true,
     blockRootCheat: true,
     hsScopeOnly: true,
-    broadcastRankings: false,
+    broadcastRankings: true,
   }),
   broadcast: Object.freeze({
     id: "broadcast",
-    label: "데블스 플랜 원작 규칙",
+    label: "원작 방송 풀타임",
     teamCount: 6,
     totalRounds: 2,
     round2Double: true,
@@ -44,7 +44,7 @@ export const RULE_PRESETS = Object.freeze({
     nounsOnly: true,
     blockProperNouns: true,
     blockRootCheat: true,
-    hsScopeOnly: false,
+    hsScopeOnly: true,
     broadcastRankings: true,
   }),
 });
@@ -78,7 +78,7 @@ export function dealEnvelopes(wordPool, teamCount, envelopeSize = GAME_CONSTANTS
   const needed = teamCount * envelopeSize;
   if (pool.length < needed) {
     throw new Error(
-      `단어 수가 부족합니다. ${teamCount}개 모둠에는 최소 ${needed}개의 단어가 필요하지만 현재 ${pool.length}개입니다.`
+      `단어 수가 부족합니다. ${teamCount}명 진행에는 최소 ${needed}개의 단어가 필요하지만 현재 ${pool.length}개입니다.`
     );
   }
   const envelopes = [];
@@ -91,17 +91,18 @@ export function dealEnvelopes(wordPool, teamCount, envelopeSize = GAME_CONSTANTS
 export class ClassroomGame {
   constructor(engine, config) {
     this.engine = engine;
+    this.rng = typeof config.rng === "function" ? config.rng : Math.random;
     this.config = {
       totalRounds: config.totalRounds ?? 2,
       round2Double: config.round2Double ?? true,
-      maxHintsPerAttempt: config.maxHintsPerAttempt ?? 6,
-      hintTimeSec: config.hintTimeSec ?? 150,
-      guessTimeSec: config.guessTimeSec ?? 75,
+      maxHintsPerAttempt: config.maxHintsPerAttempt ?? 10,
+      hintTimeSec: config.hintTimeSec ?? 180,
+      guessTimeSec: config.guessTimeSec ?? 60,
       blockRootCheat: config.blockRootCheat ?? true,
       nounsOnly: config.nounsOnly ?? true,
       blockProperNouns: config.blockProperNouns ?? true,
-      hsScopeOnly: config.hsScopeOnly ?? false,
-      broadcastRankings: config.broadcastRankings ?? false,
+      hsScopeOnly: config.hsScopeOnly ?? true,
+      broadcastRankings: config.broadcastRankings ?? true,
       initialPieces: config.initialPieces ?? 2,
     };
 
@@ -118,7 +119,7 @@ export class ClassroomGame {
 
     const teamNames = config.teamNames && config.teamNames.length >= 2
       ? config.teamNames
-      : ["Team A", "Team B", "Team C", "Team D"];
+      : ["Player 1", "Player 2", "Player 3", "Player 4"];
 
     const envelopes = dealEnvelopes(
       config.wordPool,
@@ -337,8 +338,8 @@ export class ClassroomGame {
   }
 
   /**
-   * Broadcast rule: when max hints or timer expires without reaching 95%,
-   * automatically reveal the #1 closest unused common noun from the vector space.
+   * Broadcast rule: when max hints (10) or timer expires without reaching 95%,
+   * automatically reveal a random unused common noun in the 95.0%–99.4% similarity band.
    */
   triggerTimeoutAutoReveal() {
     if (this.phase !== "HINT_PHASE" || !this.currentTurn) return null;
@@ -348,26 +349,32 @@ export class ClassroomGame {
 
   _triggerAutoReveal(reason) {
     const usedSet = new Set(this.currentTurn.hints.map((h) => h.word));
-    const topList = this.engine.getTopNeighbors(this.currentTurn.hiddenEntry.word, 1, usedSet, {
+    const topPool = this.engine.getTopNeighbors(this.currentTurn.hiddenEntry.word, 16, usedSet, {
       nounsOnly: this.config.nounsOnly,
       hsScopeOnly: this.config.hsScopeOnly,
     });
-    const best = topList[0];
+    const band95 = topPool.filter(
+      (n) => n.score >= GAME_CONSTANTS.TRIGGER_THRESHOLD && n.score <= 99.4
+    );
+    const pool = band95.length > 0 ? band95 : topPool.slice(0, 1);
+    const pickedIdx = pool.length > 0 ? Math.floor(this.rng() * pool.length) : 0;
+    const picked = pool[pickedIdx] || topPool[0];
+    const realRank = picked ? Math.max(1, topPool.indexOf(picked) + 1) : 1;
 
     let autoRecord = null;
-    if (best) {
+    if (picked) {
       autoRecord = {
         attempt: this.currentTurn.attempt,
         indexInTurn: this.currentTurn.hints.length + 1,
-        word: best.word,
-        original: best.word,
+        word: picked.word,
+        original: picked.word,
         normalizedByLemma: false,
-        score: best.score,
-        rawCosine: best.rawCosine,
-        rank: 1,
-        tier: best.tier,
-        axes: best.axes,
-        triggeredThreshold: best.score >= GAME_CONSTANTS.TRIGGER_THRESHOLD,
+        score: picked.score,
+        rawCosine: picked.rawCosine,
+        rank: realRank,
+        tier: picked.tier,
+        axes: picked.axes,
+        triggeredThreshold: picked.score >= GAME_CONSTANTS.TRIGGER_THRESHOLD,
         autoRevealed: true,
       };
       this.currentTurn.hints.push(autoRecord);
@@ -565,14 +572,14 @@ export class ClassroomGame {
    */
   exportVocabularyMarkdown() {
     const lines = [
-      "# English Hidden Word — 수업 어휘 복습표 (핵심 유의어 · 문맥 연상어)",
+      "# HIDDEN WORD — 라운드 결과 리포트",
       "",
       `총 ${this.turnHistory.length}턴 진행 | 최종 순위: ` +
         this.getLeaderboard()
           .map((t) => `${t.rank}위 ${t.name}(${t.score}점)`)
           .join(", "),
       "",
-      "| 라운드 | 출제 모둠 | 히든 워드 | 한글 뜻 | 제시된 힌트 (유사도) | 핵심 유의어 (비슷한 뜻) | 문맥·장면 연상어 |",
+      "| 라운드 | 출제자 | 히든 워드 | 뜻 | 제시된 힌트 (유사도) | 핵심 유의어 | 문맥·연상어 |",
       "|---|---|---|---|---|---|---|",
     ];
 
@@ -629,7 +636,7 @@ export function decodeSecretCardHash(hashStr) {
     const payload = JSON.parse(new TextDecoder().decode(bytes));
     if (!payload || !Array.isArray(payload.w) || payload.w.length === 0) return null;
     return {
-      teamName: String(payload.t || "출제 모둠"),
+      teamName: String(payload.t || "출제자"),
       round: Number(payload.r || 1),
       words: payload.w.map((w) => String(w).trim().toLowerCase()).filter(Boolean),
     };
