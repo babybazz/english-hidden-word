@@ -383,5 +383,58 @@ test("v5.2 allows substring/compound hints by default while still blocking exact
   assert.equal(exactBlocked.code, "EXACT_HIDDEN_WORD");
 });
 
+test("v5.3 deduplicates UK/US spelling variants (organisation/colour/harbour/catalogue/stair) and reveals 95-99% on early guess", () => {
+  // UK spelling cannot be used as a hint for its US counterpart (treated as exact hidden word)
+  const ukHintBlocked = engine.evaluateHint("organization", "organisation", { nounsOnly: true, hsScopeOnly: true });
+  assert.equal(ukHintBlocked.ok, false);
+  assert.equal(ukHintBlocked.code, "EXACT_HIDDEN_WORD");
+
+  // Plural UK spelling also canonicalizes to US singular
+  const ukPluralBlocked = engine.evaluateHint("organization", "organisations", { nounsOnly: true, hsScopeOnly: true });
+  assert.equal(ukPluralBlocked.ok, false);
+  assert.equal(ukPluralBlocked.code, "EXACT_HIDDEN_WORD");
+
+  // Guessing UK spelling for a US hidden word is accepted as correct
+  assert.equal(engine.isCorrectGuess("organization", "organisation"), true);
+  assert.equal(engine.isCorrectGuess("color", "colour"), true);
+  assert.equal(engine.isCorrectGuess("theater", "theatre"), true);
+  assert.equal(engine.isCorrectGuess("stairs", "stair"), true);
+
+  // UK variants and duplicate singular 'stair' never appear in Top-10 neighbors
+  const orgTop = engine.getTopNeighbors("organization", 10, null, { nounsOnly: true, hsScopeOnly: true });
+  assert.ok(!orgTop.some((n) => n.word === "organisation"), "organisation must not appear in organization Top-10");
+
+  const libTop = engine.getTopNeighbors("library", 10, null, { nounsOnly: true, hsScopeOnly: true });
+  assert.ok(!libTop.some((n) => n.word === "catalogue"), "catalogue must not appear in library Top-10");
+
+  const bankTop = engine.getTopNeighbors("bank", 10, null, { nounsOnly: true, hsScopeOnly: true });
+  assert.ok(!bankTop.some((n) => n.word === "cheque"), "cheque must not appear in bank Top-10");
+
+  const stairsTop = engine.getTopNeighbors("stairs", 10, null, { nounsOnly: true, hsScopeOnly: true });
+  assert.ok(!stairsTop.some((n) => n.word === "stair"), "stair must not appear in stairs Top-10");
+
+  // Early guess transition before 95% always reveals one 95.0-99.4% anchor word
+  const pool = packsData.packs.flatMap((p) => p.words).filter((w) => engine.isInHighSchoolScope(w.word));
+  const g = new ClassroomGame(engine, {
+    teamNames: ["A", "B", "C"],
+    wordPool: pool,
+    totalRounds: 1,
+    hsScopeOnly: true,
+    rng: () => 0.35,
+  });
+  const picked = g.getAvailableWordsForDefender()[0].word;
+  g.selectHiddenWord(picked);
+  g.submitHint("piano");
+  const beforeLen = g.currentTurn.hints.length;
+  g.startGuessPhase(true);
+  assert.equal(g.phase, "GUESS_PHASE");
+  if (!g.currentTurn.hints[0].triggeredThreshold) {
+    assert.equal(g.currentTurn.hints.length, beforeLen + 1, "Early guess must auto-reveal a 95-99% word");
+    const last = g.currentTurn.hints[g.currentTurn.hints.length - 1];
+    assert.equal(last.autoRevealed, true);
+    assert.ok(last.score >= 95.0 && last.score <= 99.4, `Expected 95.0-99.4% auto-reveal, got ${last.score}`);
+  }
+});
+
 
 

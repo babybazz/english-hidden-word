@@ -347,6 +347,17 @@ export class ClassroomGame {
     return this._triggerAutoReveal("TIMEOUT_AUTO_REVEAL");
   }
 
+  /**
+   * Early transition to guessing before reaching 95%:
+   * Always reveals one random unused common noun in the 95.0%–99.4% similarity band
+   * so challengers are guaranteed a high-similarity anchor.
+   */
+  triggerEarlyGuessAutoReveal() {
+    if (this.phase !== "HINT_PHASE" || !this.currentTurn) return null;
+    if (this.currentTurn.attemptEndedReason) return null;
+    return this._triggerAutoReveal("EARLY_AUTO_REVEAL");
+  }
+
   _triggerAutoReveal(reason) {
     const usedSet = new Set(this.currentTurn.hints.map((h) => h.word));
     const topPool = this.engine.getTopNeighbors(this.currentTurn.hiddenEntry.word, 16, usedSet, {
@@ -396,7 +407,7 @@ export class ClassroomGame {
       if (!allowManualEarly) {
         throw new Error("Hint phase is not complete yet.");
       }
-      this.currentTurn.attemptEndedReason = "MANUAL_EARLY";
+      this._triggerAutoReveal("EARLY_AUTO_REVEAL");
     }
     this.phase = "GUESS_PHASE";
     return this.currentTurn;

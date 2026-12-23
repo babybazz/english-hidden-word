@@ -4351,9 +4351,9 @@
           "def": "The open entrance framed by a door."
         },
         {
-          "word": "stair",
-          "ko": "계단 한 칸",
-          "def": "One step in a flight leading between floors."
+          "word": "porch",
+          "ko": "현관, 베란다",
+          "def": "A covered entrance shelter built onto the outside of a house."
         },
         {
           "word": "skyscraper",
@@ -6993,9 +6993,9 @@
           "def": "An enclosed water basin or pier where ships tie up."
         },
         {
-          "word": "harbour",
-          "ko": "항구",
-          "def": "A sheltered coastal port for mooring vessels."
+          "word": "terrace",
+          "ko": "테라스, 노대",
+          "def": "A flat outdoor paved area or raised balcony beside a building."
         },
         {
           "word": "railroad",

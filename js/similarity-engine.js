@@ -77,6 +77,128 @@ const IRREGULAR_PLURALS = Object.freeze({
   mosquitoes: "mosquito",
 });
 
+// Deduplicate British/American spelling pairs and singular/plural pair duplicates (e.g. organisation -> organization, stair -> stairs)
+const VARIANT_TO_CANONICAL = Object.freeze({
+  acknowledgement: "acknowledgment",
+  aeroplane: "airplane",
+  ageing: "aging",
+  aluminium: "aluminum",
+  amphitheatre: "amphitheater",
+  analyse: "analyze",
+  apologise: "apologize",
+  armour: "armor",
+  artefact: "artifact",
+  authorisation: "authorization",
+  ax: "axe",
+  behaviour: "behavior",
+  calibre: "caliber",
+  cancelled: "canceled",
+  cancelling: "canceling",
+  catalogue: "catalog",
+  centre: "center",
+  characterisation: "characterization",
+  cheque: "check",
+  civilisation: "civilization",
+  colonisation: "colonization",
+  colour: "color",
+  colours: "color",
+  counselling: "counseling",
+  counsellor: "counselor",
+  criticise: "criticize",
+  defence: "defense",
+  demeanour: "demeanor",
+  dialog: "dialogue",
+  diarrhoea: "diarrhea",
+  dishonour: "dishonor",
+  doughnut: "donut",
+  draught: "draft",
+  endeavour: "endeavor",
+  enrolment: "enrollment",
+  equaliser: "equalizer",
+  favour: "favor",
+  fertiliser: "fertilizer",
+  fervour: "fervor",
+  fibre: "fiber",
+  flavour: "flavor",
+  foetus: "fetus",
+  fulfilment: "fulfillment",
+  globalisation: "globalization",
+  grey: "gray",
+  haemorrhage: "hemorrhage",
+  harbour: "harbor",
+  honour: "honor",
+  humour: "humor",
+  industrialisation: "industrialization",
+  jewellery: "jewelry",
+  judgement: "judgment",
+  kilometre: "kilometer",
+  labelled: "labeled",
+  labelling: "labeling",
+  labour: "labor",
+  leukaemia: "leukemia",
+  liberalisation: "liberalization",
+  licence: "license",
+  litre: "liter",
+  lustre: "luster",
+  manoeuvre: "maneuver",
+  marvellous: "marvelous",
+  metre: "meter",
+  minimise: "minimize",
+  mobilisation: "mobilization",
+  modelled: "modeled",
+  modelling: "modeling",
+  modernisation: "modernization",
+  mould: "mold",
+  neighbour: "neighbor",
+  neighbourhood: "neighborhood",
+  odour: "odor",
+  offence: "offense",
+  optimisation: "optimization",
+  organisation: "organization",
+  organise: "organize",
+  organiser: "organizer",
+  organising: "organizing",
+  paedophile: "pedophile",
+  parlour: "parlor",
+  plough: "plow",
+  practise: "practice",
+  pretence: "pretense",
+  privatisation: "privatization",
+  programme: "program",
+  realisation: "realization",
+  realise: "realize",
+  realising: "realizing",
+  recognise: "recognize",
+  recognising: "recognizing",
+  reorganisation: "reorganization",
+  rigour: "rigor",
+  rumour: "rumor",
+  saviour: "savior",
+  savour: "savor",
+  scepticism: "skepticism",
+  signalling: "signaling",
+  specialising: "specializing",
+  spectre: "specter",
+  splendour: "splendor",
+  stabilisation: "stabilization",
+  stair: "stairs",
+  sulphur: "sulfur",
+  theatre: "theater",
+  travelled: "traveled",
+  traveller: "traveler",
+  travelling: "traveling",
+  tumour: "tumor",
+  tyre: "tire",
+  utilisation: "utilization",
+  valour: "valor",
+  vapour: "vapor",
+  vigour: "vigor",
+  watercolour: "watercolor",
+  whisky: "whiskey",
+  woollen: "woolen",
+  yoghurt: "yogurt",
+});
+
 function commonPrefixLen(a, b) {
   const limit = Math.min(a.length, b.length);
   let i = 0;
@@ -256,6 +378,15 @@ export class SimilarityEngine {
       }
     }
 
+    this.variantIndices = new Set();
+    for (const [variant, canonical] of Object.entries(VARIANT_TO_CANONICAL)) {
+      const vIdx = this.wordToIdx.get(variant);
+      const cIdx = this.wordToIdx.get(canonical);
+      if (vIdx !== undefined && cIdx !== undefined && vIdx !== cIdx) {
+        this.variantIndices.add(vIdx);
+      }
+    }
+
     this._profileCache.clear();
     this.ready = true;
     return this;
@@ -266,6 +397,20 @@ export class SimilarityEngine {
       .trim()
       .toLowerCase()
       .replace(/[^a-z]/g, "");
+  }
+
+  canonicalizeVariant(word) {
+    const clean = this.sanitize(word);
+    const mapped = VARIANT_TO_CANONICAL[clean];
+    if (mapped && this.wordToIdx.has(mapped)) {
+      return mapped;
+    }
+    return clean;
+  }
+
+  isSpellingVariant(word) {
+    const idx = this.wordToIdx.get(this.sanitize(word));
+    return idx !== undefined && Boolean(this.variantIndices && this.variantIndices.has(idx));
   }
 
   /* ========================================================================
@@ -343,6 +488,7 @@ export class SimilarityEngine {
     if (!this.posFlags) return 0;
     let cnt = 0;
     for (let i = 0; i < this.posFlags.length; i++) {
+      if (this.variantIndices && this.variantIndices.has(i)) continue;
       const f = this.posFlags[i];
       if ((f & POS_FLAGS.PRIMARY_NOUN) && (f & POS_FLAGS.HS_SCOPE) && !(f & POS_FLAGS.PLURAL_DUP)) {
         cnt++;
@@ -352,6 +498,7 @@ export class SimilarityEngine {
   }
 
   _passesPoolFilter(idx, nounsOnly, hsScopeOnly) {
+    if (this.variantIndices && this.variantIndices.has(idx)) return false;
     const f = this.posFlags[idx];
     if (f & POS_FLAGS.PLURAL_DUP) return false;
     if (nounsOnly && !(f & POS_FLAGS.PRIMARY_NOUN)) return false;
@@ -662,8 +809,18 @@ export class SimilarityEngine {
       return { found: false, clean: "", suggestions: [] };
     }
 
+    const canonDirect = this.canonicalizeVariant(clean);
+    if (canonDirect !== clean && this.wordToIdx.has(canonDirect)) {
+      return {
+        found: true,
+        word: canonDirect,
+        original: clean,
+        normalizedByLemma: true,
+      };
+    }
+
     if (IRREGULAR_PLURALS[clean] && this.wordToIdx.has(IRREGULAR_PLURALS[clean])) {
-      const base = IRREGULAR_PLURALS[clean];
+      const base = this.canonicalizeVariant(IRREGULAR_PLURALS[clean]);
       if (preferSingular || !this.wordToIdx.has(clean)) {
         return {
           found: true,
@@ -679,12 +836,13 @@ export class SimilarityEngine {
       const mustSingularize = exactIdx === undefined || Boolean(this.posFlags[exactIdx] & POS_FLAGS.PLURAL_DUP);
       if (mustSingularize) {
         for (const cand of this._lemmaCandidates(clean)) {
-          if (this.wordToIdx.has(cand)) {
+          const finalCand = this.canonicalizeVariant(cand);
+          if (this.wordToIdx.has(finalCand)) {
             return {
               found: true,
-              word: cand,
+              word: finalCand,
               original: clean,
-              normalizedByLemma: cand !== clean,
+              normalizedByLemma: finalCand !== clean,
             };
           }
         }
@@ -701,10 +859,11 @@ export class SimilarityEngine {
     }
 
     for (const cand of this._lemmaCandidates(clean)) {
-      if (this.wordToIdx.has(cand)) {
+      const finalCand = this.canonicalizeVariant(cand);
+      if (this.wordToIdx.has(finalCand)) {
         return {
           found: true,
-          word: cand,
+          word: finalCand,
           original: clean,
           normalizedByLemma: true,
         };
@@ -725,6 +884,7 @@ export class SimilarityEngine {
     const n = this.words.length;
 
     for (let i = 0; i < n; i++) {
+      if (this.variantIndices && this.variantIndices.has(i)) continue;
       const f = this.posFlags[i];
       if (f & POS_FLAGS.PLURAL_DUP) continue;
       if (nounsOnly && !(f & POS_FLAGS.NOUN)) continue;
@@ -1119,7 +1279,7 @@ export class SimilarityEngine {
       };
     }
 
-    const h = this.sanitize(hiddenWord);
+    const h = this.canonicalizeVariant(hiddenWord);
     const word = resolved.word;
 
     if (word === h) {
@@ -1130,7 +1290,7 @@ export class SimilarityEngine {
       };
     }
 
-    const usedSet = new Set(usedHints.map((u) => this.sanitize(u)));
+    const usedSet = new Set(usedHints.map((u) => this.canonicalizeVariant(u)));
     if (usedSet.has(word)) {
       return {
         ok: false,
@@ -1190,16 +1350,16 @@ export class SimilarityEngine {
   }
 
   isCorrectGuess(hiddenWord, rawGuess) {
-    const h = this.sanitize(hiddenWord);
+    const h = this.canonicalizeVariant(hiddenWord);
     const clean = this.sanitize(rawGuess);
     if (!clean) return false;
-    if (clean === h) return true;
+    if (clean === h || this.canonicalizeVariant(clean) === h) return true;
 
     const resolved = this.resolveWord(clean, { preferSingular: true });
     if (resolved.found && resolved.word === h) return true;
 
     for (const cand of this._lemmaCandidates(clean)) {
-      if (cand === h) return true;
+      if (cand === h || this.canonicalizeVariant(cand) === h) return true;
     }
     return false;
   }

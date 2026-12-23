@@ -642,11 +642,16 @@ export class OnlineRoomManager {
       if (g.phase !== "HINT_PHASE") return;
       const defender = g.getCurrentDefender();
       if (!isHost && (!player || player.teamId !== defender.id)) return;
-      if ((g.currentTurn?.hints?.length || 0) === 0) {
-        this._sendFeedback(playerId, { scope: "hint", level: "error", message: "힌트를 최소 1개 이상 입력해 주세요." });
-        return;
-      }
-      this._enterGuessPhase(true);
+      if (g.currentTurn?.attemptEndedReason) return;
+
+      const auto = g.triggerEarlyGuessAutoReveal();
+      this._clearTimers();
+      this._broadcastState({ event: "AUTO_REVEAL", lastHint: auto });
+      this._scheduleBot(() => {
+        if (this.game && this.game.phase === "HINT_PHASE") {
+          this._enterGuessPhase(true);
+        }
+      }, 2000);
       return;
     }
 

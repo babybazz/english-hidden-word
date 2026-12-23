@@ -445,13 +445,16 @@ class AppController {
 
     document.getElementById("btn-early-guess").addEventListener("click", () => {
       if (!this.game || this.game.phase !== "HINT_PHASE") return;
-      if (this.game.currentTurn.hints.length === 0) {
-        this._setHintFeedback("최소 1개 이상의 힌트를 제시한 뒤 추리로 넘어갈 수 있습니다.", "error");
-        return;
-      }
+      const auto = this.game.triggerEarlyGuessAutoReveal();
+      this._stopTimer();
       this.game.startGuessPhase(true);
       this._saveMatchSnapshot();
       this._renderMatchStage();
+      if (auto) {
+        this._animateGauge(auto.word, auto.score, auto.rank, auto.tier, auto.axes, true);
+        this.sound.playThresholdAlert();
+        this.showToast(`바로 추리 · 95–99% 구간 "${auto.word}" (${auto.score.toFixed(1)}%) 공개!`);
+      }
     });
 
     document.getElementById("btn-undo-hint").addEventListener("click", () => {

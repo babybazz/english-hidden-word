@@ -8,12 +8,18 @@
     name="description"
     content="데블스 플랜 3 히든 워드 원작 규칙으로 즐기는 영어 추리 게임. 온라인 방 코드 멀티플레이어, 한 화면 대전, 1인 AI 연습을 지원합니다."
   />
-  <meta name="theme-color" content="#0d1014" />
+  <meta name="theme-color" content="#131312" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+KR:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap"
+    rel="stylesheet"
+    as="style"
+    crossorigin
+    href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+  />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="./css/styles.css" />
@@ -41,7 +47,7 @@
   <div id="loading-overlay" class="loading-overlay" role="status" aria-live="polite">
     <div class="loading-card">
       <div class="loading-title">HIDDEN WORD</div>
-      <p class="loading-sub">영어 단어 사전을 준비하고 있습니다</p>
+      <p class="loading-sub">영어 단어 사전을 불러오는 중입니다</p>
       <div class="progress-track">
         <div id="loading-progress-fill" class="progress-fill"></div>
       </div>
@@ -53,11 +59,8 @@
   <header class="site-header">
     <div class="header-inner">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">HW</div>
-        <div>
-          <h1 class="brand-title">HIDDEN WORD</h1>
-          <div class="brand-subtitle">English Deduction Game</div>
-        </div>
+        <span class="brand-dot" aria-hidden="true"></span>
+        <h1 class="brand-title">HIDDEN WORD</h1>
       </div>
 
       <nav class="main-nav" aria-label="주요 메뉴">
@@ -79,10 +82,10 @@
       </nav>
 
       <div class="header-tools">
-        <button id="btn-theme-toggle" class="btn btn-sm" type="button" title="밝은 화면 전환">
+        <button id="btn-theme-toggle" class="btn btn-sm btn-ghost" type="button" title="밝은 화면 전환">
           프로젝터 모드
         </button>
-        <button id="btn-sound-toggle" class="btn btn-sm" type="button" title="효과음 켜기 또는 끄기">
+        <button id="btn-sound-toggle" class="btn btn-sm btn-ghost" type="button" title="효과음 켜기 또는 끄기">
           소리 켜짐
         </button>
       </div>
@@ -98,10 +101,9 @@
       <div id="online-entry" class="online-entry-wrap">
         <div class="panel online-hero-panel">
           <div class="online-hero-head">
-            <span class="badge badge-gold">2–6인 실시간 플레이</span>
-            <h2 class="panel-title" style="font-size:1.55rem; margin-top:8px;">각자 폰으로 바로 시작하기</h2>
+            <h2 class="panel-title online-entry-title">방 코드로 함께 플레이</h2>
             <p class="panel-desc" style="margin-bottom:0;">
-              회원가입 없이 닉네임과 4자리 방 코드만으로 각자 핸드폰에서 비밀 단어를 뽑고 추리할 수 있습니다.
+              2–6인이 각자 핸드폰에서 비밀 단어를 뽑고 실시간으로 추리합니다.
             </p>
           </div>
 
@@ -121,20 +123,24 @@
 
           <div class="online-action-grid">
             <div class="online-action-card">
-              <h3>새 방 만들기</h3>
-              <p>4자리 방 코드를 만들어 다른 플레이어를 초대합니다.</p>
-              <label class="toggle-row" style="margin-bottom:12px;">
-                <span><strong>관전 보드 화면으로 열기</strong><br /><small style="color:var(--text-muted);">이 화면에는 점수·힌트만 띄우고, 참가자들만 폰으로 플레이합니다.</small></span>
-                <input id="online-spectator-mode" type="checkbox" />
-              </label>
+              <div>
+                <h3>새 방 만들기</h3>
+                <p>4자리 방 코드를 만들어 다른 플레이어를 초대합니다.</p>
+                <label class="toggle-row" style="margin-bottom:14px;">
+                  <span><strong>관전 보드 화면으로 열기</strong><br /><small style="color:var(--text-muted);">이 화면에는 점수·힌트만 띄우고, 참가자들만 폰으로 플레이합니다.</small></span>
+                  <input id="online-spectator-mode" type="checkbox" />
+                </label>
+              </div>
               <button id="btn-online-create" class="btn btn-primary btn-lg" style="width:100%;" type="button">
-                + 방 만들기
+                방 만들기
               </button>
             </div>
 
             <div class="online-action-card">
-              <h3>방 코드로 입장</h3>
-              <p>방장에게 받은 4자리 코드를 입력해 바로 합류합니다.</p>
+              <div>
+                <h3>방 코드로 입장</h3>
+                <p>방장에게 받은 4자리 코드를 입력해 합류합니다.</p>
+              </div>
               <form id="online-join-form" class="online-join-form" autocomplete="off">
                 <input
                   id="online-room-code-input"
@@ -367,7 +373,7 @@
               <div id="online-hint-feedback" class="feedback-banner hidden"></div>
               <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
                 <button id="btn-online-early-guess" class="btn btn-sm btn-ghost" type="button">
-                  현재 힌트로 바로 추리 시작
+                  바로 추리 (95–99% 1개 공개)
                 </button>
               </div>
             </div>
@@ -814,7 +820,7 @@
                   시간 초과 · 95–99% 랜덤 공개
                 </button>
                 <button id="btn-early-guess" class="btn btn-sm btn-ghost" type="button">
-                  현재 힌트로 바로 추리하기
+                  바로 추리 (95–99% 1개 공개)
                 </button>
                 <button id="btn-undo-hint" class="btn btn-sm btn-ghost hidden" type="button" title="방금 입력한 힌트 취소">
                   ↩ 마지막 힌트 취소
@@ -1071,7 +1077,7 @@
 
           <div style="margin-bottom:12px;">
             <label class="field-label" for="studio-pack-name">단어장 이름</label>
-            <input id="studio-pack-name" class="input" type="text" placeholder="예: 고3 수능 핵심 다의어" />
+            <input id="studio-pack-name" class="input" type="text" placeholder="예: 우리 반 영어 핵심 명사" />
           </div>
 
           <div style="margin-bottom:12px;">
@@ -1209,7 +1215,7 @@
               <strong>허용:</strong> 영어 일반 명사 (유의어, 관련 문맥·연상어, <strong>반의어</strong>, 다의어, <strong>정답에 일부가 포함된 단어 포함</strong> — 예: <code>raincoat</code>에 <code>coat</code>·<code>rain</code> 허용)
             </p>
             <p>
-              <strong>자동 차단 (횟수 차감 없음):</strong> 사전에 없는 단어·오타, 형용사·동사·부사, 고유명사(인명·지명·브랜드), 중복 단어, 정답 단어 자체(복수형 포함)
+              <strong>자동 차단 (횟수 차감 없음):</strong> 사전에 없는 단어·오타, 형용사·동사·부사, 고유명사(인명·지명·브랜드), 중복 단어, 정답 단어 자체(복수형·영국식 철자 포함 — <code>organisation</code>·<code>colour</code> 등은 미국식 철자로 자동 통일)
             </p>
           </div>
         </div>

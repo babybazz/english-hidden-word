@@ -273,6 +273,9 @@ export class OnlineRoomUI {
       (id) => {
         document.getElementById(id)?.addEventListener("change", () => {
           this.room.updateSettings(this._readHostSettingsFromUI());
+          if (id === "online-cfg-hs-scope") {
+            this._renderHostPackList();
+          }
         });
       }
     );
@@ -413,14 +416,20 @@ export class OnlineRoomUI {
       ]
     );
     list.innerHTML = "";
+    const hsScopeOnly = Boolean(document.getElementById("online-cfg-hs-scope")?.checked ?? true);
     for (const pack of this.app.getAllPacks()) {
+      const hsCount =
+        this.app.engine?.ready && !pack.isCustom
+          ? pack.words.filter((w) => this.app.engine.isInHighSchoolScope(w.word)).length
+          : pack.words.length;
+      const countText = hsScopeOnly && !pack.isCustom ? `${hsCount}단어` : `${pack.words.length}단어`;
       const label = document.createElement("label");
       label.className = `pack-option ${defaultSelected.has(pack.id) ? "selected" : ""}`;
       label.innerHTML = `
         <input type="checkbox" value="${escapeHtml(pack.id)}" ${defaultSelected.has(pack.id) ? "checked" : ""} />
         <div>
           <div class="pack-option-title">${escapeHtml(pack.name)}</div>
-          <div class="pack-option-meta">${escapeHtml(pack.difficulty || "단어팩")} · ${pack.words.length}단어</div>
+          <div class="pack-option-meta">${escapeHtml(pack.difficulty || "단어팩")} · ${countText}</div>
         </div>
       `;
       const cb = label.querySelector("input");

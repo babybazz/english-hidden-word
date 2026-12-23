@@ -159,6 +159,7 @@ export class AISolver {
       if (f & POS_FLAGS.PLURAL_DUP) continue;
       if (hsScopeOnly && !(f & POS_FLAGS.HS_SCOPE)) continue;
       const candWord = this.engine.words[idx];
+      if (this.engine.isSpellingVariant(candWord)) continue;
       if (hintWordSet.has(candWord) || this.previousGuesses.has(candWord)) continue;
 
       if (blockRootCheat) {
