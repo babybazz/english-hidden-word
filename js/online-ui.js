@@ -3,6 +3,13 @@
  * Connects #view-online DOM with OnlineRoomManager (WebRTC P2P).
  */
 
+import {
+  DEFAULT_PACK_IDS,
+  findMatchingPackPresetId,
+  formatDurationKo,
+  PACK_PRESETS,
+  parseDurationInput,
+} from "./game-rules.js";
 import { normalizeRoomCode, OnlineRoomManager } from "./multiplayer.js";
 import { generateQRSvg } from "./qr-svg.js";
 import { renderSemanticRadarSVG } from "./radar-map.js";
@@ -247,6 +254,18 @@ export class OnlineRoomUI {
 
     document.getElementById("btn-online-start")?.addEventListener("click", () => {
       const errEl = document.getElementById("online-lobby-error");
+      const hintParsed = parseDurationInput(document.getElementById("online-cfg-hint-sec")?.value, 180);
+      const guessParsed = parseDurationInput(document.getElementById("online-cfg-guess-sec")?.value, 60);
+      if (!hintParsed.ok || !guessParsed.ok) {
+        if (errEl) {
+          errEl.textContent = !hintParsed.ok
+            ? `힌트 제한시간 형식을 확인해 주세요. (${hintParsed.error})`
+            : `추리 제한시간 형식을 확인해 주세요. (${guessParsed.error})`;
+          errEl.classList.remove("hidden");
+        }
+        return;
+      }
+      this.room.updateSettings(this._readHostSettingsFromUI());
       const res = this.room.startGame();
       if (!res.ok) {
         if (errEl) {
@@ -269,16 +288,25 @@ export class OnlineRoomUI {
     });
 
     // Host settings sync
-    ["online-cfg-rounds", "online-cfg-hints", "online-cfg-hint-sec", "online-cfg-guess-sec", "online-cfg-hs-scope"].forEach(
-      (id) => {
-        document.getElementById(id)?.addEventListener("change", () => {
-          this.room.updateSettings(this._readHostSettingsFromUI());
-          if (id === "online-cfg-hs-scope") {
-            this._renderHostPackList();
-          }
-        });
-      }
-    );
+    ["online-cfg-rounds", "online-cfg-hints", "online-cfg-hs-scope"].forEach((id) => {
+      document.getElementById(id)?.addEventListener("change", () => {
+        this.room.updateSettings(this._readHostSettingsFromUI());
+        if (id === "online-cfg-hs-scope") {
+          this._renderHostPackList();
+        }
+      });
+    });
+
+    ["online-cfg-hint-sec", "online-cfg-guess-sec"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const syncDur = () => {
+        this._updateOnlineDurationPreviews();
+        this.room.updateSettings(this._readHostSettingsFromUI());
+      };
+      el.addEventListener("input", syncDur);
+      el.addEventListener("change", syncDur);
+    });
 
     // Match actions
     document.getElementById("btn-online-speak-secret")?.addEventListener("click", () => {
@@ -346,77 +374,118 @@ export class OnlineRoomUI {
     }
   }
 
+  _updateOnlineDurationPreviews() {
+    const pairs = [
+      ["online-cfg-hint-sec", "online-hint-sec-preview", 180],
+      ["online-cfg-guess-sec", "online-guess-sec-preview", 60],
+    ];
+    for (const [inputId, previewId, fallback] of pairs) {
+      const inp = document.getElementById(inputId);
+      const prev = document.getElementById(previewId);
+      if (!inp || !prev) continue;
+      const parsed = parseDurationInput(inp.value, fallback);
+      if (!parsed.ok) {
+        prev.textContent = parsed.error;
+        prev.classList.add("is-error");
+      } else if (parsed.unlimited) {
+        prev.textContent = "적용: 제한시간 없음 (무제한)";
+        prev.classList.remove("is-error");
+      } else {
+        const clampNote = parsed.clamped ? " · 범위 자동 보정" : "";
+        prev.textContent = `적용: ${parsed.label} (${parsed.seconds}초)${clampNote}`;
+        prev.classList.remove("is-error");
+      }
+    }
+  }
+
   _readHostSettingsFromUI() {
     const selectedPacks = [];
     document.querySelectorAll("#online-pack-list input[type=checkbox]:checked").forEach((cb) => {
       selectedPacks.push(cb.value);
     });
+    const hintParsed = parseDurationInput(document.getElementById("online-cfg-hint-sec")?.value, 180);
+    const guessParsed = parseDurationInput(document.getElementById("online-cfg-guess-sec")?.value, 60);
     return {
-      packIds: selectedPacks.length
-        ? selectedPacks
-        : [
-            "basic_food",
-            "basic_home_objects",
-            "basic_people_body",
-            "basic_world_nature",
-            "easy_life",
-            "nature_animals",
-            "everyday_concepts",
-            "everyday_extra_fun",
-            "extra_daily_objects",
-            "extra_nature_animals",
-            "culture_hobby",
-            "modern_daily",
-            "theme_fantasy_culture",
-            "extra_people_culture",
-            "theme_nature_places",
-            "theme_health_body_life",
-            "mid_abstract_context",
-            "theme_emotion_mind",
-            "extra_mind_language",
-            "hs_daily_society",
-            "hs_thinking_expression",
-            "polysemy",
-          ],
+      packIds: selectedPacks.length ? selectedPacks : [...DEFAULT_PACK_IDS],
       totalRounds: Number(document.getElementById("online-cfg-rounds")?.value || 2),
       maxHintsPerAttempt: Number(document.getElementById("online-cfg-hints")?.value || 10),
-      hintTimeSec: Number(document.getElementById("online-cfg-hint-sec")?.value || 180),
-      guessTimeSec: Number(document.getElementById("online-cfg-guess-sec")?.value || 60),
+      hintTimeSec: hintParsed.seconds,
+      guessTimeSec: guessParsed.seconds,
       hsScopeOnly: Boolean(document.getElementById("online-cfg-hs-scope")?.checked ?? true),
     };
+  }
+
+  _countPresetWords(packIds, hsScopeOnly) {
+    const idSet = new Set(packIds);
+    const seen = new Set();
+    for (const pack of this.app.getAllPacks()) {
+      if (!idSet.has(pack.id)) continue;
+      for (const w of pack.words) {
+        if (hsScopeOnly && !pack.isCustom && this.app.engine?.ready && !this.app.engine.isInHighSchoolScope(w.word)) {
+          continue;
+        }
+        seen.add(w.word.toLowerCase());
+      }
+    }
+    return seen.size;
+  }
+
+  _renderHostPackPresets(selectedSet, hsScopeOnly) {
+    const bar = document.getElementById("online-pack-presets");
+    if (!bar) return;
+    const activeId = findMatchingPackPresetId(selectedSet);
+    bar.innerHTML = "";
+
+    const grid = document.createElement("div");
+    grid.className = "pack-preset-grid";
+    for (const preset of PACK_PRESETS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `pack-preset-btn ${activeId === preset.id ? "active" : ""}`;
+      btn.dataset.packPreset = preset.id;
+      const wordCount = this._countPresetWords(preset.packIds, hsScopeOnly);
+      btn.innerHTML = `
+        <strong>${escapeHtml(preset.label)}</strong>
+        <span>${preset.packIds.length}팩 · ${wordCount}단어 · ${escapeHtml(preset.desc)}</span>
+      `;
+      btn.addEventListener("click", () => {
+        this.room.updateSettings({ ...this._readHostSettingsFromUI(), packIds: [...preset.packIds] });
+        this._renderHostPackList();
+      });
+      grid.appendChild(btn);
+    }
+    bar.appendChild(grid);
+
+    const util = document.createElement("div");
+    util.className = "pack-preset-util";
+    util.innerHTML = `
+      <button type="button" class="btn btn-sm btn-ghost" data-pack-util="all">전체 선택</button>
+      <button type="button" class="btn btn-sm btn-ghost" data-pack-util="none">선택 해제</button>
+    `;
+    util.querySelector('[data-pack-util="all"]').addEventListener("click", () => {
+      const allIds = this.app.getAllPacks().map((p) => p.id);
+      this.room.updateSettings({ ...this._readHostSettingsFromUI(), packIds: allIds });
+      this._renderHostPackList();
+    });
+    util.querySelector('[data-pack-util="none"]').addEventListener("click", () => {
+      this.room.roomSettings.packIds = [];
+      this._renderHostPackList();
+      this.room.updateSettings({ ...this._readHostSettingsFromUI(), packIds: [] });
+    });
+    bar.appendChild(util);
   }
 
   _renderHostPackList() {
     const list = document.getElementById("online-pack-list");
     if (!list) return;
     const defaultSelected = new Set(
-      this.room.roomSettings.packIds || [
-        "basic_food",
-        "basic_home_objects",
-        "basic_people_body",
-        "basic_world_nature",
-        "easy_life",
-        "nature_animals",
-        "everyday_concepts",
-        "everyday_extra_fun",
-        "extra_daily_objects",
-        "extra_nature_animals",
-        "culture_hobby",
-        "modern_daily",
-        "theme_fantasy_culture",
-        "extra_people_culture",
-        "theme_nature_places",
-        "theme_health_body_life",
-        "mid_abstract_context",
-        "theme_emotion_mind",
-        "extra_mind_language",
-        "hs_daily_society",
-        "hs_thinking_expression",
-        "polysemy",
-      ]
+      Array.isArray(this.room.roomSettings.packIds) ? this.room.roomSettings.packIds : DEFAULT_PACK_IDS
     );
-    list.innerHTML = "";
     const hsScopeOnly = Boolean(document.getElementById("online-cfg-hs-scope")?.checked ?? true);
+    this._renderHostPackPresets(defaultSelected, hsScopeOnly);
+    this._updateOnlineDurationPreviews();
+
+    list.innerHTML = "";
     for (const pack of this.app.getAllPacks()) {
       const hsCount =
         this.app.engine?.ready && !pack.isCustom
@@ -435,7 +504,12 @@ export class OnlineRoomUI {
       const cb = label.querySelector("input");
       cb.addEventListener("change", () => {
         label.classList.toggle("selected", cb.checked);
-        this.room.updateSettings(this._readHostSettingsFromUI());
+        const nextSettings = this._readHostSettingsFromUI();
+        const checkedIds = [];
+        list.querySelectorAll("input[type=checkbox]:checked").forEach((el) => checkedIds.push(el.value));
+        nextSettings.packIds = checkedIds;
+        this.room.updateSettings(nextSettings);
+        this._renderHostPackPresets(new Set(checkedIds), hsScopeOnly);
       });
       list.appendChild(label);
     }
@@ -542,7 +616,7 @@ export class OnlineRoomUI {
           <div class="summary-stat"><span>단어팩</span><strong>${escapeHtml(packNames || "기본")}</strong></div>
           <div class="summary-stat"><span>라운드</span><strong>${state.settings.totalRounds}라운드</strong></div>
           <div class="summary-stat"><span>차수당 최대 힌트</span><strong>${state.settings.maxHintsPerAttempt}개</strong></div>
-          <div class="summary-stat"><span>힌트 / 추리 시간</span><strong>${formatTime(state.settings.hintTimeSec)} / ${formatTime(state.settings.guessTimeSec)}</strong></div>
+          <div class="summary-stat"><span>힌트 / 추리 시간</span><strong>${escapeHtml(formatDurationKo(state.settings.hintTimeSec))} / ${escapeHtml(formatDurationKo(state.settings.guessTimeSec))}</strong></div>
           <div class="summary-stat"><span>어휘 범위</span><strong>${state.settings.hsScopeOnly ? "핵심 어휘 우선" : "전체 확장"}</strong></div>
         `;
       }
@@ -556,8 +630,9 @@ export class OnlineRoomUI {
     // Timer-only tick optimization so inputs don't lose focus
     const timerEl = document.getElementById("online-timer");
     if (timerEl) {
-      timerEl.textContent = formatTime(state.timerSec);
-      timerEl.classList.toggle("danger", state.timerSec <= 15 && state.timerSec > 0);
+      const isUnlimited = state.timerSec < 0;
+      timerEl.textContent = isUnlimited ? "무제한" : formatTime(state.timerSec);
+      timerEl.classList.toggle("danger", !isUnlimited && state.timerSec <= 15 && state.timerSec > 0);
     }
     if (state.event === "TICK") return;
 

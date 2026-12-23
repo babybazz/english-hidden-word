@@ -49,6 +49,197 @@ export const RULE_PRESETS = Object.freeze({
   }),
 });
 
+export const PACK_PRESETS = Object.freeze([
+  Object.freeze({
+    id: "balanced",
+    label: "1안 · 고교 핵심 밸런스",
+    desc: "친숙도·유의어·다의어 균형",
+    packIds: Object.freeze([
+      "everyday_concepts",
+      "everyday_extra_fun",
+      "culture_hobby",
+      "mid_abstract_context",
+      "polysemy",
+    ]),
+  }),
+  Object.freeze({
+    id: "standard",
+    label: "2안 · 고교 표준 풍부",
+    desc: "여러 판 돌려도 안 겹치는 표준",
+    packIds: Object.freeze([
+      "everyday_concepts",
+      "everyday_extra_fun",
+      "culture_hobby",
+      "hs_basic",
+      "theme_fantasy_culture",
+      "theme_nature_places",
+      "mid_abstract_context",
+      "polysemy",
+    ]),
+  }),
+  Object.freeze({
+    id: "synonym",
+    label: "3안 · 유의어·추리 심화",
+    desc: "추상·사회·사고 어휘 중심",
+    packIds: Object.freeze([
+      "hs_thinking_expression",
+      "hs_daily_society",
+      "mid_abstract_context",
+      "theme_fantasy_culture",
+      "theme_nature_places",
+      "career_society",
+      "polysemy",
+    ]),
+  }),
+  Object.freeze({
+    id: "warmup",
+    label: "4안 · 친숙 입문·워밍업",
+    desc: "부담 없이 시작하는 일상 어휘",
+    packIds: Object.freeze([
+      "easy_life",
+      "nature_animals",
+      "culture_hobby",
+      "everyday_school",
+      "hs_basic",
+      "everyday_extra_fun",
+    ]),
+  }),
+]);
+
+export const DEFAULT_PACK_IDS = PACK_PRESETS[0].packIds;
+
+export const DURATION_LIMITS_SEC = Object.freeze({
+  MIN_FINITE_SEC: 5,
+  MAX_FINITE_SEC: 3600,
+});
+
+/**
+ * Return matching preset ID if selectedIds exactly matches one of PACK_PRESETS, else null.
+ */
+export function findMatchingPackPresetId(selectedIds) {
+  const set = selectedIds instanceof Set ? selectedIds : new Set(selectedIds || []);
+  for (const preset of PACK_PRESETS) {
+    if (set.size === preset.packIds.length && preset.packIds.every((id) => set.has(id))) {
+      return preset.id;
+    }
+  }
+  return null;
+}
+
+/**
+ * Format seconds into natural Korean duration string (e.g. 0 -> "무제한", 150 -> "2분 30초", 60 -> "1분").
+ */
+export function formatDurationKo(seconds) {
+  const s = Math.round(Number(seconds));
+  if (!Number.isFinite(s) || s <= 0) return "무제한";
+  const hrs = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  const rem = s % 60;
+  const parts = [];
+  if (hrs > 0) parts.push(`${hrs}시간`);
+  if (mins > 0) parts.push(`${mins}분`);
+  if (rem > 0 || parts.length === 0) parts.push(`${rem}초`);
+  return parts.join(" ");
+}
+
+/**
+ * Parse free-form Korean/English/clock duration text into seconds.
+ * Examples: "2분 30초", "1분 반", "반분", "90초", "1.5분", "2:30", "1m 45s", "90", "무제한".
+ */
+export function parseDurationInput(raw, fallbackSec = 180) {
+  const text = String(raw ?? "").trim().toLowerCase();
+  if (!text) {
+    return {
+      ok: false,
+      seconds: fallbackSec,
+      unlimited: fallbackSec <= 0,
+      label: formatDurationKo(fallbackSec),
+      error: "시간을 입력해 주세요 (예: 2분 30초, 90초, 2:30, 무제한)",
+    };
+  }
+
+  if (/^(무제한|제한\s*없음|없음|무|none|unlimited|inf|∞|0\s*(초|분|시간|s|sec|m|min|h)?)$/.test(text)) {
+    return { ok: true, seconds: 0, unlimited: true, clamped: false, label: "무제한" };
+  }
+
+  let totalSec = null;
+
+  // Clock formats: MM:SS or HH:MM:SS
+  const clockHMS = text.match(/^(\d{1,2})\s*:\s*(\d{1,2})\s*:\s*(\d{1,2})$/);
+  const clockMS = text.match(/^(\d{1,2})\s*:\s*(\d{1,2})$/);
+  if (clockHMS) {
+    totalSec = Number(clockHMS[1]) * 3600 + Number(clockHMS[2]) * 60 + Number(clockHMS[3]);
+  } else if (clockMS) {
+    totalSec = Number(clockMS[1]) * 60 + Number(clockMS[2]);
+  } else if (/^\d+(?:\.\d+)?$/.test(text)) {
+    // Bare number -> seconds
+    totalSec = Math.round(Number(text));
+  } else if (/^반\s*분$/.test(text)) {
+    totalSec = 30;
+  } else {
+    // Natural unit expression (Korean & English, supports "2분 반", "1.5분", "2분 30초", "1m 30s")
+    let acc = 0;
+    let matchedAny = false;
+    let rest = text;
+
+    const consume = (regex, factor) => {
+      rest = rest.replace(regex, (_, numStr) => {
+        matchedAny = true;
+        acc += Number(numStr) * factor;
+        return " ";
+      });
+    };
+
+    // "2분 반" / "2분반" -> 2 * 60 + 30
+    rest = rest.replace(/(\d+(?:\.\d+)?)\s*분\s*반/g, (_, numStr) => {
+      matchedAny = true;
+      acc += Number(numStr) * 60 + 30;
+      return " ";
+    });
+    // "1시간 반" -> 5400
+    rest = rest.replace(/(\d+(?:\.\d+)?)\s*시간\s*반/g, (_, numStr) => {
+      matchedAny = true;
+      acc += Number(numStr) * 3600 + 1800;
+      return " ";
+    });
+
+    consume(/(\d+(?:\.\d+)?)\s*(?:시간|hours?|hrs?|h)(?![a-z])/g, 3600);
+    consume(/(\d+(?:\.\d+)?)\s*(?:분|minutes?|mins?|m)(?![a-z])/g, 60);
+    consume(/(\d+(?:\.\d+)?)\s*(?:초|seconds?|secs?|s)(?![a-z])/g, 1);
+
+    if (matchedAny && rest.replace(/[\s,]+/g, "") === "") {
+      totalSec = Math.round(acc);
+    }
+  }
+
+  if (totalSec === null || !Number.isFinite(totalSec)) {
+    return {
+      ok: false,
+      seconds: fallbackSec,
+      unlimited: fallbackSec <= 0,
+      clamped: false,
+      label: formatDurationKo(fallbackSec),
+      error: "형식 예: 2분 30초, 1분 반, 90초, 2:30, 무제한",
+    };
+  }
+
+  if (totalSec <= 0) {
+    return { ok: true, seconds: 0, unlimited: true, clamped: false, label: "무제한" };
+  }
+
+  const clampedSec = Math.max(
+    DURATION_LIMITS_SEC.MIN_FINITE_SEC,
+    Math.min(DURATION_LIMITS_SEC.MAX_FINITE_SEC, Math.round(totalSec))
+  );
+  return {
+    ok: true,
+    seconds: clampedSec,
+    unlimited: false,
+    clamped: clampedSec !== Math.round(totalSec),
+    label: formatDurationKo(clampedSec),
+  };
+}
+
 export function shuffleArray(items, rng = Math.random) {
   const arr = [...items];
   for (let i = arr.length - 1; i > 0; i--) {

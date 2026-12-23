@@ -9,6 +9,10 @@ import {
   ClassroomGame,
   decodeSecretCardHash,
   encodeSecretCardHash,
+  findMatchingPackPresetId,
+  formatDurationKo,
+  PACK_PRESETS,
+  parseDurationInput,
   RULE_PRESETS,
 } from "../js/game-rules.js";
 import { encodeQRMatrix, generateQRSvg } from "../js/qr-svg.js";
@@ -434,6 +438,56 @@ test("v5.3 deduplicates UK/US spelling variants (organisation/colour/harbour/cat
     assert.equal(last.autoRevealed, true);
     assert.ok(last.score >= 95.0 && last.score <= 99.4, `Expected 95.0-99.4% auto-reveal, got ${last.score}`);
   }
+});
+
+test("v5.4 PACK_PRESETS (1안~4안) and natural-language duration parser work accurately", () => {
+  assert.equal(PACK_PRESETS.length, 4);
+  const validPackIds = new Set(packsData.packs.map((p) => p.id));
+  for (const preset of PACK_PRESETS) {
+    assert.ok(preset.packIds.length >= 5, `Expected >= 5 packs in ${preset.id}`);
+    for (const pid of preset.packIds) {
+      assert.ok(validPackIds.has(pid), `Unknown pack id "${pid}" in preset ${preset.id}`);
+    }
+    assert.equal(findMatchingPackPresetId(preset.packIds), preset.id);
+  }
+  assert.equal(findMatchingPackPresetId(["everyday_concepts"]), null);
+
+  // Free-form Korean, English, clock, bare-number, and unlimited duration parsing
+  assert.equal(parseDurationInput("2분 30초").seconds, 150);
+  assert.equal(parseDurationInput("1분 반").seconds, 90);
+  assert.equal(parseDurationInput("2분반").seconds, 150);
+  assert.equal(parseDurationInput("반분").seconds, 30);
+  assert.equal(parseDurationInput("1.5분").seconds, 90);
+  assert.equal(parseDurationInput("45초").seconds, 45);
+  assert.equal(parseDurationInput("2:30").seconds, 150);
+  assert.equal(parseDurationInput("1m 20s").seconds, 80);
+  assert.equal(parseDurationInput("90").seconds, 90);
+
+  const unlim1 = parseDurationInput("무제한");
+  assert.equal(unlim1.ok, true);
+  assert.equal(unlim1.unlimited, true);
+  assert.equal(unlim1.seconds, 0);
+  assert.equal(parseDurationInput("제한없음").seconds, 0);
+  assert.equal(parseDurationInput("0").seconds, 0);
+
+  // Clamping & invalid rejection
+  const tooShort = parseDurationInput("2초");
+  assert.equal(tooShort.ok, true);
+  assert.equal(tooShort.seconds, 5);
+  assert.equal(tooShort.clamped, true);
+
+  const tooLong = parseDurationInput("2시간");
+  assert.equal(tooLong.ok, true);
+  assert.equal(tooLong.seconds, 3600);
+  assert.equal(tooLong.clamped, true);
+
+  const invalid = parseDurationInput("아무말");
+  assert.equal(invalid.ok, false);
+
+  assert.equal(formatDurationKo(0), "무제한");
+  assert.equal(formatDurationKo(150), "2분 30초");
+  assert.equal(formatDurationKo(180), "3분");
+  assert.equal(formatDurationKo(45), "45초");
 });
 
 

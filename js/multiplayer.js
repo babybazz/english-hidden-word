@@ -6,7 +6,7 @@
  */
 
 import { AIDefender, AISolver } from "./ai-opponent.js";
-import { ClassroomGame } from "./game-rules.js";
+import { ClassroomGame, DEFAULT_PACK_IDS } from "./game-rules.js";
 
 const PEERJS_URLS = [
   "https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js",
@@ -90,30 +90,7 @@ export class OnlineRoomManager {
     this.connections = new Map(); // playerId -> DataConnection
     this.players = []; // [{ id, name, isHost, isBot, connected, teamId }]
     this.roomSettings = {
-      packIds: [
-        "basic_food",
-        "basic_home_objects",
-        "basic_people_body",
-        "basic_world_nature",
-        "easy_life",
-        "nature_animals",
-        "everyday_concepts",
-        "everyday_extra_fun",
-        "extra_daily_objects",
-        "extra_nature_animals",
-        "culture_hobby",
-        "modern_daily",
-        "theme_fantasy_culture",
-        "extra_people_culture",
-        "theme_nature_places",
-        "theme_health_body_life",
-        "mid_abstract_context",
-        "theme_emotion_mind",
-        "extra_mind_language",
-        "hs_daily_society",
-        "hs_thinking_expression",
-        "polysemy",
-      ],
+      packIds: [...DEFAULT_PACK_IDS],
       totalRounds: 2,
       maxHintsPerAttempt: 10,
       hintTimeSec: 180,
@@ -519,8 +496,8 @@ export class OnlineRoomManager {
       totalRounds: Number(this.roomSettings.totalRounds || 2),
       round2Double: true,
       maxHintsPerAttempt: Number(this.roomSettings.maxHintsPerAttempt || 10),
-      hintTimeSec: Number(this.roomSettings.hintTimeSec || 180),
-      guessTimeSec: Number(this.roomSettings.guessTimeSec || 60),
+      hintTimeSec: Number(this.roomSettings.hintTimeSec ?? 180),
+      guessTimeSec: Number(this.roomSettings.guessTimeSec ?? 60),
       initialPieces: Number(this.roomSettings.initialPieces ?? 2),
       nounsOnly: true,
       blockProperNouns: true,
@@ -724,7 +701,13 @@ export class OnlineRoomManager {
 
   _startPhaseTimer(seconds, onExpire) {
     this._clearTimers();
-    this.timerSec = Math.max(5, Number(seconds || 60));
+    const numericSec = Number(seconds);
+    if (!Number.isFinite(numericSec) || numericSec <= 0) {
+      this.timerSec = -1;
+      this.timerRunning = false;
+      return;
+    }
+    this.timerSec = Math.max(5, Math.round(numericSec));
     this.timerRunning = true;
     this._timerInterval = setInterval(() => {
       if (this.timerSec > 0) {

@@ -213,6 +213,7 @@
             <div id="online-settings-host">
               <div class="section-block">
                 <label class="field-label">단어팩 선택</label>
+                <div id="online-pack-presets" class="pack-preset-bar"></div>
                 <div id="online-pack-list" class="pack-list"></div>
               </div>
 
@@ -235,24 +236,27 @@
                 </div>
                 <div>
                   <label class="field-label" for="online-cfg-hint-sec">힌트 제한시간</label>
-                  <select id="online-cfg-hint-sec" class="select">
-                    <option value="90">1분 30초</option>
-                    <option value="120">2분</option>
-                    <option value="150">2분 30초</option>
-                    <option value="180" selected>3분</option>
-                    <option value="300">5분</option>
-                    <option value="900">15분 (원작)</option>
-                  </select>
+                  <input
+                    id="online-cfg-hint-sec"
+                    class="input"
+                    type="text"
+                    value="3분"
+                    placeholder="예: 2분 30초, 1분 반, 90초, 2:30, 무제한"
+                    autocomplete="off"
+                  />
+                  <div id="online-hint-sec-preview" class="duration-preview">적용: 3분 (180초)</div>
                 </div>
                 <div>
                   <label class="field-label" for="online-cfg-guess-sec">추리 제한시간</label>
-                  <select id="online-cfg-guess-sec" class="select">
-                    <option value="30">30초</option>
-                    <option value="45">45초</option>
-                    <option value="60" selected>1분</option>
-                    <option value="90">1분 30초</option>
-                    <option value="300">5분 (원작)</option>
-                  </select>
+                  <input
+                    id="online-cfg-guess-sec"
+                    class="input"
+                    type="text"
+                    value="1분"
+                    placeholder="예: 45초, 1분 반, 1:00, 무제한"
+                    autocomplete="off"
+                  />
+                  <div id="online-guess-sec-preview" class="duration-preview">적용: 1분 (60초)</div>
                 </div>
               </div>
 
@@ -567,6 +571,7 @@
 
           <div class="section-block">
             <label class="field-label">출제 단어팩 선택</label>
+            <div id="setup-pack-presets" class="pack-preset-bar"></div>
             <div id="setup-pack-list" class="pack-list"></div>
           </div>
 
@@ -591,25 +596,27 @@
               </div>
               <div>
                 <label class="field-label" for="cfg-hint-sec">힌트 제한시간</label>
-                <select id="cfg-hint-sec" class="select">
-                  <option value="90">1분 30초</option>
-                  <option value="120">2분</option>
-                  <option value="150">2분 30초</option>
-                  <option value="180" selected>3분</option>
-                  <option value="300">5분</option>
-                  <option value="900">15분 (원작)</option>
-                </select>
+                <input
+                  id="cfg-hint-sec"
+                  class="input"
+                  type="text"
+                  value="3분"
+                  placeholder="예: 2분 30초, 1분 반, 90초, 2:30, 무제한"
+                  autocomplete="off"
+                />
+                <div id="cfg-hint-sec-preview" class="duration-preview">적용: 3분 (180초)</div>
               </div>
               <div>
                 <label class="field-label" for="cfg-guess-sec">추리 제한시간</label>
-                <select id="cfg-guess-sec" class="select">
-                  <option value="45">45초</option>
-                  <option value="60" selected>1분</option>
-                  <option value="75">1분 15초</option>
-                  <option value="90">1분 30초</option>
-                  <option value="120">2분</option>
-                  <option value="300">5분 (원작)</option>
-                </select>
+                <input
+                  id="cfg-guess-sec"
+                  class="input"
+                  type="text"
+                  value="1분"
+                  placeholder="예: 45초, 1분 반, 1:00, 무제한"
+                  autocomplete="off"
+                />
+                <div id="cfg-guess-sec-preview" class="duration-preview">적용: 1분 (60초)</div>
               </div>
               <div>
                 <label class="field-label" for="cfg-pieces">초기 피스</label>

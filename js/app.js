@@ -8,8 +8,13 @@ import { AIDefender, AISolver } from "./ai-opponent.js";
 import {
   ClassroomGame,
   decodeSecretCardHash,
+  DEFAULT_PACK_IDS,
   encodeSecretCardHash,
+  findMatchingPackPresetId,
+  formatDurationKo,
   GAME_CONSTANTS,
+  PACK_PRESETS,
+  parseDurationInput,
   RULE_PRESETS,
   shuffleArray,
 } from "./game-rules.js";
@@ -77,35 +82,13 @@ class AppController {
     this.activePresetId = "classroom";
     this.setupTeamCount = 4;
     this.setupTeamNames = DEFAULT_TEAM_NAMES.slice(0, 6);
-    this.selectedPackIds = new Set([
-      "basic_food",
-      "basic_home_objects",
-      "basic_people_body",
-      "basic_world_nature",
-      "easy_life",
-      "nature_animals",
-      "everyday_concepts",
-      "everyday_extra_fun",
-      "extra_daily_objects",
-      "extra_nature_animals",
-      "culture_hobby",
-      "modern_daily",
-      "theme_fantasy_culture",
-      "extra_people_culture",
-      "theme_nature_places",
-      "theme_health_body_life",
-      "mid_abstract_context",
-      "theme_emotion_mind",
-      "extra_mind_language",
-      "hs_daily_society",
-      "hs_thinking_expression",
-      "polysemy",
-    ]);
+    this.selectedPackIds = new Set(DEFAULT_PACK_IDS);
     this.game = null;
     this.hintSortMode = "score"; // "score" | "order"
 
     // Countdown timer state
-    this.timerSec = 150;
+    this.timerSec = 180;
+    this.timerUnlimited = false;
     this.timerRunning = false;
     this.timerInterval = null;
 
@@ -378,6 +361,13 @@ class AppController {
       this._updateSetupSummary();
     });
 
+    ["cfg-hint-sec", "cfg-guess-sec"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("input", () => this._updateClassroomDurationPreviews());
+      el.addEventListener("change", () => this._updateClassroomDurationPreviews());
+    });
+
     document.getElementById("btn-start-classroom").addEventListener("click", () => this._startClassroomMatch());
 
     // Classroom Match events
@@ -572,8 +562,8 @@ class AppController {
 
     document.getElementById("cfg-rounds").value = String(preset.totalRounds);
     document.getElementById("cfg-max-hints").value = String(preset.maxHintsPerAttempt);
-    document.getElementById("cfg-hint-sec").value = String(preset.hintTimeSec);
-    document.getElementById("cfg-guess-sec").value = String(preset.guessTimeSec);
+    document.getElementById("cfg-hint-sec").value = formatDurationKo(preset.hintTimeSec);
+    document.getElementById("cfg-guess-sec").value = formatDurationKo(preset.guessTimeSec);
     document.getElementById("cfg-pieces").value = String(preset.initialPieces);
     document.getElementById("cfg-nouns-only").checked = preset.nounsOnly;
     document.getElementById("cfg-hs-scope").checked = Boolean(preset.hsScopeOnly);
@@ -583,8 +573,33 @@ class AppController {
 
     this._renderTeamInputs();
     this._renderSetupPacks();
+    this._updateClassroomDurationPreviews();
     this._updateSetupSummary();
     this.showToast(`${preset.label}이(가) 적용되었습니다.`);
+  }
+
+  _updateClassroomDurationPreviews() {
+    const pairs = [
+      ["cfg-hint-sec", "cfg-hint-sec-preview", 180],
+      ["cfg-guess-sec", "cfg-guess-sec-preview", 60],
+    ];
+    for (const [inputId, previewId, fallback] of pairs) {
+      const inp = document.getElementById(inputId);
+      const prev = document.getElementById(previewId);
+      if (!inp || !prev) continue;
+      const parsed = parseDurationInput(inp.value, fallback);
+      if (!parsed.ok) {
+        prev.textContent = parsed.error;
+        prev.classList.add("is-error");
+      } else if (parsed.unlimited) {
+        prev.textContent = "적용: 제한시간 없음 (무제한)";
+        prev.classList.remove("is-error");
+      } else {
+        const clampNote = parsed.clamped ? " · 범위 자동 보정" : "";
+        prev.textContent = `적용: ${parsed.label} (${parsed.seconds}초)${clampNote}`;
+        prev.classList.remove("is-error");
+      }
+    }
   }
 
   _saveMatchSnapshot() {
@@ -649,6 +664,7 @@ class AppController {
   _renderSetupUI() {
     this._renderTeamInputs();
     this._renderSetupPacks();
+    this._updateClassroomDurationPreviews();
     this._updateSetupSummary();
   }
 
@@ -673,10 +689,72 @@ class AppController {
     }
   }
 
+  _countPresetWords(packIds, hsScopeOnly) {
+    const idSet = new Set(packIds);
+    const seen = new Set();
+    for (const pack of this.getAllPacks()) {
+      if (!idSet.has(pack.id)) continue;
+      for (const w of pack.words) {
+        if (hsScopeOnly && !pack.isCustom && this.engine?.ready && !this.engine.isInHighSchoolScope(w.word)) {
+          continue;
+        }
+        seen.add(w.word.toLowerCase());
+      }
+    }
+    return seen.size;
+  }
+
+  _renderSetupPackPresets(hsScopeOnly) {
+    const bar = document.getElementById("setup-pack-presets");
+    if (!bar) return;
+    const activeId = findMatchingPackPresetId(this.selectedPackIds);
+    bar.innerHTML = "";
+
+    const grid = document.createElement("div");
+    grid.className = "pack-preset-grid";
+    for (const preset of PACK_PRESETS) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `pack-preset-btn ${activeId === preset.id ? "active" : ""}`;
+      btn.dataset.packPreset = preset.id;
+      const wordCount = this._countPresetWords(preset.packIds, hsScopeOnly);
+      btn.innerHTML = `
+        <strong>${escapeHtml(preset.label)}</strong>
+        <span>${preset.packIds.length}팩 · ${wordCount}단어 · ${escapeHtml(preset.desc)}</span>
+      `;
+      btn.addEventListener("click", () => {
+        this.selectedPackIds = new Set(preset.packIds);
+        this._renderSetupPacks();
+        this._updateSetupSummary();
+      });
+      grid.appendChild(btn);
+    }
+    bar.appendChild(grid);
+
+    const util = document.createElement("div");
+    util.className = "pack-preset-util";
+    util.innerHTML = `
+      <button type="button" class="btn btn-sm btn-ghost" data-pack-util="all">전체 선택</button>
+      <button type="button" class="btn btn-sm btn-ghost" data-pack-util="none">선택 해제</button>
+    `;
+    util.querySelector('[data-pack-util="all"]').addEventListener("click", () => {
+      this.selectedPackIds = new Set(this.getAllPacks().map((p) => p.id));
+      this._renderSetupPacks();
+      this._updateSetupSummary();
+    });
+    util.querySelector('[data-pack-util="none"]').addEventListener("click", () => {
+      this.selectedPackIds = new Set();
+      this._renderSetupPacks();
+      this._updateSetupSummary();
+    });
+    bar.appendChild(util);
+  }
+
   _renderSetupPacks() {
     const container = document.getElementById("setup-pack-list");
     container.innerHTML = "";
     const hsScopeOnly = Boolean(document.getElementById("cfg-hs-scope")?.checked);
+    this._renderSetupPackPresets(hsScopeOnly);
 
     for (const pack of this.getAllPacks()) {
       const isSelected = this.selectedPackIds.has(pack.id);
@@ -706,6 +784,7 @@ class AppController {
           this.selectedPackIds.delete(pack.id);
         }
         label.classList.toggle("selected", cb.checked);
+        this._renderSetupPackPresets(hsScopeOnly);
         this._updateSetupSummary();
       });
       container.appendChild(label);
@@ -761,6 +840,22 @@ class AppController {
     const wordPool = this._collectSelectedWordPool();
     const nounsOnly = document.getElementById("cfg-nouns-only").checked;
     const hsScopeOnly = document.getElementById("cfg-hs-scope").checked;
+    const errBox = document.getElementById("setup-error");
+
+    const hintParsed = parseDurationInput(document.getElementById("cfg-hint-sec").value, 180);
+    if (!hintParsed.ok) {
+      errBox.textContent = `힌트 제한시간 형식을 확인해 주세요. (${hintParsed.error})`;
+      errBox.classList.remove("hidden");
+      document.getElementById("cfg-hint-sec").focus();
+      return;
+    }
+    const guessParsed = parseDurationInput(document.getElementById("cfg-guess-sec").value, 60);
+    if (!guessParsed.ok) {
+      errBox.textContent = `추리 제한시간 형식을 확인해 주세요. (${guessParsed.error})`;
+      errBox.classList.remove("hidden");
+      document.getElementById("cfg-guess-sec").focus();
+      return;
+    }
 
     try {
       this.game = new ClassroomGame(this.engine, {
@@ -769,8 +864,8 @@ class AppController {
         totalRounds: Number(document.getElementById("cfg-rounds").value),
         round2Double: document.getElementById("cfg-round2-double").checked,
         maxHintsPerAttempt: Number(document.getElementById("cfg-max-hints").value),
-        hintTimeSec: Number(document.getElementById("cfg-hint-sec").value),
-        guessTimeSec: Number(document.getElementById("cfg-guess-sec").value),
+        hintTimeSec: hintParsed.seconds,
+        guessTimeSec: guessParsed.seconds,
         blockRootCheat: document.getElementById("cfg-block-cheat").checked,
         nounsOnly,
         blockProperNouns: nounsOnly,
@@ -779,12 +874,12 @@ class AppController {
         initialPieces: Number(document.getElementById("cfg-pieces").value),
       });
     } catch (err) {
-      const errBox = document.getElementById("setup-error");
       errBox.textContent = err.message;
       errBox.classList.remove("hidden");
       return;
     }
 
+    errBox.classList.add("hidden");
     this._saveMatchSnapshot();
     document.getElementById("classroom-setup").classList.add("hidden");
     document.getElementById("classroom-match").classList.remove("hidden");
@@ -1638,7 +1733,9 @@ class AppController {
 
   _setTimer(sec) {
     this._stopTimer();
-    this.timerSec = sec;
+    const numeric = Number(sec);
+    this.timerUnlimited = !Number.isFinite(numeric) || numeric <= 0;
+    this.timerSec = this.timerUnlimited ? 0 : Math.round(numeric);
     this._renderTimer();
   }
 
@@ -1649,10 +1746,12 @@ class AppController {
   }
 
   _toggleTimer() {
+    if (this.timerUnlimited) return;
     if (this.timerRunning) {
       this._stopTimer();
     } else {
       if (this.timerSec <= 0) this._resetTimerForPhase();
+      if (this.timerUnlimited) return;
       this.timerRunning = true;
       document.getElementById("btn-timer-toggle").textContent = "일시정지";
       this.timerInterval = setInterval(() => {
@@ -1691,8 +1790,19 @@ class AppController {
   _renderTimer() {
     const el = document.getElementById("match-timer");
     if (!el) return;
-    el.textContent = formatTime(this.timerSec);
-    el.classList.toggle("urgent", this.timerSec <= 15);
+    const toggleBtn = document.getElementById("btn-timer-toggle");
+    const resetBtn = document.getElementById("btn-timer-reset");
+    if (this.timerUnlimited) {
+      el.textContent = "무제한";
+      el.classList.remove("urgent");
+      if (toggleBtn) toggleBtn.disabled = true;
+      if (resetBtn) resetBtn.disabled = true;
+    } else {
+      el.textContent = formatTime(this.timerSec);
+      el.classList.toggle("urgent", this.timerSec <= 15);
+      if (toggleBtn) toggleBtn.disabled = false;
+      if (resetBtn) resetBtn.disabled = false;
+    }
   }
 
   /* ========================================================================
